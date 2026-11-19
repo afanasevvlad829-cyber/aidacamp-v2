@@ -125,9 +125,14 @@ async function insertIntoVault(pool, variables) {
 async function executePhase1() {
   console.log('🔧 ФАЗА 1: Инвентаризация токенов\n');
 
+  const pgPassword = process.env.PGPASSWORD;
+  if (!pgPassword) {
+    throw new Error('PGPASSWORD не задан: пароль к aidacamp_hub читается из окружения (export PGPASSWORD=...)');
+  }
+
   const pool = new Pool({
     user: 'postgres',
-    password: 'postgres_hub_pass_2026',
+    password: pgPassword,
     host: 'localhost',
     port: 5432,
     database: 'aidacamp_hub'

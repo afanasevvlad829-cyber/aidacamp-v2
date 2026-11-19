@@ -108,6 +108,8 @@ env MASTER_AGENT=1 git -C ~/Aidacamp-cloude push origin dev
 
 # Сборка и деплой
 npm run build 2>&1 | tail -5
+# ⚠️ deploy.sh/ssh aidacamp — схема Beget (выведен 19.11.2026): выкат dev-стенда = push в dev → CI,
+#    хост seo-dashboard — уточнить (см. docs/DEPLOY.md)
 SKIP_GIT_GUARD=1 ./scripts/deploy.sh dev 2>&1 | tail -3
 
 # Обновить дашборд

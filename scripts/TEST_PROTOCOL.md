@@ -125,7 +125,7 @@ node scripts/test-bot.mjs --report ./report.html
 node scripts/test-bot.mjs --prod --report ./report-prod.html
 ```
 
-Отчёт деплоится на сервер:
+Отчёт деплоится на сервер (⚠️ цель — Beget `159.194.223.55`, выведен из эксплуатации; актуальный путь публикации отчёта — уточнить):
 ```bash
 scp report.html root@159.194.223.55:/var/www/aidacamp-dev/current/bot-report/index.html
 ```

@@ -30,21 +30,16 @@ src/
 
 ### Окружения
 
-| Окружение | URL | Путь на сервере |
+| Окружение | URL | Размещение |
 |---|---|---|
-| Dev | dev.aidacamp.ru | /var/www/aidacamp-dev/current/ |
-| Prod | aidacamp.ru | /var/www/aidacamp/current/ |
+| Dev | dev.aidacamp.ru | dev-стенд на Атласе (`192.168.1.43`, см. [DEPLOY.md](DEPLOY.md)); старый путь `/var/www/aidacamp-dev/current/` — Beget, устарел |
+| Prod | aidacamp.ru | Буран (`192.168.1.147`) через edge `185.237.186.113`; старый путь `/var/www/aidacamp/current/` — Beget, устарел |
 
 ### Деплой
 
-```bash
-npm run build  # guard → icons → astro build → sitemap → critical CSS → modulepreload
-# Деплоить ТОЛЬКО dist/client/ — не dist/!
-rsync -avz --delete -e 'ssh -i ~/.ssh/aidacamp_prod' \
-  dist/client/ root@159.194.223.55:/var/www/aidacamp/current/
-# SSR-сервер (API роуты):
-rsync ... dist/server/ root@159.194.223.55:/var/www/aidacamp/current/server/
-```
+Актуальная схема (19.11.2026): push в `dev` → Forgejo Actions → dev-стенд Атласа →
+fast-forward `main` → прод на Буране через `aida-deploy-recv`. Подробно — [DEPLOY.md](DEPLOY.md).
+Ручной rsync на сервер не используется (старые команды на `159.194.223.55` — схема Beget).
 
 ### Ветки
 
@@ -649,7 +644,7 @@ utm_term:     [ключевое слово для поиска]
 | GitHub | отдельный репо `codims-v2` |
 | Dev-стенд | dev.codims.ru |
 | Prod | codims.ru (сейчас Tilda, переезд планируется) |
-| Сервер dev | 159.194.223.55, порт 4182, `/var/www/codims-dev/` |
+| Сервер dev | ⚠️ было `159.194.223.55` (Beget, выведен), порт 4182, `/var/www/codims-dev/` — актуальный хост уточнить |
 | Деплой | push в `main` → **GitHub Actions** → сервер (автоматически) |
 | Сервис | `systemctl status codims-dev` |
 | ⚠️ | `site` в astro.config.mjs = `dev.codims.ru` — поменять на `codims.ru` перед prod |

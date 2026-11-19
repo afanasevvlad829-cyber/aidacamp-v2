@@ -160,25 +160,25 @@ ADR-001/ADR-002, PR #1027.
 
 ### 2.5. Деплой
 
-Пересказ по DEV_PROTOCOL.md (раздел «Прод — автоматически, руками не катят») —
-источник правды там, здесь только схема:
+Источник правды — `.github/workflows/deploy.yml` (исполняет раннер Forgejo Actions)
+и [`docs/DEPLOY.md`](DEPLOY.md); здесь только схема (актуально на 19.11.2026):
 
 ```
-push/merge PR в dev  →  .github/workflows/deploy.yml:
-  деплой dev → smoke dev → merge dev→main → деплой prod → smoke prod
-                  ↓ красный                                  ↓ красный
-              поезд встал                              авто-откат прода (backup-*)
+push/merge PR в dev  →  deploy-dev: сборка артефакта → dev-стенд Атласа
+        (192.168.1.43, upload/activate <sha>) → smoke :18201
+        ↓ красный: поезд встал, прод не поедет
+     →  promote: fast-forward main ← dev тем же SHA
+        (main не предок dev → стоп, нужен back-merge — без форса)
+     →  deploy-prod: артефакт с Атласа (export <sha>) → Буран (192.168.1.147)
+        upload/activate <sha> через aida-deploy-recv → health → авто-откат → smoke :18088 (LAN)
 ```
 
-Три рубежа защиты (DEV_PROTOCOL.md):
-1. `quality-gate.yml` — `check:banned`, `check:prices`, `build`;
-2. smoke на dev — прод не поедет, пока dev красный;
-3. авто-откат на последний `backup-*`, если верификация или smoke прода провалились.
+Публичные домены → внешний edge `185.237.186.113` → прокси на Буран.
+Beget (`159.194.223.55`) выведен из эксплуатации; релизы — `…/releases/aidacamp/r/<sha>`.
 
-`main` **мержится**, а не ресетится (после инцидента 2026-07-07 с `reset --hard`).
-Стоп-кран: выключить workflow `Deploy` в GitHub Actions либо `workflow_dispatch`
-с галкой `skip_prod`. Ручной откат: `./scripts/rollback.sh prod [backup-…]`.
-Запасной путь без Actions: `MASTER_AGENT=1 ./scripts/deploy.sh prod`.
+Стоп-кран: `workflow_dispatch` с галкой `skip_prod` (только dev-стенд, без промоута).
+Ручной выкат/откат — уточнить (`deploy.sh`/`release.sh`/`rollback.sh` нацелены на
+схему Beget и в новой инфраструктуре напрямую не применимы).
 
 ---
 
@@ -197,11 +197,9 @@ push/merge PR в dev  →  .github/workflows/deploy.yml:
    `/etc/nginx/snippets/aidacamp-site-media.conf` из репо не проверяется (конфиг
    живёт на сервере). Факт зафиксирован со слов сессии ревью 17.07.2026; наличие
    HTML-страниц `src/pages/video/[slug].astro` + `index.astro` кодом подтверждено.
-4. **Формулировка промоута dev→main** — в постановке задачи фигурирует
-   «ff-промоут dev→main»; DEV_PROTOCOL.md говорит «`main` мержится, а не ресетится»
-   (шаг `merge dev→main` в deploy.yml). В документе взята формулировка
-   DEV_PROTOCOL.md как источника в репо. Если реально ff-only — уточнить
-   в DEV_PROTOCOL.md.
+4. **Формулировка промоута dev→main** — ✅ снято (19.11.2026): `deploy.yml` делает
+   именно fast-forward (`git merge-base --is-ancestor origin/main origin/dev`, затем
+   push `<sha>:refs/heads/main`); без форса — `main` не предок `dev` = стоп.
 5. **«Отряд»** — в коде сайта нет отдельной сущности (только строки задач
    в staff-планировщике). Считать ли термин доменным для сайта, или он целиком
    уезжает в будущую CRM?
