@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const cfg = await readConfig();
-    const token = cfg.token ?? import.meta.env.VK_TOKEN ?? '';
+    const token = process.env.VK_TOKEN ?? import.meta.env.VK_TOKEN ?? cfg.token ?? '';
     const userId = cfg.userId ?? import.meta.env.VK_USER_ID ?? '';
 
     if (!token || !userId) {
@@ -196,7 +196,7 @@ export const POST: APIRoute = async ({ request }) => {
 export const GET: APIRoute = async () => {
   try {
     const cfg = await readConfig();
-    const token = cfg.token ?? import.meta.env.VK_TOKEN ?? '';
+    const token = process.env.VK_TOKEN ?? import.meta.env.VK_TOKEN ?? cfg.token ?? '';
     const userId = cfg.userId ?? import.meta.env.VK_USER_ID ?? '';
 
     return new Response(

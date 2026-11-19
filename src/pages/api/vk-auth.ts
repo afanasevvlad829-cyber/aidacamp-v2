@@ -29,7 +29,7 @@ async function saveConfig(cfg: Record<string, string>): Promise<void> {
 export const GET: APIRoute = async () => {
   try {
     const cfg = await readConfig();
-    const token = cfg.token ?? import.meta.env.VK_TOKEN ?? '';
+    const token = process.env.VK_TOKEN ?? import.meta.env.VK_TOKEN ?? cfg.token ?? '';
     const userId = cfg.userId ?? import.meta.env.VK_USER_ID ?? '';
 
     return new Response(

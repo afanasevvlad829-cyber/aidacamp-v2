@@ -29,7 +29,14 @@ export async function fetchWithTimeout(
     // ручной abort извне — 'AbortError'. Приводим к читаемой ошибке.
     if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
       const target = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-      throw new Error(`fetch timeout after ${timeoutMs}ms: ${target}`);
+      // В текст ошибки — только host+path: URL может нести секрет
+      // (api.telegram.org/bot<TOKEN>/sendMessage, ?access_token= у VK и др.).
+      let safe = target;
+      try {
+        const u = new URL(target);
+        safe = u.host + u.pathname.replace(/bot\d+:[^/]+/, 'bot<redacted>');
+      } catch { /* не URL — оставляем как есть */ }
+      throw new Error(`fetch timeout after ${timeoutMs}ms: ${safe}`);
     }
     throw err;
   }

@@ -6,10 +6,10 @@ import { sendAndataEvent, andataDatetime, andataPhone } from '../../lib/andata';
 import { allShifts } from '../../data/shifts';
 import { readVisitorId } from '../../lib/attribution/cookie';
 import { fetchWithTimeout } from '../../lib/fetchWithTimeout';
+import { getPool } from '../../lib/db';
 
-// Таймауты на внешние вызовы критического пути заявки: зависший AlfaCRM/Telegram
+// Таймауты на внешние вызовы критического пути заявки: зависший внешний сервис
 // не должен вешать приём заявки. Ошибка таймаута ловится существующими try/catch.
-const ALFA_TIMEOUT_MS = 8000;
 const TELEGRAM_TIMEOUT_MS = 5000;
 const AIDAPLUS_WEBHOOK_TIMEOUT_MS = 4000;
 
@@ -41,12 +41,9 @@ export async function saveLeadToPg(
   body: Record<string, string>,
   extra: { ip: string; userAgent: string; crmId: number | null; visitorId: string | null; duplicateOf?: number | null },
 ) {
-  const pgDsn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!pgDsn) return;
+  const pool = getPool();
+  if (!pool) return;
   try {
-    const { default: pg } = await import('pg');
-    const client = new pg.Client({ connectionString: pgDsn });
-    await client.connect();
     const values = [
       body.phone || null, body.age || null, body.shift || null, body.source || null,
       body.utm_source || null, body.utm_medium || null, body.utm_campaign || null,
@@ -60,7 +57,7 @@ export async function saveLeadToPg(
       extra.crmId, extra.ip || null, extra.userAgent || null, JSON.stringify(body),
       extra.visitorId || null,
     ];
-    const insert = (withDup: boolean) => client.query(
+    const insert = (withDup: boolean) => pool.query(
       `INSERT INTO leads_log (
         phone, age, shift, source,
         utm_source, utm_medium, utm_campaign, utm_content, utm_term,
@@ -87,7 +84,6 @@ export async function saveLeadToPg(
       // чтобы не терять лог заявок; см. scripts/leads-log-duplicate-of-migration.sql
       await insert(false);
     }
-    await client.end();
   } catch {
     // best-effort — не блокируем ответ
   }
@@ -95,7 +91,7 @@ export async function saveLeadToPg(
 
 /**
  * Переходный период (25.08.2026, владелец: «пиши сразу в оба потока») — параллельно
- * с созданием лида в старой AlfaCRM (createCrmLead выше) отправляем ту же заявку
+ * с созданием лида в старой AlfaCRM отправляем ту же заявку
  * в новую aidaplus CRM, чтобы «Новые лиды» там видели её сразу, без ожидания
  * ночного моста AlfaCRM→aidaplus. Best-effort: секрет/сеть недоступны — не блокируем
  * заявку, она всё равно есть в AlfaCRM/Telegram/ФС/PG.
@@ -136,28 +132,21 @@ export async function sendToAidaplus(body: Record<string, string>, crmId: number
  * пустой объект — если визитов нет или БД недоступна (best-effort, лид не блокируем).
  */
 async function lookupVisitAttribution(visitorId: string | null): Promise<Record<string, string>> {
-  const pgDsn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!pgDsn || !visitorId) return {};
+  const pool = getPool();
+  if (!pool || !visitorId) return {};
   try {
-    const { default: pg } = await import('pg');
-    const client = new pg.Client({ connectionString: pgDsn, connectionTimeoutMillis: 2000, query_timeout: 2000 });
-    await client.connect();
-    try {
-      const r = await client.query(
-        `SELECT utm_source, utm_medium, utm_campaign, utm_content, utm_term, yclid, ysclid, gclid
-         FROM visits
-         WHERE visitor_id = $1
-           AND coalesce(utm_source, yclid, ysclid, gclid) IS NOT NULL
-         ORDER BY ts DESC LIMIT 1`,
-        [visitorId],
-      );
-      const row = r.rows[0] || {};
-      const out: Record<string, string> = {};
-      for (const [k, v] of Object.entries(row)) if (v) out[k] = String(v);
-      return out;
-    } finally {
-      await client.end();
-    }
+    const r = await pool.query(
+      `SELECT utm_source, utm_medium, utm_campaign, utm_content, utm_term, yclid, ysclid, gclid
+       FROM visits
+       WHERE visitor_id = $1
+         AND coalesce(utm_source, yclid, ysclid, gclid) IS NOT NULL
+       ORDER BY ts DESC LIMIT 1`,
+      [visitorId],
+    );
+    const row = r.rows[0] || {};
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(row)) if (v) out[k] = String(v);
+    return out;
   } catch {
     return {};
   }
@@ -165,6 +154,9 @@ async function lookupVisitAttribution(visitorId: string | null): Promise<Record<
 
 /**
  * Дубль заявки: та же смена и тот же телефон (по цифрам) за последние 5 минут.
+ * Дублем считается только запись с карточкой в CRM (crm_id IS NOT NULL): упавшая
+ * на CRM заявка (crm_id NULL) не должна блокировать ретрай — иначе клиент получит
+ * duplicate:true без лида в CRM.
  * При недоступном PG дедуп отключается — принять заявку важнее, чем отсечь дубль.
  */
 async function findRecentDuplicate(
@@ -173,22 +165,19 @@ async function findRecentDuplicate(
 ): Promise<{ id: number; crmId: number | null } | null> {
   // Смоук-тесты (+7999000XXXX) шлют один номер многократно — для них дедуп выключен
   if (phoneDigits.startsWith('7999000')) return null;
-  const pgDsn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!pgDsn) return null;
+  const pool = getPool();
+  if (!pool) return null;
   try {
-    const { default: pg } = await import('pg');
-    const client = new pg.Client({ connectionString: pgDsn });
-    await client.connect();
-    const { rows } = await client.query(
+    const { rows } = await pool.query(
       `SELECT id, crm_id FROM leads_log
        WHERE regexp_replace(coalesce(phone, ''), '\\D', '', 'g') = $1
          AND coalesce(shift, '') = $2
+         AND crm_id IS NOT NULL
          AND ts > now() - interval '5 minutes'
        ORDER BY id DESC
        LIMIT 1`,
       [phoneDigits, shift],
     );
-    await client.end();
     return rows[0] ? { id: rows[0].id, crmId: rows[0].crm_id ?? null } : null;
   } catch {
     return null;
@@ -282,166 +271,6 @@ function buildTgText(body: Record<string, string>, crmId?: number | null): strin
   }
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-function buildCrmNote(body: Record<string, string>): string {
-  const lines: string[] = [];
-
-  // Произвольная шапка примечания (Фортуна кладёт сюда скидку и итоговую цену).
-  // Обычные формы поле не шлют — для них ничего не меняется.
-  if (body.note_extra) lines.push(body.note_extra);
-  if (body.age)   lines.push(`Возраст: ${body.age}`);
-  if (body.shift) lines.push(`Смена: ${body.shift}`);
-  if (body.call_time) lines.push(`✅ Позвонить: ${body.call_time}`);
-  if (body.form_id) lines.push(`Форма: ${body.form_id}`);
-
-  // Атрибуция
-  const utmParts = [
-    body.utm_source   ? `source=${body.utm_source}` : '',
-    body.utm_medium   ? `medium=${body.utm_medium}` : '',
-    body.utm_campaign ? `campaign=${body.utm_campaign}` : '',
-    body.utm_content  ? `content=${body.utm_content}` : '',
-    body.utm_term     ? `term=${body.utm_term}` : '',
-  ].filter(Boolean);
-  if (utmParts.length) lines.push(`UTM: ${utmParts.join(' | ')}`);
-  if (body.yclid)  lines.push(`yclid: ${body.yclid}`);
-  if (body.ysclid) lines.push(`ysclid: ${body.ysclid}`);
-  if (body.gclid)  lines.push(`gclid: ${body.gclid}`);
-
-  // Страница
-  if (body.landing_url) lines.push(`URL: ${body.landing_url}`);
-  if (body.page_title)  lines.push(`Страница: ${body.page_title}`);
-  if (body.referrer)    lines.push(`Реферер: ${body.referrer}`);
-
-  // Время на сайте
-  if (body.session_ms) {
-    const sec = Math.round(Number(body.session_ms) / 1000);
-    lines.push(`Время на сайте: ${sec} сек`);
-  }
-
-  // Устройство
-  if (body.device)    lines.push(`Устройство: ${body.device}${body.browser ? ' · ' + body.browser : ''}`);
-  if (body.screen)    lines.push(`Экран: ${body.screen}`);
-  if (body.viewport)  lines.push(`Viewport: ${body.viewport}`);
-  if (body.language)  lines.push(`Язык: ${body.language}`);
-  if (body.tz)        lines.push(`Timezone: ${body.tz}`);
-
-  // Метрика clientID (для офлайн-конверсий)
-  if (body.ym_client_id) lines.push(`clientID Метрики: ${body.ym_client_id}`);
-
-  return lines.join('\n') || '';
-}
-
-/**
- * Авто-источник лида в AlfaCRM (lead_source_id) по UTM/рефереру.
- * Справочник филиала 5: 20=Яндекс Директ, 14=Поиск, 17=WhatsApp, 10=Телеграм, 8=ВК, 9=Сайт.
- * Без этого поля лид падает в CRM без источника → отчёты по каналам пустые,
- * Директ размазан внутри «Сайта». Приоритет: платная реклама → мессенджеры → органика → Сайт.
- */
-function mapLeadSourceId(body: Record<string, string>): number {
-  const src = (body.utm_source || '').toLowerCase();
-  const med = (body.utm_medium || '').toLowerCase();
-  const ref = (body.referrer || '').toLowerCase();
-
-  // Платная реклама Яндекса (Директ): yclid, cpc/cpm, либо source=yandex с платным medium
-  if (body.yclid || med === 'cpc' || med === 'cpm' || med === 'cpa' ||
-      (src.includes('yandex') && med && med !== 'organic' && med !== 'referral')) {
-    return 20; // Яндекс Директ
-  }
-  // ВКонтакте (реклама/переходы)
-  if (src.includes('vk') || ref.includes('vk.com') || ref.includes('vk.ru')) {
-    return 8; // ВКонтакте
-  }
-  // Мессенджеры — по метке или рефереру
-  if (src.includes('whatsapp') || ref.includes('wa.me') || ref.includes('whatsapp')) {
-    return 17; // WhatsApp
-  }
-  if (src.includes('telegram') || src === 'tg' || ref.includes('t.me') || ref.includes('telegram')) {
-    return 10; // Телеграм
-  }
-  // Органический поиск
-  if (med === 'organic' || ref.includes('yandex.') || ref.includes('google.') ||
-      ref.includes('ya.ru') || ref.includes('bing.') || ref.includes('mail.ru')) {
-    return 14; // Поиск в интернете
-  }
-  return 9; // Сайт (прямой/неизвестно)
-}
-
-export async function createCrmLead(body: Record<string, string>): Promise<number | null> {
-  const hostname = process.env.ALFACRM_HOSTNAME;
-  const email    = process.env.ALFACRM_EMAIL;
-  const apiKey   = process.env.ALFACRM_API_KEY;
-  if (!hostname || !email || !apiKey) {
-    console.error('[lead] createCrmLead: ALFACRM_HOSTNAME/EMAIL/API_KEY не заданы — лид создан НЕ будет в CRM');
-    return null;
-  }
-
-  try {
-    // Auth (один токен на всё)
-    const authRes = await fetchWithTimeout(`https://${hostname}/v2api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, api_key: apiKey }),
-    }, ALFA_TIMEOUT_MS);
-    const authData = await authRes.json();
-    const token: string = authData?.token;
-    if (!token) {
-      console.error('[lead] createCrmLead: логин не вернул token —', authData?.errors ?? authData);
-      return null;
-    }
-
-    const headers = { 'Content-Type': 'application/json', 'X-ALFACRM-TOKEN': token };
-    const phone = body.phone?.replace(/\D/g, '') || '';
-
-    // Кастомные поля для связки с Andata. Сами поля создаются в админке AlfaCRM,
-    // а их коды задаются в .env (ALFACRM_FIELD_UBTCUID / _DOMAINID / _YMUID).
-    // Пока коды не заданы — поля не пишем (order_new работает и без них).
-    const cf: Record<string, string> = {};
-    const fUbt = process.env.ALFACRM_FIELD_UBTCUID;
-    const fDom = process.env.ALFACRM_FIELD_DOMAINID;
-    const fYm  = process.env.ALFACRM_FIELD_YMUID;
-    if (fUbt && body.ubtcuid)        cf[fUbt] = body.ubtcuid;
-    if (fDom && body.domain_userid)  cf[fDom] = body.domain_userid;
-    if (fYm  && body.ym_client_id)   cf[fYm]  = body.ym_client_id;
-
-    const payload = {
-      // Фортуна присылает настоящее имя клиента; обычные формы имени не собирают
-      name: (body.name || `Лид ${body.age || ''}`).trim(),
-      phone: [phone],
-      // Обязательные поля AlfaCRM
-      branch_ids: [5],
-      is_study: 0,
-      legal_type: 1,
-      // Авто-источник по UTM/рефереру (для отчётов «канал → оплата»)
-      lead_source_id: mapLeadSourceId(body),
-      // UTM
-      utm_source:   body.utm_source   || undefined,
-      utm_medium:   body.utm_medium   || undefined,
-      utm_campaign: body.utm_campaign || undefined,
-      utm_content:  body.utm_content  || undefined,
-      utm_term:     body.utm_term     || undefined,
-      // Полная заметка: смена, URL, устройство, клики, время на сайте
-      note: buildCrmNote(body),
-      // Идентификаторы визита для Andata (если поля настроены)
-      ...cf,
-    };
-
-    // Лагерь — филиал 5
-    const custRes = await fetchWithTimeout(`https://${hostname}/v2api/5/customer/create`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-    }, ALFA_TIMEOUT_MS);
-    const custData = await custRes.json();
-    if (!custData?.model?.id) {
-      console.error('[lead] createCrmLead: customer/create не вернул id —', custData?.errors ?? custData);
-      return null;
-    }
-    return custData.model.id;
-  } catch (e) {
-    console.error('[lead] createCrmLead: запрос упал (лид уйдёт в TG/PG без crm_id) —', e);
-    return null;
-  }
 }
 
 export const POST: APIRoute = async ({ request }) => {
