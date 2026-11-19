@@ -1,3 +1,5 @@
+⚠ УСТАРЕЛО (19.11.2026): описывает схему Beget; актуальная схема — см. docs/DEPLOY.md, раздел «Деплой»
+
 # Портал Фаза 3: Сетка смены — план реализации
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`).

@@ -27,16 +27,16 @@ cp docker/agent/agent-secrets.env.example ~/.agent-secrets.env && chmod 600 ~/.a
 ```
 
 - **Локально — только хотфиксы владельца** (`MASTER_AGENT=1`).
-- **Прод выкатывается вручную** командой `./scripts/release.sh` из актуального `dev` (см. §6.1). С 08.09.2026 GitHub Actions недоступны (аккаунт заблокирован), репо живёт на Forgejo (git.aidaplus.ru).
+- **Прод выкатывается через Forgejo Actions** — мерж PR в `dev` запускает пайплайн: сборка → dev-стенд на Атласе → fast-forward `main` → прод на Буране через `aida-deploy-recv` (см. §6.1 и [`docs/DEPLOY.md`](docs/DEPLOY.md)). Репо живёт на Forgejo (git.aidaplus.ru); GitHub — резервное зеркало.
 
 **Что агенту можно по деплою** (`.claude/settings.json` → `permissions`):
 
 | Можно | Нельзя |
 |---|---|
-| `tea pr merge` — мерж PR в `dev` (Forgejo) | `./scripts/deploy.sh prod` напрямую (в `deny`) — только через `release.sh` |
-| `./scripts/release.sh` / `--dev` — выкат из актуального `dev` | обход `MASTER_AGENT` и `pre-merge` хука |
-| `tea pr list` / `tea pr checkout` — работа с PR | ввод секретов и токенов в любые поля |
-| `./scripts/rollback.sh prod` — откат прода | `git push --force` (в `deny`) |
+| `tea pr merge` — мерж PR в `dev` (Forgejo; запускает CI-выкат: dev-стенд → промоут → прод) | `./scripts/deploy.sh prod` напрямую (в `deny`) |
+| `tea pr list` / `tea pr checkout` — работа с PR | обход `MASTER_AGENT` и `pre-merge` хука |
+| `./scripts/release.sh` / `rollback.sh prod` — исторический ручной путь (⚠ скрипты ещё указывают на старый хост Beget — актуальность уточнить) | ввод секретов и токенов в любые поля |
+| | `git push --force` (в `deny`) |
 
 Логика: **весь выкат идёт через CI**, где есть `quality-gate` → smoke на dev → авто-откат прода.
 Локальный прод-деплой этих гарантий не даёт (можно укатить грязное рабочее дерево),
@@ -148,8 +148,9 @@ git pull --rebase origin dev   # только если рабочая ветка
 - Pre-commit/pre-merge hooks блокируют коммит в `dev`/`main` без `MASTER_AGENT=1`
 - Финальный шаг — `tea pr create --base dev` (Forgejo). Мержить PR может агент (`tea pr merge <N>`) — при зелёном `quality-gate` на своём раннере
 
-> ⚠️ Мерж в `dev` больше **не** выкатывает прод сам: после мержа — `./scripts/release.sh` (сборка + штатный
-> deploy.sh со smoke и авто-откатом). Стражи deploy.sh требуют чистое дерево и HEAD == origin/dev.
+> ⚠️ Мерж в `dev` **запускает полный выкат**: Forgejo Actions собирает артефакт → dev-стенд
+> на Атласе → fast-forward `main` → прод на Буране (smoke + авто-откат). Детали — §6.1 и
+> [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ### 4.4. Commit message
 Семантический формат (пре-коммит хук блокирует не-семантические):
@@ -211,81 +212,45 @@ npm run build   # включает: guard-no-partytown + icons + astro build + s
 
 ### 6.1. Сначала dev, потом prod
 
-> **⚡ Правило (с 11.06.2026): билд — НА СЕРВЕРЕ.** Билд запускается через SSH напрямую на сервере в `/opt/aidacamp-site`. Мак/агент только пушит коммит и запускает команду.
-
-#### Быстрый деплой на dev (основной путь)
-
-```bash
-# 1. Запустить билд в фоне (nohup — чтобы не убился по таймауту SSH/MCP)
-ssh -i ~/.ssh/aidacamp_prod root@159.194.223.55 \
-  "nohup bash /opt/aidacamp-site/scripts/server-deploy.sh dev > /tmp/deploy-dev.log 2>&1 &"
-
-# 2. Следить за прогрессом
-ssh -i ~/.ssh/aidacamp_prod root@159.194.223.55 "tail -f /tmp/deploy-dev.log"
-
-# 3. Или проверить итог
-ssh -i ~/.ssh/aidacamp_prod root@159.194.223.55 "tail -10 /tmp/deploy-dev.log"
-```
-
-Через MCP `aidacamp-tools` (ssh):
-```
-run(service="ssh", action="run", params={host:"aidacamp",
-  command:"nohup bash /opt/aidacamp-site/scripts/server-deploy.sh dev > /tmp/deploy-dev.log 2>&1 & echo PID=$!"})
-# затем проверять:
-run(service="ssh", action="run", params={host:"aidacamp",
-  command:"ps -p <PID> > /dev/null && echo 'идёт' || tail -8 /tmp/deploy-dev.log"})
-```
-
-> **⚠️ Важно:** `server-deploy.sh` синхронизирует и `current/` и плоский корень `/var/www/aidacamp-dev/` (nginx отдаёт оттуда). Если деплой прошёл, но страница 404 — проверь плоский корень вручную:
-> ```bash
-> rsync -a /opt/aidacamp-site/dist/client/stati/СТРАНИЦА/ /var/www/aidacamp-dev/stati/СТРАНИЦА/
-> ```
-
-#### Прод — вручную из dev, одной командой
-
-С 08.09.2026 (GitHub-аккаунт заблокирован) автовыкат по push не работает; репо и CI —
-на Forgejo (git.aidaplus.ru, раннер на EU-сервере). `dev` — **единственная боевая
-ветка** (решение владельца 09.09.2026): промоут `dev→main` делал GitHub Actions, на своём
-CI его нет, `main` больше не зеркало прода и не участвует в выкате.
+**Актуальная схема (19.11.2026) — [`docs/DEPLOY.md`](docs/DEPLOY.md).** Кратко:
 
 ```
-PR → quality-gate (Forgejo) → мерж в dev → ./scripts/release.sh
-                                              ├─ npm run build (гарды, страж Tailwind)
-                                              └─ deploy.sh prod: бэкап → rsync → nginx-снипет → smoke → авто-откат
+PR → quality-gate (Forgejo) → мерж в dev → deploy-dev: сборка артефакта
+     → dev-стенд на Атласе (192.168.1.43, upload/activate <sha>, smoke :18201)
+     → promote: fast-forward main ← dev тем же SHA
+     → deploy-prod: артефакт с Атласа (export) → Буран (192.168.1.147,
+       upload/activate через aida-deploy-recv) → health + авто-откат → smoke :18088 (LAN)
 ```
 
-Четыре рубежа защиты:
-1. `quality-gate.yml` на раннере Forgejo — `check:banned`, `check:prices`, `build`;
-2. стражи `deploy.sh`: чистое дерево, HEAD == `origin/dev` (обход только `release.sh --force`);
-3. **smoke прода** (страницы, редиректы, Tailwind в CSS, CSRF в обе стороны) + **авто-откат**
-   на последний `backup-*`.
-4. **конверсионный smoke прода** (`scripts/smoke-conversion.sh`, вызывается из
-   `deploy.sh prod` сразу после обычного smoke) — Метрика реально инициализируется
-   (headless-проверка через Chrome на сервере: `ym` определён, счётчик отстучал,
-   `reachGoal` доходит до `mc.yandex.ru`) + тестовая заявка `/api/lead` с номера
-   `+7999000…` принимается. Провал → Telegram-алерт «конверсионный контур
-   сломан, откатывай» + тот же авто-откат. Ловит класс инцидента Partytown
-   16-18.04.2026 (сайт 200, Метрика мертва, 0 конверсий, −60К₽ за 2 дня).
-   Недоступность самого чекера (Chrome/CDP) прод не роняет — только алерт.
+- Приёмник выката — `aida-deploy-recv` (ключ `DEPLOY_SSH_KEY` привязан к одной команде,
+  произвольного shell нет). Релиз — `…/releases/aidacamp/r/<sha>`, переключение ссылкой
+  `current`, секреты/`DATABASE_URL` — в `site.env` на Буране, в артефакт не попадают.
+- Публичные домены → edge `185.237.186.113` → прокси на Буран.
+- **Beget (`159.194.223.55`) выведен из эксплуатации.** Старые команды этого раздела
+  (`ssh …@159.194.223.55 …/server-deploy.sh`, `/opt/aidacamp-site`, `/var/www/aidacamp*`)
+  относятся к схеме Beget и неприменимы.
 
-`release.sh --dev` — то же самое на dev-стенд. Хотфикс не из `dev` — `release.sh --force`,
-осознанно.
+Рубежи защиты (в CI):
+1. `quality-gate` на раннере Forgejo — `check:banned`, `check:prices`, `build`;
+2. smoke dev-стенда на Атласе до промоута;
+3. fast-forward `main ← dev` без форса — `main` не предок `dev` = стоп (нужен back-merge);
+4. `activate` на Буране: health-проверка + авто-откат на предыдущий релиз; smoke прода.
 
-**Откат вручную** (если авто-откат не справился):
-```bash
-./scripts/rollback.sh prod                    # на последний бэкап
-./scripts/rollback.sh prod backup-20260708-1200   # на конкретный
-```
-
-#### Запасной путь (если Actions недоступны)
-```bash
-MASTER_AGENT=1 ./scripts/deploy.sh prod       # локальный билд, интерактивное подтверждение
-```
+> ⚠️ Ручные скрипты `./scripts/release.sh`, `deploy.sh`, `rollback.sh` в репо остались,
+> но нацелены на старый хост Beget (`159.194.223.55`, `/var/www/aidacamp*`) — в текущей
+> схеме напрямую не применимы. Актуальный выкат — только CI (push в `dev`).
+> Ручной/аварийный выкат и ручной откат на Буране — уточнить.
+>
+> Конверсионный smoke (`scripts/smoke-conversion.sh`) и nginx-снипет редиректов были
+> частью `deploy.sh` на Beget; есть ли эквивалент в новом пайплайне — уточнить.
 
 #### Статьи — только в `/stati/`, не в `/blog/`
 `src/pages/blog/` **исключён из sitemap** и не индексируется. Все SEO-статьи — в `src/pages/stati/`.
 
-#### SSR-редиректы: nginx-снипет генерируется деплоем, руками не править
+#### SSR-редиректы: nginx-снипет генерировался деплоем, руками не править
+
+> ⚠️ Механизм описан для связки «`deploy.sh` + nginx на Beget». Как обновляется снипет
+> на Буране в новой схеме — уточнить; правило «руками в снипет не лезть» сохраняется.
 
 SSR-редирект (`prerender = false` + `Astro.redirect` в `src/pages/*.astro`) работает
 на проде только если nginx проксирует его слаг в Node (127.0.0.1:4185). Инцидент
@@ -315,9 +280,9 @@ b70ae7b2 (02.08.2026): редирект попал в репо, location-бло�
   в `aidacamp.conf`, по-прежнему руками (см. комментарий в middleware.ts).
 
 ### 6.2. После деплоя
-- Проверить что HTTP 200 на главной (deploy.sh автоматически)
+- HTTP 200 на ключевых страницах проверяет CI (smoke dev-стенда и прода); при красном health `activate` сам откатывается на предыдущий релиз
 - В первые 5 минут — открыть aidacamp.ru на мобиле, проверить главную и CTA
-- Если что-то сломалось — сразу `./scripts/deploy.sh prod` с ОТКАТОМ предыдущей версии (бэкапы в `/var/www/aidacamp/backup-*`)
+- Если сломалось и авто-откат не сработал — ручной откат уточнить (`./scripts/rollback.sh prod` нацелен на схему Beget)
 
 ---
 

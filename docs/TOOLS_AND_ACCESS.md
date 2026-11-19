@@ -6,87 +6,62 @@
 
 ## 1. ИНФРАСТРУКТУРА
 
-### Сервер
+> ⚠️ Раздел переписан 19.11.2026: Beget (`159.194.223.55`) выведен из эксплуатации.
+> Все упоминания `ssh aidacamp`, `~/.ssh/aidacamp_prod`, `/var/www/aidacamp*/` ниже
+> в документе относятся к старому хосту — фактические пути/хосты сопутствующих
+> сервисов уточнить.
 
-| Параметр | Значение |
-|---|---|
-| IP | 159.194.223.55 |
-| SSH alias | `aidacamp` (настроен в `~/.ssh/config`) |
-| SSH ключ prod | `~/.ssh/aidacamp_prod` (полный доступ) |
-| SSH ключ dev | `~/.ssh/aidacamp_dev` (только `/var/www/aidacamp-dev/`) |
-| ОС | Ubuntu (nginx 1.24, systemd) |
+### Хосты (актуально)
 
-### Пути деплоя
-
-| Окружение | Web-root | URL |
+| Роль | Адрес | Назначение |
 |---|---|---|
-| Dev | `/var/www/aidacamp-dev/current/` | dev.aidacamp.ru |
-| Prod | `/var/www/aidacamp/current/` | aidacamp.ru |
-| Статика | `dist/client/` → rsync | — |
-| SSR-сервер | `dist/server/` → rsync | — |
+| Forgejo | `git.aidaplus.ru` | каноничный git-репозиторий + CI (Forgejo Actions) |
+| Атлас | `192.168.1.43` (`vlad@`, smoke `:18201`) | dev-стенд |
+| Буран | `192.168.1.147` (`aida@`, smoke `:18088` по LAN) | прод |
+| Edge | `185.237.186.113` | внешняя точка: публичные домены → прокси на Буран |
+| ~~Beget~~ | ~~`159.194.223.55`~~ | выведен из эксплуатации |
 
-```bash
-# Деплой на dev
-npm run build
-rsync -avz --delete -e 'ssh -i ~/.ssh/aidacamp_prod' \
-  dist/client/ root@159.194.223.55:/var/www/aidacamp-dev/current/
-rsync -avz -e 'ssh -i ~/.ssh/aidacamp_prod' \
-  dist/server/ root@159.194.223.55:/var/www/aidacamp-dev/current/server/
-ssh aidacamp "systemctl restart aidacamp-dev"
+### Деплой
 
-# Деплой на prod — только с явного разрешения Влада
-# Используй ./scripts/deploy.sh prod (есть подтверждение + backup)
-```
+Актуальная схема — [`docs/DEPLOY.md`](DEPLOY.md). Кратко: push в `dev` → CI собирает
+артефакт и выкатывает на dev-стенд Атласа → fast-forward `main ← dev` → артефакт
+передаётся на Буран и активируется через `aida-deploy-recv` (`upload`/`activate <sha>`,
+релизы `…/releases/aidacamp/r/<sha>`, авто-откат при красном health).
 
-**Всегда сначала dev, потом prod.** Скрипт `deploy.sh prod` создаёт backup прода перед деплоем.
+Ручной rsync/ssh-выкат на сервер не используется. `scripts/deploy.sh`/`release.sh`/
+`rollback.sh` в репо остались, но нацелены на Beget — неприменимы (ручной путь уточнить).
 
-### Другие сервисы на сервере
+### Другие сервисы (исторически на Beget — текущее размещение уточнить)
 
-| Сервис | Порт | Путь | URL |
+| Сервис | Порт | Путь (старый хост) | URL |
 |---|---|---|---|
 | `aidacamp-dev` | 4181 | `/var/www/aidacamp-dev/current/` | dev.aidacamp.ru |
 | `aidacamp` | 4180 | `/var/www/aidacamp/current/` | aidacamp.ru |
 | `codims-dev` | 4182 | `/var/www/codims-dev/current/` | dev.codims.ru |
-| codims prod | — | `/var/www/codims/` | codims.ru (сейчас Tilda, переезд планируется) |
-
-**Codims деплой** — автоматический: push в `main` → GitHub Actions → сервер (в отличие от AidaCamp, где деплой ручной через `deploy.sh`).
-
-Nginx конфиг Codims: `/etc/nginx/sites-enabled/codims-dev.conf`
-Редиректы: `/etc/nginx/snippets/codims-redirects.conf`
+| codims prod | — | `/var/www/codims/` | codims.ru |
 
 ### MCP-сервер
 
 | Параметр | Значение |
 |---|---|
-| Путь | `/opt/mcp/mcp-server.mjs` |
+| Путь | `/opt/mcp/mcp-server.mjs` (на старом хосте — уточнить) |
 | systemd unit | `aidacamp-mcp` |
 | Env | `/opt/mcp/.env` |
 | Transport | HTTP, порт 3457 |
-| Статус | active (running), автозапуск при старте |
-
-```bash
-# Перезапуск MCP-сервера
-systemctl restart aidacamp-mcp
-
-# Если systemd недоступен из SSH-сессии:
-nohup bash /tmp/restart-mcp.sh &>/dev/null &
-```
 
 ### Репозиторий
 
 | Параметр | Значение |
 |---|---|
-| GitHub | `afanasevvlad829-cyber/aidacamp-v2` |
-| Main branch | `main` (прод) |
-| Staging | `dev` (стейджинг) |
+| Канон | Forgejo `git.aidaplus.ru` → `ssh://git@git.aidaplus.ru:2222/vlad/aidacamp-v2.git` |
+| GitHub | `afanasevvlad829-cyber/aidacamp-v2` — резервное зеркало (push-mirror с Forgejo; PR там не открывать) |
+| Main branch | `main` (прод — fast-forward из `dev` в CI) |
+| Staging | `dev` (dev-стенд) |
 | Рабочие | `agent/*` → PR → dev |
-| Инструменты | `tooling` (orphan, не мержится) |
 
 **Правила веток:**
-- Оркестратор (главная сессия Клода) — пишет в `dev` напрямую
-- Агенты — только в `agent/*`, PR в `dev`
-- В `main` — только через `git merge dev` с явного разрешения Влада
-- В `main` напрямую — запрещено
+- Агенты — только в `agent/*`/`feature/*`, PR в `dev` на Forgejo
+- В `main` — только fast-forward промоут из CI; напрямую — запрещено
 
 ---
 
@@ -540,7 +515,7 @@ EOF"
 
 | Инструмент | Логин/ID | Где хранится | Статус | Примечание |
 |---|---|---|---|---|
-| SSH сервер | root@159.194.223.55 | `~/.ssh/aidacamp_prod` | ✅ рабочий | alias `aidacamp` |
+| SSH сервер (Beget) | root@159.194.223.55 | `~/.ssh/aidacamp_prod` | ❌ выведен из эксплуатации | прод теперь на Буране — доступы уточнить |
 | Яндекс Директ | kv145 | браузер | ✅ рабочий | MCP: `direct_*` |
 | VK Реклама | 29700362 | `/opt/mcp/.env` | ✅ рабочий | MCP: `vk_*` |
 | Яндекс Метрика | 96499295 | браузер / MCP | ✅ рабочий | `aidacamp-tools:stats` |
@@ -550,7 +525,8 @@ EOF"
 | Яндекс Диск (фото) | — | сервер-прокси | ✅ рабочий | `aidacamp-tools:photos` |
 | Google Search Console | — | браузер | ✅ рабочий | лимит ~10 URL/день |
 | Яндекс Вебмастер | — | браузер | ✅ рабочий | ручная отправка URL |
-| GitHub | afanasevvlad829-cyber | браузер / git | ✅ рабочий | repo: aidacamp-v2 |
+| GitHub | afanasevvlad829-cyber | браузер / git | ⚠️ резерв | канон — Forgejo `git.aidaplus.ru` (repo: aidacamp-v2) |
+| Forgejo | git.aidaplus.ru | git / `tea` | ✅ рабочий | канон: `vlad/aidacamp-v2` |
 | Google Drive (бэкап) | — | сервис-аккаунт на сервере | ✅ рабочий | `/opt/etl/backup-to-gdrive.sh` |
 | Telegram бот (лиды) | — | `/opt/mcp/.env` (TG_BOT_TOKEN, TG_CHAT_ID) | ✅ рабочий | нотификации в lead.ts |
 | Leadfeeder | YEgkB8lbGVx4ep3Z | Base.astro скрипт | ✅ рабочий | B2B идентификация компаний |

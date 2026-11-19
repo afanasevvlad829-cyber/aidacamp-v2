@@ -76,8 +76,8 @@ WhatsApp: wa.me/79688086455 | Telegram: t.me/Progaschool
 
 ## Технический стек
 
-**Сайт:** Astro + Tailwind CSS | Репо: github.com/afanasevvlad829-cyber/aidacamp-v2
-**Сервер:** root@159.194.223.55, алиас `aidacamp`, nginx 1.24
+**Сайт:** Astro + Tailwind CSS | Репо: Forgejo `git.aidaplus.ru` (GitHub `afanasevvlad829-cyber/aidacamp-v2` — резерв)
+**Сервер:** ⚠️ Beget `159.194.223.55` выведен (19.11.2026) — прод на Буране `192.168.1.147`, edge `185.237.186.113` (см. `docs/DEPLOY.md`)
 **Метрика ID:** 96499295 | **Директ логин:** kv145
 
 ---

@@ -76,6 +76,8 @@ HUB_API_SECRET=my-secret npm start
 
 ### 6. Установка systemd сервиса
 
+> ⚠️ Хост `159.194.223.55` — Beget, выведен из эксплуатации (19.11.2026); актуальный хост сервиса — уточнить.
+
 ```bash
 ssh root@159.194.223.55 "bash /opt/aidacamp-hub/scripts/install-service.sh"
 systemctl start aidacamp-hub
@@ -153,7 +155,7 @@ bash /opt/aidacamp-hub/scripts/test-integration.sh
 
 | Переменная | Описание | Обязательная |
 |-----------|----------|-------------|
-| `DB_HOST` | Хост PostgreSQL | Нет (default: 159.194.223.55) |
+| `DB_HOST` | Хост PostgreSQL | Нет (default: 159.194.223.55 — ⚠ Beget, выведен; уточнить) |
 | `DB_PASSWORD` | Пароль БД | Да |
 | `HUB_API_SECRET` | Bearer токен для API | Да |
 | `API_PORT` | Порт API сервера | Нет (default: 3001) |
@@ -186,6 +188,6 @@ psql -U aidacamp_app -d aidacamp_hub -c \
 
 **pgvector не установлен:**
 ```bash
-ssh root@159.194.223.55 "apt-get install -y postgresql-14-pgvector"
+ssh root@159.194.223.55 "apt-get install -y postgresql-14-pgvector"   # ⚠ хост выведен — уточнить
 psql -U postgres -c "CREATE EXTENSION IF NOT EXISTS vector;"
 ```

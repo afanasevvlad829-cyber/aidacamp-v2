@@ -1,3 +1,5 @@
+⚠ УСТАРЕЛО (19.11.2026): описывает схему Beget; актуальная схема — см. docs/DEPLOY.md, раздел «Деплой»
+
 # 🔍 Portal Audit Dashboard — Setup & Usage
 
 ## 📋 Overview
