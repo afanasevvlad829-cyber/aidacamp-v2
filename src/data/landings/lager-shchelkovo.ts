@@ -4,8 +4,8 @@ import type { LandingData } from './types';
 
 const landing: LandingData = {
   slug: 'lager-shchelkovo',
-  title: `Детский лагерь в Щёлково — летние IT-смены ${SEASON_YEAR}, 7–15 лет | АйДаКемп`,
-  description: `Смены АйДаКемп для ребят 7–15 лет из Щёлково: трансфер от Солнцево (${TRANSFER_PRICE_FMT}), Python, AI, Minecraft, бассейн. Вычет до ${VYCHET_MAX}, смены от ${PRICE_MIN}.`,
+  title: `Детский лагерь в Щёлково — смены ${SEASON_YEAR}, 7–15 лет`,
+  description: `Лагерь АйДаКемп для ребят 7–15 лет из Щёлково: трансфер от Солнцево, Python, AI, бассейн. Смены от ${PRICE_MIN}.`,
   h1: 'АйДаКемп — лагерь рядом с Щёлково',
   canonical: 'https://aidacamp.ru/lager-shchelkovo',
   heroImage: '/images/hero/lager-v-podmoskove.avif',
