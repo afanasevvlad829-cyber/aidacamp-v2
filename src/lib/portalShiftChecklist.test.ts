@@ -5,7 +5,7 @@ let client: FakeClient = makeFakeClient();
 vi.mock('pg', () => ({
   default: {
     Client: vi.fn(() => client),
-    Pool: vi.fn(() => ({ connect: vi.fn(async () => client), on: vi.fn() })),
+    Pool: vi.fn(function () { return { connect: vi.fn(async () => client), on: vi.fn() } }),
   },
 }));
 

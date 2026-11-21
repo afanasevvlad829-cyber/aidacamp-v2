@@ -13,7 +13,7 @@ let currentClient: unknown;
 vi.mock('pg', () => ({
   default: {
     Client: vi.fn(() => currentClient),
-    Pool: vi.fn(() => ({ connect: vi.fn(async () => currentClient), on: vi.fn() })),
+    Pool: vi.fn(function () { return { connect: vi.fn(async () => currentClient), on: vi.fn() } }),
   },
 }));
 
