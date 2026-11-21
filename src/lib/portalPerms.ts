@@ -1,5 +1,5 @@
 // src/lib/portalPerms.ts
-import type { PortalRole } from './portalSession';
+
 
 export type Tier = 'admin' | 'rukovoditel' | 'staff';
 export type Capability = 'MANAGE_USERS' | 'ASSIGN_RESPONSIBLES';

@@ -24,7 +24,6 @@ export function initFaq() {
     btn.addEventListener('click', () => {
       const item = btn.closest('[data-faq-item]') as HTMLElement;
       const answer = item.querySelector<HTMLElement>('[data-faq-answer]')!;
-      const icon = btn.querySelector<HTMLElement>('[data-faq-icon]')!;
       const isOpen = btn.getAttribute('aria-expanded') === 'true';
 
       if (isOpen) {

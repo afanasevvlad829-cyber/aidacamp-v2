@@ -1,6 +1,6 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
-import { listForEvent, markChecked, unmark, markCheckedByStaffId, unmarkByStaffId } from '../../../lib/portalSelfCheck';
+import { listForEvent, markChecked, unmark } from '../../../lib/portalSelfCheck';
 import { apiOk, apiBad } from '../../../lib/portalResponse';
 
 const ok  = (data: object) => apiOk(data);

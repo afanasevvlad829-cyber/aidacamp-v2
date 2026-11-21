@@ -81,7 +81,6 @@ async function queryDatabase(sql: string): Promise<any[]> {
 
 export const GET: APIRoute = async ({ url }) => {
   const limit = url.searchParams.get('limit') || '30';
-  const period = url.searchParams.get('period') || 'month';
 
   console.log('📡 API /api/ab-monitor-data called with limit=' + limit);
 

@@ -1,6 +1,6 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
-import { requireAuth, requireStaff } from '../../../lib/portalPerms';
+import { requireAuth } from '../../../lib/portalPerms';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { insertPhoto, listPhotosByEvent, setContentTaskCompleted, lookupAuthorNames, resolveEventLocation } from '../../../lib/portalPhoto';

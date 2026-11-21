@@ -1,6 +1,6 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
-import { can, requireRole } from '../../../lib/portalPerms';
+import { requireRole } from '../../../lib/portalPerms';
 import { createInvite, revokeInvite } from '../../../lib/portalInvite';
 
 const ALLOWED_ROLES = ['admin', 'rukovoditel', 'teacher', 'vozhaty', 'student'];

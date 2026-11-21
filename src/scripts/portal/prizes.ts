@@ -1,6 +1,4 @@
-import { roundTo, recommendedBongere, saveDays, dailyPotential, shiftFunds,
-         activityRecommended, effectivePrice, perPerson, extractPct,
-         DEFAULT_ECONOMY_SETTINGS } from '../../lib/economyMath';
+import { roundTo, recommendedBongere, saveDays, dailyPotential, shiftFunds, activityRecommended, effectivePrice, perPerson, extractPct } from '../../lib/economyMath';
 import { postJson, postForm } from '../../lib/portalApi';
 import { confirmDialog, alertDialog, haptic } from './tg';
 // Реактивная подпись «выбран файл X» под label-кнопкой загрузки в обоих модалках.

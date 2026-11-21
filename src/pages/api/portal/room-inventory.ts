@@ -1,6 +1,6 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
-import { isStaff, requireStaff } from '../../../lib/portalPerms';
+import { requireStaff } from '../../../lib/portalPerms';
 import {
   ensureInventory, toggleCheck, setStatus, attachWalkthrough, getInventory, setNotes,
 } from '../../../lib/portalRoomInventory';

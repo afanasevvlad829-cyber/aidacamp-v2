@@ -1,32 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import {
-  mainShifts,
-  shortShifts,
-  SHIFT_META,
-  PRICE_MIN,
-  PRICE_MAX,
-  PRICE_S1, PRICE_S2, PRICE_S3, PRICE_S4, PRICE_S21, PRICE_S22,
-  VYCHET_S1, VYCHET_S2, VYCHET_S3, VYCHET_S4, VYCHET_S21, VYCHET_S22,
-  DATES_SHORT_S1, DATES_SHORT_S2, DATES_SHORT_S3, DATES_SHORT_S4,
-  DATES_S3, DATES_S4,
-  DAYS_S1, DAYS_S2, DAYS_S3, DAYS_S4, DAYS_S21, DAYS_S22, DAYS_MIN, DAYS_MAX,
-  VYCHET_MAX, VYCHET_MAX_DAYS,
-  allShiftsIncludingArchived,
-  shiftLine,
-  NEAREST_OPEN_SHIFT,
-  daysAdj,
-  daysNum,
-  taxDeduction,
-  shiftDeduction,
-  shiftDatesFull,
-  shiftDatesShort,
-  fmtRub,
-  lastCompletedShift,
-  displayShifts,
-  type Shift,
-} from './shifts';
-import { getCurrentPrice, getTaxDeduction } from './dynamicPrices';
+import { mainShifts, SHIFT_META, PRICE_MIN, PRICE_MAX, PRICE_S1, PRICE_S2, PRICE_S3, PRICE_S4, PRICE_S21, PRICE_S22, VYCHET_S1, VYCHET_S2, VYCHET_S3, VYCHET_S4, VYCHET_S21, VYCHET_S22, DATES_SHORT_S1, DATES_SHORT_S2, DATES_SHORT_S3, DATES_SHORT_S4, DATES_S3, DATES_S4, DAYS_S1, DAYS_S2, DAYS_S3, DAYS_S4, DAYS_S21, DAYS_S22, DAYS_MIN, DAYS_MAX, VYCHET_MAX, VYCHET_MAX_DAYS, allShiftsIncludingArchived, shiftLine, NEAREST_OPEN_SHIFT, daysAdj, daysNum, taxDeduction, shiftDeduction, shiftDatesFull, shiftDatesShort, fmtRub, lastCompletedShift, displayShifts, type Shift } from './shifts';
+import { getCurrentPrice } from './dynamicPrices';
 
 // ── Целостность mainShifts ─────────────────────────────────────────────────
 
