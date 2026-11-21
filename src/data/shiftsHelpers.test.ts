@@ -18,7 +18,7 @@ import {
 const mk = (over: Partial<Shift>): Shift => ({
   id: "shift-t",
   name: "Тест",
-  dates: "1 — 7 января",
+  dates: "тестовые даты",
   duration: "7 дней",
   status: "идёт запись",
   statusType: "available",
