@@ -176,6 +176,7 @@ import { SEASON_YEAR } from '../data/shifts';
     const label = document.getElementById('ob-toggle-label');
     const icon = document.getElementById('ob-toggle-icon');
     btn?.addEventListener('click', () => {
+      if (!desc || !label || !icon) return;
       const open = !desc.classList.contains('hidden');
       desc.classList.toggle('hidden', open);
       label.textContent = open ? 'Что это за платформа?' : 'Скрыть';
@@ -184,11 +185,12 @@ import { SEASON_YEAR } from '../data/shifts';
 
     // Fullscreen modal
     const modal = document.getElementById('ob-modal');
-    const modalIframe = document.getElementById('ob-modal-iframe');
+    const modalIframe = document.getElementById('ob-modal-iframe') as HTMLIFrameElement | null;
     const modalTitle = document.getElementById('ob-modal-title');
     const modalClose = document.getElementById('ob-modal-close');
 
-    function openModal(src, title) {
+    function openModal(src: string, title: string) {
+      if (!modalIframe || !modalTitle || !modal) return;
       modalIframe.src = src;
       modalTitle.textContent = title;
       modal.classList.remove('hidden');
@@ -197,14 +199,15 @@ import { SEASON_YEAR } from '../data/shifts';
     }
 
     function closeModal() {
+      if (!modal || !modalIframe) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
       modalIframe.src = '';
       document.body.style.overflow = '';
     }
 
-    document.querySelectorAll('.ob-card').forEach(card => {
-      card.addEventListener('click', () => openModal(card.dataset.src, card.dataset.title));
+    document.querySelectorAll<HTMLElement>('.ob-card').forEach(card => {
+      card.addEventListener('click', () => openModal(card.dataset.src as string, card.dataset.title as string));
     });
 
     modalClose?.addEventListener('click', closeModal);

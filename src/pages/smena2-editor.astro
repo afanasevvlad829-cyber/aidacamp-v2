@@ -140,26 +140,28 @@ export const prerender = false;
 
   <script>
     const SECTION = 'smena2_slideshow';
-    let photos = [];
+    type Photo = { position?: string; file?: string; src: string; alt?: string };
+    let photos: Photo[] = [];
 
     const grid = document.getElementById('grid');
-    const saveBtn = document.getElementById('saveBtn');
+    const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement | null;
     const statusMsg = document.getElementById('statusMsg');
 
     fetch(`/api/gallery-photos?section=${SECTION}`)
       .then(r => r.json())
       .then(data => {
+        if (!grid || !saveBtn) return;
         photos = data;
         grid.innerHTML = '';
-        data.forEach((p, idx) => {
+        photos.forEach((p, idx) => {
           const row = buildRow(p, idx);
           grid.appendChild(row);
         });
         saveBtn.disabled = false;
       })
-      .catch(() => { grid.innerHTML = '<p style="color:#f44">Ошибка загрузки фото</p>'; });
+      .catch(() => { if (grid) grid.innerHTML = '<p style="color:#f44">Ошибка загрузки фото</p>'; });
 
-    function buildRow(p, idx) {
+    function buildRow(p: Photo, idx: number) {
       const initPos = p.position ? parseInt(p.position.split(' ')[1] ?? p.position) : 30;
 
       const row = document.createElement('div');
@@ -190,7 +192,7 @@ export const prerender = false;
 
       const filename = document.createElement('div');
       filename.className = 'filename';
-      filename.textContent = (p.file || p.src).split('/').pop();
+      filename.textContent = (p.file || p.src).split('/').pop() as string;
 
       const label = document.createElement('div');
       label.className = 'pos-label';
@@ -202,19 +204,19 @@ export const prerender = false;
 
       const slider = document.createElement('input');
       slider.type = 'range';
-      slider.min = 0;
-      slider.max = 100;
-      slider.value = initPos;
+      slider.min = '0';
+      slider.max = '100';
+      slider.value = String(initPos);
 
       const presets = document.createElement('div');
       presets.className = 'presets';
 
       // — setPos — (теперь slider и label уже объявлены)
-      function setPos(pct) {
+      function setPos(pct: number) {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
         img.style.objectPosition = `50% ${clamped}%`;
         cross.style.top = `${clamped}%`;
-        slider.value = clamped;
+        slider.value = String(clamped);
         label.textContent = `50% ${clamped}%`;
         row.dataset.position = `50% ${clamped}%`;
       }
@@ -267,9 +269,10 @@ export const prerender = false;
       return row;
     }
 
-    saveBtn.addEventListener('click', async () => {
-      const positions = {};
-      document.querySelectorAll('.photo-row[data-file]').forEach(row => {
+    saveBtn?.addEventListener('click', async () => {
+      if (!saveBtn || !statusMsg) return;
+      const positions: Record<string, string> = {};
+      document.querySelectorAll<HTMLElement>('.photo-row[data-file]').forEach(row => {
         const file = row.dataset.file;
         const pos = row.dataset.position;
         if (file && pos) positions[file] = pos;
@@ -294,7 +297,7 @@ export const prerender = false;
         }
       } catch (e) {
         statusMsg.className = 'status err';
-        statusMsg.textContent = `✗ Ошибка: ${e.message}`;
+        statusMsg.textContent = `✗ Ошибка: ${e instanceof Error ? e.message : String(e)}`;
       } finally {
         saveBtn.disabled = false;
       }

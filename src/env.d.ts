@@ -1,6 +1,8 @@
 /// <reference path="../.astro/types.d.ts" />
 /// <reference types="astro/client" />
 
+declare module 'sortablejs';
+
 /** Яндекс.Метрика (глобал, подключается внешним скриптом). */
 declare function ym(...args: any[]): void;
 

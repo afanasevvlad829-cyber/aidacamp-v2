@@ -41,7 +41,7 @@ function okJson(body: unknown, status = 200) {
 }
 
 /** Все внешние вызовы идут через один fetchWithTimeout — различаем по URL. */
-function stubFetch({ crmBody = { id: 12345 }, tgBody = { ok: true }, tgThrows = false } = {}) {
+function stubFetch({ crmBody = { id: 12345 } as unknown, tgBody = { ok: true }, tgThrows = false } = {}) {
   fetchWithTimeout.mockImplementation(async (url: unknown) => {
     if (String(url).includes('api.telegram.org')) {
       if (tgThrows) throw new Error('ECONNREFUSED');

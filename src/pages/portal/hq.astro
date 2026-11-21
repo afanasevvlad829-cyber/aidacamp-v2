@@ -168,7 +168,7 @@ const fmtDay = (ts: string) => {
                 За нами: {e.open_promise}{e.promise_due ? ` (до ${e.promise_due})` : ''}
               </p>
             )}
-            {e.open_questions?.length > 0 && (
+            {e.open_questions && e.open_questions.length > 0 && (
               <p class="hq-text">Без ответа: {e.open_questions.join(' · ')}</p>
             )}
           </article>
@@ -266,10 +266,11 @@ const fmtDay = (ts: string) => {
 <script>
   const bar = document.getElementById('hq-bar');
   const countEl = document.getElementById('hq-count');
-  const boxes = () => Array.from(document.querySelectorAll('.hq-cb'));
+  const boxes = () => Array.from(document.querySelectorAll<HTMLInputElement>('.hq-cb'));
   const picked = () => boxes().filter((b) => b.checked);
 
   function sync() {
+    if (!bar || !countEl) return;
     const n = picked().length;
     countEl.textContent = String(n);
     bar.hidden = n === 0;
@@ -277,16 +278,17 @@ const fmtDay = (ts: string) => {
   }
 
   document.addEventListener('change', (e) => {
-    if (e.target.classList?.contains('hq-cb')) sync();
+    if (e.target instanceof Element && e.target.classList.contains('hq-cb')) sync();
   });
 
-  bar.addEventListener('click', async (e) => {
-    const btn = e.target.closest('.hq-btn');
+  bar?.addEventListener('click', async (e) => {
+    if (!bar || !(e.target instanceof Element)) return;
+    const btn = e.target.closest<HTMLElement>('.hq-btn');
     if (!btn) return;
     const ids = picked().map((b) => Number(b.value));
     if (!ids.length) return;
 
-    Array.from(bar.querySelectorAll('.hq-btn')).forEach((b) => (b.disabled = true));
+    Array.from(bar.querySelectorAll<HTMLButtonElement>('.hq-btn')).forEach((b) => (b.disabled = true));
     try {
       const res = await fetch('/api/portal/hq/act', {
         method: 'POST',
@@ -298,11 +300,11 @@ const fmtDay = (ts: string) => {
       // Карточки убираем сразу: перезагрузка на телефоне теряет позицию списка.
       ids.forEach((id) => document.querySelector(`.hq-card[data-id="${id}"]`)?.remove());
       sync();
-      window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success');
+      (window as Window & { Telegram?: { WebApp?: { HapticFeedback?: { notificationOccurred?: (kind: string) => void } } } }).Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success');
     } catch (err) {
-      alert('Не удалось: ' + err.message);
+      alert('Не удалось: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
-      Array.from(bar.querySelectorAll('.hq-btn')).forEach((b) => (b.disabled = false));
+      Array.from(bar.querySelectorAll<HTMLButtonElement>('.hq-btn')).forEach((b) => (b.disabled = false));
     }
   });
 </script>

@@ -64,23 +64,28 @@ describe("getBookingCta", () => {
 });
 
 describe("getShiftBadge", () => {
+  const iconBadge = (shift: Parameters<typeof getShiftBadge>[0]) => {
+    const badge = getShiftBadge(shift);
+    if (badge.kind !== 'icon') throw new Error('Expected icon badge');
+    return badge;
+  };
   it("нумерованная смена → номер", () => {
     expect(getShiftBadge({ id: "shift-3", startDate: "2026-06-01" })).toEqual({ kind: "num", text: "3" });
     expect(getShiftBadge({ id: "shift-2-1", startDate: "2026-06-01" })).toEqual({ kind: "num", text: "2.1" });
   });
   it("зимняя дата → снежинка", () => {
-    const b = getShiftBadge({ id: "shift-winter", startDate: "2026-12-30" });
+    const b = iconBadge({ id: "shift-winter", startDate: "2026-12-30" });
     expect(b.kind).toBe("icon");
     expect(b.label).toBe("Зимняя смена");
   });
   it("осенняя дата → кленовый лист", () => {
-    expect(getShiftBadge({ id: "shift-autumn-2", startDate: "2026-11-15" }).label).toBe("Осенняя смена");
+    expect(iconBadge({ id: "shift-autumn-2", startDate: "2026-11-15" }).label).toBe("Осенняя смена");
   });
   it("весенняя дата → цветок", () => {
-    expect(getShiftBadge({ id: "shift-spring", startDate: "2027-04-01" }).label).toBe("Весенняя смена");
+    expect(iconBadge({ id: "shift-spring", startDate: "2027-04-01" }).label).toBe("Весенняя смена");
   });
   it("летняя/прочая дата → солнце", () => {
-    expect(getShiftBadge({ id: "shift-x", startDate: "2027-07-01" }).label).toBe("Летняя смена");
+    expect(iconBadge({ id: "shift-x", startDate: "2027-07-01" }).label).toBe("Летняя смена");
   });
 });
 
