@@ -178,7 +178,6 @@ export async function createPenalty(inp: CreateInput): Promise<number | null> {
     );
     if (reason.rowCount === 0) throw new Error(`unknown reason: ${inp.reason_code}`);
     const amount = inp.amount_rub ?? reason.rows[0].default_rub;
-    const reasonTitle: string = reason.rows[0].title;
     try {
       const r = await c.query(
         `INSERT INTO portal_penalty (staff_id, shift_id, event_id, reason_code, reason_text,

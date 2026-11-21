@@ -24,8 +24,6 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     // In production: read from /tmp/portal-audit-runs/<runId>/
-    const statusFile = `/tmp/portal-audit-runs/${runId}/status.json`
-    const logsFile = `/tmp/portal-audit-runs/${runId}/audit.log`
 
     // Mock response for now
     const progress = {

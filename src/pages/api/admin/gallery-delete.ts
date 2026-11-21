@@ -1,7 +1,7 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
 import { unlink, readFile, writeFile } from 'fs/promises';
-import { join, extname } from 'path';
+import { join } from 'path';
 import { readdirSync, existsSync } from 'fs';
 
 // Прод/dev: nginx отдаёт /images/gallery/ через alias на /var/www/aidacamp-gallery/

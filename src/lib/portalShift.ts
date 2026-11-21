@@ -1,4 +1,4 @@
-import type { PortalRole } from './portalSession';
+
 import { query, withDbClient } from './db';
 
 export interface ContentTask {

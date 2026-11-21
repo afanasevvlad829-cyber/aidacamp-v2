@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { execSync, spawn } from 'child_process'
+import { spawn } from 'child_process';
 import * as fs from 'fs'
 import * as path from 'path'
 

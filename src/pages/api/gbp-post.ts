@@ -1,8 +1,8 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
 import { fetchWithTimeout } from '../../lib/fetchWithTimeout';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const CONFIG_PATH = '/var/www/aidacamp-dev/gbp-config.json';
 const CONFIG_PATH_LOCAL = join(process.cwd(), 'gbp-config.json');

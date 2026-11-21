@@ -1,4 +1,4 @@
-import { SEASON_MONTHS_NOM } from './evergreen';
+
 import { SEASON_YEAR, SUMMER_2027 } from './shifts';
 /**
  * Единый источник правды для всех лендингов АйДаКемп.

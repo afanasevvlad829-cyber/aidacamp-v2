@@ -23,7 +23,6 @@ const CONTACT_CHIPS = [
   { label: 'Telegram @Progaschool', action: 'link' as const, url: 'https://t.me/Progaschool' },
 ];
 // Сокращённый набор когда нужны только контакты, без альтернативы
-const CONTACT_ONLY = CONTACT_CHIPS;
 
 const ESCALATION_TEMPLATES: EscalationTemplate[] = [
   // 1. Уже обещали скидку

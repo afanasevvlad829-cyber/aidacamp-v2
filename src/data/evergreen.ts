@@ -12,13 +12,7 @@
  * Страж `npm run check:evergreen` роняет билд при литеральном «июнь–август» /
  * «N смен» / «месяц прошёл» вне этого файла и shifts.ts.
  */
-import {
-  displayShifts,
-  allShiftsIncludingArchived,
-  upcomingShifts,
-  SEASON_YEAR,
-  type Shift,
-} from './shifts';
+import { allShiftsIncludingArchived, upcomingShifts, SEASON_YEAR, type Shift } from './shifts';
 
 // Дата сборки. Статический сайт: «сегодня» = момент билда (как в Shifts.astro).
 const TODAY = new Date().toISOString().slice(0, 10);
