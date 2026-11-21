@@ -49,7 +49,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout (git)
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          GIT_REF: ${{ github.ref }}
+          GIT_SHA: ${{ github.sha }}
+          EXPECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git init -q .
+          git remote add origin "$REPO_URL" 2>/dev/null || git remote set-url origin "$REPO_URL"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --no-tags --depth 1 origin "+$GIT_REF:refs/ci/target"
+          git checkout -q --force refs/ci/target
+          got=$(git rev-parse HEAD)
+          if [ -n "$EXPECT_SHA" ] && [ "$got" != "$EXPECT_SHA" ]; then echo "::error::checkout $got, а событие про $EXPECT_SHA"; exit 1; fi
+          echo "checked out $(git rev-parse HEAD) (ref $GIT_REF, event sha $GIT_SHA)"
 
       - name: SSH-ключ
         env:
@@ -63,7 +79,7 @@ jobs:
       - name: Сборка
         run: |
           set -euo pipefail
-          npm ci --no-audit --no-fund
+          npm ci --prefer-offline --no-audit --no-fund
           SKIP_ASTRO_CHECK=1 NODE_OPTIONS=--max-old-space-size=3072 npm run build --silent
           test -f dist/server/entry.mjs && test -d dist/client
           npm prune --omit=dev --no-audit --no-fund
@@ -97,8 +113,23 @@ jobs:
     if: ${{ !inputs.skip_prod }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
+      - name: Checkout (git)
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          GIT_REF: ${{ github.ref }}
+          GIT_SHA: ${{ github.sha }}
+          EXPECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git init -q .
+          git remote add origin "$REPO_URL" 2>/dev/null || git remote set-url origin "$REPO_URL"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --no-tags --depth 500 origin "+$GIT_REF:refs/ci/target"
+          git checkout -q --force refs/ci/target
+          got=$(git rev-parse HEAD)
+          if [ -n "$EXPECT_SHA" ] && [ "$got" != "$EXPECT_SHA" ]; then echo "::error::checkout $got, а событие про $EXPECT_SHA"; exit 1; fi
+          echo "checked out $(git rev-parse HEAD) (ref $GIT_REF, event sha $GIT_SHA)"
       # main получает РОВНО тот SHA, что прошёл smoke. Без форса: если main не предок dev —
       # это стоп-сигнал (нужен back-merge), а не тихая перезапись.
       - name: Fast-forward main ← dev
