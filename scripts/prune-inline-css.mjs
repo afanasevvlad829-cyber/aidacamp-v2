@@ -34,7 +34,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PurgeCSS } from 'purgecss';
 
-const EXCLUDE = [/metodichki\//, /demo\//];
+const EXCLUDE = [/metodichki\//, /demo\//, /ask\//, /dashboard\//, /staff\//];
 
 // Классы, которые JS собирает конкатенацией (`'bg-' + color`) — токенами их не поймать.
 // Заполняется по результатам аудита скриптов (см. отчёт report-css-aidacamp.md).
