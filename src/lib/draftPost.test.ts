@@ -5,11 +5,11 @@ let client: FakeClient = makeFakeClient();
 vi.mock('pg', () => ({
   default: {
     Client: vi.fn(() => client),
-    Pool: vi.fn(() => ({
+    Pool: vi.fn(function () { return {
       connect: vi.fn(async () => client),
       query: vi.fn((...args: any[]) => (client.query as any)(...args)),
       on: vi.fn(),
-    })),
+    } }),
   },
 }));
 
