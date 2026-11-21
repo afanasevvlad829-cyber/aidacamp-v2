@@ -28,7 +28,7 @@ async function readConfig(): Promise<Record<string, string>> {
 // GET /api/gbp-auth?code=...    → callback от Google, обменивает code на tokens
 // POST /api/gbp-auth             → сохраняет accountId + locationId вручную
 
-export const GET: APIRoute = async ({ url }) => {
+export const GET: APIRoute = async ({ request, url }) => {
   const action = url.searchParams.get('action');
   const code   = url.searchParams.get('code');
 
