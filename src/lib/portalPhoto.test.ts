@@ -8,7 +8,7 @@ const mockRelease = vi.fn();
 const clientInstance = { connect: mockConnect, query: mockQuery, end: mockEnd, release: mockRelease };
 const MockClient = vi.fn(() => clientInstance);
 // db.ts берёт клиента из pool.connect() (не new pg.Client() напрямую) — мокаем Pool так же.
-const MockPool = vi.fn(() => ({ connect: vi.fn(async () => clientInstance), on: vi.fn() }));
+const MockPool = vi.fn(function () { return { connect: vi.fn(async () => clientInstance), on: vi.fn() } });
 
 vi.mock('pg', () => ({ default: { Client: MockClient, Pool: MockPool } }));
 
