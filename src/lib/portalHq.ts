@@ -123,6 +123,7 @@ export interface HqEpisode {
   summary: string | null;
   waiting: string | null;
   open_promise: string | null;
+  open_questions?: string[];
   promise_due: string | null;
   follow_up_at: string | null;
   last_msg_at: string;

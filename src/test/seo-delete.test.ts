@@ -49,7 +49,7 @@ describe('POST /api/portal/seo-delete', () => {
     expect(withDbClientMock).toHaveBeenCalledTimes(1);
 
     // Собираем все вызовы query
-    const calls = querySpy.mock.calls as Array<[string, unknown[]?]>;
+    const calls = querySpy.mock.calls as unknown as Array<[string, unknown[]?]>;
     const sqls = calls.map((c) => c[0]);
 
     // Транзакция обёрнута BEGIN/COMMIT
