@@ -123,6 +123,22 @@ const jsonLd = [
         Отвечаем честно: вот режим суток ребят на весь заезд — с утра до отбоя.
       </p>
 
+      <div class="my-5 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 md:p-5">
+        <div class="text-[13px] font-bold uppercase tracking-wider text-orange-700 mb-2">Главное за 5 секунд</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[14px] mb-3">
+          <div class="rounded-xl bg-white p-2.5 border border-orange-100"><strong class="block text-slate-900">08:00</strong><span class="text-slate-600">Подъём и завтрак</span></div>
+          <div class="rounded-xl bg-white p-2.5 border border-orange-100"><strong class="block text-slate-900">09:30 и 15:00</strong><span class="text-slate-600">2 блока IT + спорт</span></div>
+          <div class="rounded-xl bg-white p-2.5 border border-orange-100"><strong class="block text-slate-900">19:00–20:00</strong><span class="text-slate-600">Время звонить домой</span></div>
+          <div class="rounded-xl bg-white p-2.5 border border-orange-100"><strong class="block text-slate-900">22:00</strong><span class="text-slate-600">Отбой (7–9 лет: 21:30)</span></div>
+        </div>
+        <div class="flex flex-wrap gap-2" id="schedule-filter-bar">
+          <button type="button" data-phase-filter="all" class="rounded-lg bg-slate-900 text-white px-3 py-1.5 text-[13px] font-semibold cursor-pointer">Весь день</button>
+          <button type="button" data-phase-filter="Утро" class="rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 text-[13px] font-semibold cursor-pointer">Утро</button>
+          <button type="button" data-phase-filter="Занятия" class="rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 text-[13px] font-semibold cursor-pointer">IT и бассейн</button>
+          <button type="button" data-phase-filter="Вечер" class="rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 text-[13px] font-semibold cursor-pointer">Вечер и отбой</button>
+        </div>
+      </div>
+
       <StatCallout tone="info">
         Обычно уже на третьи сутки большинство ребят просыпаются сами — организм быстро привыкает к лагерю и его ритму.
       </StatCallout>
@@ -132,7 +148,7 @@ const jsonLd = [
 
       <div class="schedule-timeline">
         {scheduleWithPhases.map(item => (
-          <div class="schedule-block">
+          <div class="schedule-block" data-schedule-phase={item.phase}>
             {item.phaseChanged && (
               <div class="phase-label" style={`color: ${item.color}`}>
                 {item.phase}
@@ -224,6 +240,34 @@ const jsonLd = [
   <Footer />
   <FAQSchema items={faqItems} />
 </Base>
+
+<script is:inline>
+  (function(){
+    var bar = document.getElementById('schedule-filter-bar');
+    if (!bar) return;
+    var btns = bar.querySelectorAll('button[data-phase-filter]');
+    var blocks = document.querySelectorAll('.schedule-block[data-schedule-phase]');
+    btns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var f = btn.getAttribute('data-phase-filter');
+        btns.forEach(function(b){
+          b.className = b === btn
+            ? 'rounded-lg bg-slate-900 text-white px-3 py-1.5 text-[13px] font-semibold cursor-pointer'
+            : 'rounded-lg bg-white border border-slate-200 text-slate-700 px-3 py-1.5 text-[13px] font-semibold cursor-pointer';
+        });
+        blocks.forEach(function(el){
+          var ph = el.getAttribute('data-schedule-phase');
+          var show = f === 'all' || ph === f || (f === 'Вечер' && ph === 'Ночь');
+          el.style.display = show ? '' : 'none';
+        });
+        if (!window.__schedGoalSent && typeof window.ym === 'function') {
+          window.__schedGoalSent = true;
+          try { window.ym(96499295, 'reachGoal', 'schedule_filter'); } catch(e) {}
+        }
+      });
+    });
+  })();
+</script>
 
 <style>
   .lead {

@@ -114,19 +114,72 @@ const faqItems = [
         </p>
       </div>
 
-      <!-- Быстрый чек-лист 079/у -->
-      <div class="mb-8 rounded-2xl border border-orange-200 bg-orange-50/70 p-5 md:p-6 max-w-[720px]">
-        <div class="text-[17px] font-bold text-slate-900 mb-3">Короткий чек-лист перед выездом по форме 079/у</div>
-        <ul class="space-y-2 text-[15px] leading-[1.6] text-slate-700 list-disc pl-5">
-          <li><strong>Бланк 079/у от педиатра:</strong> действует 90 дней с даты выдачи, оформляйте за 2–4 недели до заезда.</li>
-          <li><strong>Анализы:</strong> кровь и моча (до 30 дней), кал на яйца глистов (обычно за 10–14 дней до старта) и соскоб на энтеробиоз — он действует всего 10 дней, поэтому его сдают за 5–7 дней до заезда.</li>
-          <li><strong>Отметка об эпидокружении:</strong> запись об отсутствии контакта с инфекционными больными за последние 21 день (берётся за 1–3 дня до выезда).</li>
-          <li><strong>Печать и допуск:</strong> угловой штамп поликлиники, личная печать врача, данные о прививках и отметка о группе здоровья.</li>
+      <!-- Быстрый чек-лист 079/у (интерактивный) -->
+      <div id="spravki-checklist" class="mb-8 rounded-2xl border border-orange-200 bg-orange-50/70 p-5 md:p-6 max-w-[720px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-[17px] font-bold text-slate-900">Интерактивный чек-лист перед выездом (079/у)</div>
+          <span id="spravki-progress" class="rounded-full bg-white border border-orange-200 px-3 py-0.5 text-[13px] font-bold text-orange-700">Готово 0 из 4</span>
+        </div>
+        <ul class="space-y-2.5 text-[15px] leading-[1.6] text-slate-700 list-none pl-0">
+          <li>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" data-check-item="0" class="mt-1 h-4 w-4 rounded border-slate-300 accent-orange-500 shrink-0" />
+              <span><strong>Бланк 079/у от педиатра:</strong> действует 90 дней с даты выдачи, оформляйте за 2–4 недели до заезда.</span>
+            </label>
+          </li>
+          <li>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" data-check-item="1" class="mt-1 h-4 w-4 rounded border-slate-300 accent-orange-500 shrink-0" />
+              <span><strong>Анализы:</strong> кровь и моча (до 30 дней), кал на яйца глистов (обычно за 10–14 дней до старта) и соскоб на энтеробиоз — он действует всего 10 дней, поэтому его сдают за 5–7 дней до заезда.</span>
+            </label>
+          </li>
+          <li>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" data-check-item="2" class="mt-1 h-4 w-4 rounded border-slate-300 accent-orange-500 shrink-0" />
+              <span><strong>Отметка об эпидокружении:</strong> запись об отсутствии контакта с инфекционными больными за последние 21 день (берётся за 1–3 дня до выезда).</span>
+            </label>
+          </li>
+          <li>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" data-check-item="3" class="mt-1 h-4 w-4 rounded border-slate-300 accent-orange-500 shrink-0" />
+              <span><strong>Печать и допуск:</strong> угловой штамп поликлиники, личная печать врача, данные о прививках и отметка о группе здоровья.</span>
+            </label>
+          </li>
         </ul>
         <p class="text-[14px] text-slate-600 mt-3 mb-0">
           Помимо медицины понадобятся полис ОМС, копия документа ребёнка и договор — полный перечень в статье <a href="/stati/dokumenty-dlya-rebenka-v-lager/" class="text-primary font-semibold hover:underline">документы для заезда в лагерь</a>.
         </p>
       </div>
+      <script is:inline>
+        (function(){
+          var box = document.getElementById('spravki-checklist');
+          var prog = document.getElementById('spravki-progress');
+          if (!box || !prog) return;
+          var key = 'aidacamp_spravki_chk';
+          var saved = [];
+          try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) {}
+          var inputs = box.querySelectorAll('input[data-check-item]');
+          function render(){
+            var done = 0;
+            inputs.forEach(function(inp){ if (inp.checked) done++; });
+            prog.textContent = 'Готово ' + done + ' из ' + inputs.length;
+          }
+          inputs.forEach(function(inp, idx){
+            if (saved[idx]) inp.checked = true;
+            inp.addEventListener('change', function(){
+              var state = [];
+              inputs.forEach(function(i){ state.push(!!i.checked); });
+              try { localStorage.setItem(key, JSON.stringify(state)); } catch(e) {}
+              render();
+              if (!window.__spravkiGoalSent && typeof window.ym === 'function') {
+                window.__spravkiGoalSent = true;
+                try { window.ym(96499295, 'reachGoal', 'checklist_interact'); } catch(e) {}
+              }
+            });
+          });
+          render();
+        })();
+      </script>
 
       <!-- Section 1 -->
       <div class="mb-8 pt-2">
