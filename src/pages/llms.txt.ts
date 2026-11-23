@@ -29,6 +29,8 @@ ${shifts}
 - [Налоговый вычет](${BASE}/nalogovyj-vychet/): возврат 13% за IT-лагерь
 - [Программа IT-лагеря](${BASE}/stati/programma-it-lagerya/): расписание дня, IT-треки
 - [Как выбрать IT-лагерь](${BASE}/kak-vybrat-it-lager-dlya-rebenka/): чек-лист для родителей 7–16 лет
+- [Программирование для начинающих](${BASE}/programmirovanie-dlya-nachinayushchikh-v-lagere/): старт с нуля на смене
+- [Проектный подход в лагере](${BASE}/proektnyj-podhod-v-it-lagere/): от идеи до защиты проекта
 - [Детокс от телефона](${BASE}/detox-ot-telefona/): режим экранного времени и внутренняя валюта
 - [Отзывы](${BASE}/otzyvy/): отзывы родителей, рейтинг 5.0 на Яндекс Картах
 - [Фото](${BASE}/foto/): фотографии из лагеря
