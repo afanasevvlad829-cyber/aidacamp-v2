@@ -4,6 +4,10 @@
  * Если статья добавляется новая — добавить сюда строку.
  */
 export const ARTICLE_DATES: Record<string, string> = {
+  'kak-ya-prodaval-minuty-svyazi':                    '2026-11-23',
+  'bezopasnost-rebenka-v-messendzherah':              '2026-11-23',
+  'socializaciya-na-smene-bez-telefona':              '2026-11-23',
+  'podgotovka-k-pervoj-poezdke-v-lager':              '2026-11-23',
   'lager-osenyu':                                     '2026-09-25',
   'rebenok-ne-takoy-kak-vse':                         '2026-08-13',
   'kto-edet-v-lager-vozrasty':                        '2026-07-13',
