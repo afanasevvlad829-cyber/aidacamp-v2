@@ -1,7 +1,9 @@
 import { mainShifts, SEASON_YEAR, PRICE_MIN, PRICE_MAX, TRANSFER_PRICE_FMT, TRANSFER_PRICE_ROUNDTRIP_FMT } from './shifts';
 import { getCurrentPrice, getTaxDeduction, fmtPrice } from './dynamicPrices';
 import { SEASON_MONTHS_NOM } from './evergreen';
-import { PHONE_MAIN, EMAIL, ADDRESS, STAT_RATING } from './contacts';
+import { PHONE_MAIN, EMAIL, STAT_RATING } from './contacts';
+
+const ADDRESS = 'Санаторий «Изумруд», Наро-Фоминский округ, 66 км от МКАД';
 
 export interface GuideMarkdownEntry {
   slug: string;

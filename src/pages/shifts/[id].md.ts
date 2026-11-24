@@ -43,7 +43,7 @@ export const GET: APIRoute = ({ params }) => {
   const yearLabel = shiftYearLabel(shift);
   const loc = getShiftLocation(shift);
   const locationText = loc
-    ? `${loc.name} (${loc.shortPlace})`
+    ? `${loc.name} (${loc.address})`
     : 'Санаторий «Изумруд», Наро-Фоминский округ, 66 км от МКАД';
 
   const programMd = info?.html ? turndown.turndown(info.html) : shift.description;
