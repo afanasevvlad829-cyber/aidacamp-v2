@@ -104,7 +104,7 @@ export const GET: APIRoute = async ({ url }) => {
           alfaId: it.id,
           name: it.name,
           gender: it.gender === 1 ? 1 : it.gender === 0 ? 0 : null,
-          age: ageFrom(it.dob || it.b_date),
+          age: ageFrom(it.dob),
         });
       }
     }
