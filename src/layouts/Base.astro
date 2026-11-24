@@ -3,6 +3,7 @@ import { Icon } from 'astro-icon/components';
 import { Font } from 'astro:assets';
 import '../styles/global.css';
 import { ensureTrailingSlash } from '../utils/canonical';
+import { GUIDE_MD_PATHS } from '../data/guidesMarkdown';
 import '../styles/icons-js.css'; // только иконки, которые публичный JS рождает строками; остальное — <Icon> (astro-icon)
 import '../styles/mobile-ux-p0.css';
 import '../styles/microinteractions.css';
@@ -89,9 +90,14 @@ const hideNudgeBanner = hideNudgeBannerProp ?? isArticlePage;
 const hideDotPattern = hideDotPatternProp ?? isArticlePage;
 const hideBackToTop = hideBackToTopProp ?? isArticlePage;
 const resolvedOgType = ogType ?? (isArticlePage ? 'article' : 'website');
-// Markdown-зеркало статьи (см. src/pages/stati/[slug].md.ts) — подсказка AI-агентам,
-// где взять чистый текст страницы без вёрстки.
-const markdownUrl = isArticlePage ? `${canonicalUrl.replace(/\/$/, '')}.md` : null;
+// Markdown-зеркало статьи (/stati/<slug>.md), смены (/shifts/<id>.md) или гайда (<slug>.md) —
+// подсказка AI-агентам, где взять чистый текст страницы без вёрстки.
+const pathnameClean = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isShiftPage = /^\/shifts\/[^/]+$/.test(pathnameClean);
+const isGuideMdPage = GUIDE_MD_PATHS.has(pathnameClean);
+const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
+  ? `${canonicalUrl.replace(/\/$/, '')}.md`
+  : null;
 ---
 
 <!doctype html>
