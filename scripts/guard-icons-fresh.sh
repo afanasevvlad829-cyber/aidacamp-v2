@@ -7,7 +7,7 @@
 set -e
 # Второй набор: icons-js-manifest.json → icons-js.css (иконки, которые публичный JS рождает строками)
 JS_CSS="src/styles/icons-js.css"; JS_MANIFEST="src/data/icons-js-manifest.json"
-JS_TMP=$(mktemp /tmp/icons-js-fresh-XXXXXX.css)
+JS_TMP=$(mktemp "${TMPDIR:-/tmp}/icons-js-fresh-XXXXXX")
 node scripts/build-icons-css.mjs --manifest "$JS_MANIFEST" --out "$JS_TMP" 2>/dev/null || { echo "[guard-icons-fresh] ERROR: build-icons-css.mjs (js manifest) failed"; rm -f "$JS_TMP"; exit 1; }
 if ! diff -q "$JS_CSS" "$JS_TMP" > /dev/null 2>&1; then echo "[guard-icons-fresh] ERROR: $JS_CSS is out of sync with $JS_MANIFEST — run: npm run icons"; rm -f "$JS_TMP"; exit 1; fi
 rm -f "$JS_TMP"
@@ -16,7 +16,7 @@ ICONS_CSS="src/styles/icons.css"
 MANIFEST="src/data/icons-manifest.json"
 
 # Regenerate to a temp file and diff
-TMPFILE=$(mktemp /tmp/icons-fresh-XXXXXX.css)
+TMPFILE=$(mktemp "${TMPDIR:-/tmp}/icons-fresh-XXXXXX")
 node scripts/build-icons-css.mjs --out "$TMPFILE" 2>/dev/null || {
   echo "[guard-icons-fresh] ERROR: build-icons-css.mjs failed"
   rm -f "$TMPFILE"
