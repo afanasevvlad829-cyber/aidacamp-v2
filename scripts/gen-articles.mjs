@@ -15,12 +15,15 @@
  * Схема данных описана в src/content.config.ts (Astro Content Layer API, file() loader).
  *
  * Запуск:  npx astro build && node scripts/gen-articles.mjs
- * Идемпотентно: повторный прогон даёт тот же результат. Ручные исключения по рубрике —
+ * Идемпотентно: повторный прогон не переписывает файл. Если articles.json уже изменён,
+ * генерация останавливается; после переноса текста в .astro и проверки diff можно
+ * явно разрешить перезапись: npm run articles -- --force. Ручные исключения по рубрике —
  * в карте OVERRIDES ниже (а не правкой articles.json, который перезаписывается).
  * Рубрики (label/tag/tagColor) — в src/data/articleClusters.json.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -266,7 +269,24 @@ for (const file of files) {
 // Сортировка: по дате (свежие сверху), затем по алфавиту
 articles.sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id));
 
-fs.writeFileSync(OUT_FILE, JSON.stringify(articles, null, 2) + '\n');
+const nextContent = JSON.stringify(articles, null, 2) + '\n';
+const currentContent = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : null;
+if (currentContent !== nextContent) {
+  // The registry is generated, but edits in it may still be someone's uncommitted text.
+  // A normal build must never silently discard them. Use --force only after reviewing
+  // the diff and moving intended wording to the source .astro page.
+  if (currentContent !== null && !process.argv.includes('--force')) {
+    const status = execFileSync('git', ['status', '--porcelain', '--', 'src/data/articles.json'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    if (status.trim()) {
+      console.error('✗ src/data/articles.json уже изменён. Генерация остановлена, чтобы не стереть правки. Перенеси нужный текст в src/pages/stati/*.astro; после проверки изменений запусти npm run articles -- --force.');
+      process.exit(1);
+    }
+  }
+  fs.writeFileSync(OUT_FILE, nextContent);
+}
 console.log(`✓ ${OUT_FILE} — ${articles.length} статей`);
 for (const c of Object.keys(CLUSTERS)) {
   console.log(`  ${c}: ${articles.filter(a => a.cluster === c).length}`);
