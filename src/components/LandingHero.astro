@@ -40,9 +40,11 @@ interface Props {
   /** Куда ведут сезонные чипы. По умолчанию якорь #prezapis (страницы сезонов),
    *  но на страницах без формы предзаписи нужен путь на сам сезон. */
   seasonMetaHref?: string;
+  mapLocationLabel?: string;
+  hideMeta?: boolean;
 }
 
-const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, seasonMetaHref = '#prezapis' } = Astro.props;
+const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, seasonMetaHref = '#prezapis', mapLocationLabel, hideMeta = false } = Astro.props;
 
 // BreadcrumbList отсюда убран 01.08.2026. Все 88 страниц с <LandingHero> лежат внутри
 // LandingLayout, который отдаёт ту же цепочку «Главная → …», но с canonical-URL в item
@@ -129,10 +131,10 @@ const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, se
 
 
         <!-- Meta line — кликабельные чипы -->
-        <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-white/65">
+        {!hideMeta && <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-white/65">
           <a href={YANDEX_MAPS_URL} target="_blank" rel="noopener" class="flex items-center gap-1 hover:text-white/85 transition-colors">
             <Icon name="bi:star-fill" class="bi bi-star-fill text-[11px] text-[#f5a624]" aria-hidden="true" />
-            {STAT_RATING} Яндекс.Карты
+            {STAT_RATING} Яндекс.Карты{mapLocationLabel && ` · ${mapLocationLabel}`}
           </a>
           <span class="text-white/30" aria-hidden="true">·</span>
           {seasonMeta ? (
@@ -144,7 +146,7 @@ const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, se
           ) : (
             <a href={YANDEX_MAPS_URL} target="_blank" rel="noopener" class="flex items-center gap-1 hover:text-white/85 transition-colors">
               <Icon name="bi:geo-alt" class="bi bi-geo-alt text-[12px]" aria-hidden="true" />
-              {STAT_DISTANCE} от Москвы
+              {mapLocationLabel ? `${mapLocationLabel}, ${STAT_DISTANCE} от Москвы` : `${STAT_DISTANCE} от Москвы`}
             </a>
           )}
           <span class="text-white/30" aria-hidden="true">·</span>
@@ -174,7 +176,7 @@ const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, se
             <Icon name="bi:trophy" class="bi bi-trophy text-[11px]" aria-hidden="true" />
             ТОП-4 IT-лагерей МО
           </a>
-        </div>
+        </div>}
       </div>
 
     </div>
