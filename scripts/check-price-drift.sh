@@ -17,12 +17,15 @@ ALLOW={'40000','41800','44600','45800','47900','49400','50000','53200','89600','
 EXCL=('/demo/','/_archive','/corp/','dlya-kompaniy','lanit-v5','design-v2','glass-','hyperui','it-lager-vs-kruzhok','kak-provesti-leto-s-polzoy','skolko-stoit-detskiy-lager','kuda-det-rebenka-letom','kuda-otdat-rebenka-na-leto','strakhovka-v-lager','tarif-trevozhniy-roditel','nedorogoy-lager','putyovki-v-lager')
 PRICE=re.compile(r'(\d{2,3}[   ]?\d{3})\s*₽')
 drift={}
-# src/lib добавлен 17.07.2026: промпты AI-бота (src/lib/ai) называли клиентам захардкоженные цены
-for base in ['src/pages','src/components','src/lib']:
+# src/lib: промпты AI-бота; src/data: JSON-варианты клиентских текстов.
+# articles.json — сгенерированный снимок страниц; исходники сканируются в src/pages.
+for base in ['src/pages','src/components','src/data','src/lib']:
     for root,_,files in os.walk(base):
         if '_archive' in root or '/demo' in root or '/corp' in root: continue
         for fn in files:
-            if not fn.endswith(('.astro','.md','.ts','.tsx')): continue
+            if base == 'src/data':
+                if not fn.endswith('.json') or fn == 'articles.json': continue
+            elif not fn.endswith(('.astro','.md','.ts','.tsx','.json')): continue
             p=os.path.join(root,fn)
             if any(x in p for x in EXCL): continue
             for i,line in enumerate(open(p,encoding='utf-8'),1):
