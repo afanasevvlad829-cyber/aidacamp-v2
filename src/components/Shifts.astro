@@ -54,9 +54,9 @@ const gridColumns = doneShifts.length > 0
 // Обложки прошедших смен — фото из фотобанка (Immich, альбомы «Смена N — YYYY»),
 // сами файлы лежат в /var/www/aidacamp-gallery/ (общий архив dev+prod, не в репо).
 // Точечная карта id → путь, не постоянное поле данных.
-const DONE_SHIFT_COVERS: Record<string, string> = {
-  'shift-1': '/optimized-media/proto-smena1-320.avif',
-  'shift-2': '/optimized-media/proto-smena2-320.avif',
+const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
+  'shift-1': '/optimized-media/proto-smena1',
+  'shift-2': '/optimized-media/proto-smena2',
 };
 ---
 
@@ -149,9 +149,9 @@ const DONE_SHIFT_COVERS: Record<string, string> = {
                       {i > 0 && <div class="border-t border-border-light"></div>}
                       <a href={s.recapUrl} class="group flex items-center gap-3 no-underline pt-1 first:pt-0 md:flex-col md:items-stretch md:gap-2">
                         <picture class="contents">
-                          {DONE_SHIFT_COVERS[s.id] && <source type="image/avif" srcset={[96, 192, 320].map(w => `${DONE_SHIFT_COVERS[s.id].replace('/images/gallery/', '/optimized-media/').replace('.webp', '')}-${w}.avif ${Math.min(w, 220)}w`).join(', ')} sizes="(min-width: 768px) 220px, 96px" />}
+                          {DONE_SHIFT_COVER_STEMS[s.id] && <source type="image/avif" srcset={[96, 192, 320].map(w => `${DONE_SHIFT_COVER_STEMS[s.id]}-${w}.avif ${w}w`).join(', ')} sizes="(min-width: 768px) 220px, 96px" />}
                         <img
-                          src={DONE_SHIFT_COVERS[s.id] ?? '/images/gallery/camp-smile.avif'}
+                          src={DONE_SHIFT_COVER_STEMS[s.id] ? `${DONE_SHIFT_COVER_STEMS[s.id]}-320.avif` : '/images/gallery/camp-smile.avif'}
                           alt={`Фото со смены «${s.name}»`}
                           class="h-24 w-24 shrink-0 rounded-2xl object-cover md:h-[88px] md:w-full"
                           loading="lazy"
