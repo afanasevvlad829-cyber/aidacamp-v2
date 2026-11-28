@@ -1,15 +1,6 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
-import pg from 'pg';
-
-const DB_URL = process.env.DATABASE_URL;
-let _pool: InstanceType<typeof pg.Pool> | null = null;
-function getPool() {
-  if (!_pool && DB_URL) {
-    _pool = new pg.Pool({ connectionString: DB_URL, max: 2 });
-  }
-  return _pool;
-}
+import { getPool } from '../../lib/db';
 
 /** GET /api/chat-session?id=<session_id>
  *  Returns conversation history as [{role, content}] pairs

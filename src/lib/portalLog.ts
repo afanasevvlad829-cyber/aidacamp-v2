@@ -2,6 +2,7 @@
 // Лёгкое структурированное логирование событий входа в портал.
 // Пишет одну строку в stdout сервиса (видно в `journalctl -u aidacamp-dev`).
 // Намеренно НЕ логируем токены/подписи/пароли — только факт попытки и её исход.
+import { query } from './db';
 
 export type AuthMethod = 'tg-miniapp' | 'tg-widget' | 'code';
 export type AuthOutcome =
@@ -47,8 +48,6 @@ export function logAuth(f: AuthLogFields): void {
 
 // ─── Action log (DB) ────────────────────────────────────────────────────────
 
-function dsn(): string { return process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || ''; }
-
 export interface ActionLogFields {
   staffId?: number | null;
   action: string;
@@ -60,15 +59,9 @@ export interface ActionLogFields {
 
 /** Записать действие сотрудника в portal_action_log. Fire-and-forget. */
 export function logAction(f: ActionLogFields): void {
-  const conn = dsn();
-  if (!conn) return;
   (async () => {
     try {
-      const { default: pg } = await import('pg');
-      const client = new pg.Client({ connectionString: conn });
-      await client.connect();
-      try {
-        await client.query(
+        await query(
           `INSERT INTO portal_action_log(staff_id, action, entity_type, entity_id, payload, ip)
            VALUES($1,$2,$3,$4,$5,$6)`,
           [
@@ -78,7 +71,6 @@ export function logAction(f: ActionLogFields): void {
             f.ip ?? null,
           ],
         );
-      } finally { await client.end(); }
     } catch { /* не мешаем основному флоу */ }
   })();
 }
@@ -89,16 +81,9 @@ export function touchLastSeen(staffId: number): void {
   const now = Date.now();
   if ((_lastSeenFlush.get(staffId) ?? 0) + 300_000 > now) return;
   _lastSeenFlush.set(staffId, now);
-  const conn = dsn();
-  if (!conn) return;
   (async () => {
     try {
-      const { default: pg } = await import('pg');
-      const client = new pg.Client({ connectionString: conn });
-      await client.connect();
-      try {
-        await client.query('UPDATE portal_staff SET last_seen_at=now() WHERE id=$1', [staffId]);
-      } finally { await client.end(); }
+      await query('UPDATE portal_staff SET last_seen_at=now() WHERE id=$1', [staffId]);
     } catch { /* fire-and-forget */ }
   })();
 }

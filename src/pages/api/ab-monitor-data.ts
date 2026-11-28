@@ -1,6 +1,6 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
-import { Client } from 'pg';
+import { getPool } from '../../lib/db';
 
 interface ABTestResult {
   id: number;
@@ -56,26 +56,17 @@ interface DashboardData {
   };
 }
 
-// Direct PostgreSQL connection via UNIX socket (trust auth)
 async function queryDatabase(sql: string): Promise<any[]> {
-  const client = new Client({
-    host: '/var/run/postgresql',  // UNIX socket directory
-    database: 'aidacamp',
-    user: 'postgres',
-    password: '',  // Empty password for trust auth
-  });
+  const pool = getPool();
+  if (!pool) return [];
 
   try {
-    await client.connect();
-    console.log('✅ Connected to PostgreSQL via UNIX socket');
-    const result = await client.query(sql);
+    const result = await pool.query(sql);
     console.log(`📊 Query returned ${result.rows.length} rows`);
     return result.rows;
   } catch (error) {
     console.error('❌ Database query error:', error);
     return [];
-  } finally {
-    await client.end();
   }
 }
 
@@ -87,7 +78,7 @@ export const GET: APIRoute = async ({ url }) => {
   try {
     const limitNum = parseInt(limit);
 
-    // SQL queries - pg.Client returns objects with proper column names
+    // SQL queries return objects with proper column names
     const abTestsSQL = `
       SELECT id, test_date, baseline_ctr, test_value_ctr, ctr_change_pct,
              baseline_conversions, test_value_conversions, conversions_p_value as conversions_change_pct,

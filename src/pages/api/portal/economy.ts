@@ -5,6 +5,7 @@ import {
   listPrizeStates, replacePrizeState, upsertPrizeState,
   listActivities, upsertActivity, deleteActivity,
 } from '../../../lib/portalEconomy';
+import { query } from '../../../lib/db';
 
 
 const j = (x: unknown, init?: ResponseInit) =>
@@ -40,21 +41,15 @@ export const POST: APIRoute = async ({ locals, request }) => {
         : undefined;
       if (hasPrice) {
         // Используем raw SQL чтобы можно было записать NULL
-        const { default: pg } = await import('pg');
-        const conn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-        const c = new pg.Client({ connectionString: conn });
-        await c.connect();
-        try {
-          await c.query(
-            `INSERT INTO portal_prize_state (prize_id, hidden, bongere_price, updated_at, updated_by)
-             VALUES ($1, FALSE, $2, NOW(), $3)
-             ON CONFLICT (prize_id) DO UPDATE SET
-               bongere_price = $2,
-               updated_at = NOW(),
-               updated_by = $3`,
-            [id, priceVal, userId]
-          );
-        } finally { await c.end(); }
+        await query(
+          `INSERT INTO portal_prize_state (prize_id, hidden, bongere_price, updated_at, updated_by)
+           VALUES ($1, FALSE, $2, NOW(), $3)
+           ON CONFLICT (prize_id) DO UPDATE SET
+             bongere_price = $2,
+             updated_at = NOW(),
+             updated_by = $3`,
+          [id, priceVal, userId]
+        );
       }
       // Прочие поля (hidden, custom_photo) — через upsertPrizeState с COALESCE
       if (typeof body.hidden === 'boolean' || typeof body.custom_photo === 'string') {
@@ -110,15 +105,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
         ? null
         : (body.custom_price != null && body.custom_price !== '' && !isNaN(Number(body.custom_price))
             ? Number(body.custom_price) : null);
-      const { default: pg } = await import('pg');
-      const conn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-      if (conn) {
-        const c = new pg.Client({ connectionString: conn });
-        await c.connect();
-        try {
-          await c.query(`UPDATE portal_activity_offer SET custom_price = $2, updated_at = NOW() WHERE id = $1`, [id, v]);
-        } finally { await c.end(); }
-      }
+      await query(`UPDATE portal_activity_offer SET custom_price = $2, updated_at = NOW() WHERE id = $1`, [id, v]);
       return j({ ok: true });
     }
 

@@ -4,6 +4,7 @@ import { fetchWithTimeout } from '../../lib/fetchWithTimeout';
 import { verifyLid } from '../../lib/leadLink';
 import { readVisitorId } from '../../lib/attribution/cookie';
 import { appendCustomerNote, fetchCustomer, type NoteAppendResult } from '../../lib/alfaCustomerNote';
+import { query, withDbClient } from '../../lib/db';
 
 const BRANCH = 5;
 
@@ -113,21 +114,15 @@ type ExtraData = {
 
 /** Авто-детект менеджера: тот же ymCid или IP открывал другие лиды за 2 часа */
 async function detectManagerInDB(ymCid: string, ip: string, lid: number): Promise<boolean> {
-  const dsn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!dsn) return false;
   try {
-    const { default: pg } = await import('pg');
-    const c = new pg.Client({ connectionString: dsn });
-    await c.connect();
-    const res = await c.query<{ cnt: string }>(
+    const rows = await query<{ cnt: string }>(
       `SELECT COUNT(DISTINCT crm_id)::text AS cnt FROM pamyatka_bindings
        WHERE crm_id != $3
          AND created_at > NOW() - INTERVAL '2 hours'
          AND (ym_client_id = $1 OR (LENGTH($2) > 4 AND ip = $2))`,
       [ymCid, ip, lid],
     );
-    await c.end();
-    return parseInt(res.rows[0]?.cnt ?? '0', 10) >= 1;
+    return parseInt(rows?.[0]?.cnt ?? '0', 10) >= 1;
   } catch {
     return false;
   }
@@ -143,56 +138,52 @@ async function logBinding(
   lid: number, ymCid: string, ip: string, ua: string,
   isManager: boolean, extra: ExtraData = {},
 ): Promise<number | null> {
-  const dsn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!dsn) return null;
   try {
-    const { default: pg } = await import('pg');
-    const c = new pg.Client({ connectionString: dsn });
-    await c.connect();
-    await c.query(`CREATE TABLE IF NOT EXISTS pamyatka_bindings(
-      id serial primary key,
-      crm_id int not null,
-      ym_client_id text not null,
-      ip text, user_agent text,
-      is_manager boolean default false,
-      crm_updated boolean default false,
-      referrer text, screen_w int, screen_h int,
-      lang text, tz text,
-      ym_first_visit date, vk_vid text, utm jsonb,
-      created_at timestamptz default now()
-    )`);
-    for (const col of [
-      'is_manager boolean default false', 'crm_updated boolean default false',
-      'referrer text', 'screen_w int', 'screen_h int',
-      'lang text', 'tz text', 'ym_first_visit date', 'vk_vid text', 'utm jsonb', 'visitor_id text',
-      'ga_client_id text', 'ga_first_visit date', 'gclid text',
-      'crm_note_result text',
-    ]) {
-      await c.query(`ALTER TABLE pamyatka_bindings ADD COLUMN IF NOT EXISTS ${col}`).catch(() => {});
-    }
-    const ins = await c.query<{ id: number }>(
-      `INSERT INTO pamyatka_bindings(
-         crm_id, ym_client_id, ip, user_agent, is_manager, crm_updated,
-         referrer, screen_w, screen_h, lang, tz, ym_first_visit, vk_vid, utm, visitor_id,
-         ga_client_id, ga_first_visit, gclid
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
-       RETURNING id`,
-      [
-        lid, ymCid, ip || null, ua || null, isManager, false,
-        extra.referrer || null,
-        extra.screenW || null, extra.screenH || null,
-        extra.lang || null, extra.tz || null,
-        extra.ymFirstVisit || null,
-        extra.vkVid || null,
-        extra.utm ? JSON.stringify(extra.utm) : null,
-        extra.visitorId || null,
-        extra.gaClientId || null,
-        extra.gaFirstVisit || null,
-        extra.gclid || null,
-      ],
-    );
-    await c.end();
-    return ins.rows[0]?.id ?? null;
+    return await withDbClient(async (c) => {
+      await c.query(`CREATE TABLE IF NOT EXISTS pamyatka_bindings(
+        id serial primary key,
+        crm_id int not null,
+        ym_client_id text not null,
+        ip text, user_agent text,
+        is_manager boolean default false,
+        crm_updated boolean default false,
+        referrer text, screen_w int, screen_h int,
+        lang text, tz text,
+        ym_first_visit date, vk_vid text, utm jsonb,
+        created_at timestamptz default now()
+      )`);
+      for (const col of [
+        'is_manager boolean default false', 'crm_updated boolean default false',
+        'referrer text', 'screen_w int', 'screen_h int',
+        'lang text', 'tz text', 'ym_first_visit date', 'vk_vid text', 'utm jsonb', 'visitor_id text',
+        'ga_client_id text', 'ga_first_visit date', 'gclid text',
+        'crm_note_result text',
+      ]) {
+        await c.query(`ALTER TABLE pamyatka_bindings ADD COLUMN IF NOT EXISTS ${col}`).catch(() => {});
+      }
+      const ins = await c.query<{ id: number }>(
+        `INSERT INTO pamyatka_bindings(
+           crm_id, ym_client_id, ip, user_agent, is_manager, crm_updated,
+           referrer, screen_w, screen_h, lang, tz, ym_first_visit, vk_vid, utm, visitor_id,
+           ga_client_id, ga_first_visit, gclid
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+         RETURNING id`,
+        [
+          lid, ymCid, ip || null, ua || null, isManager, false,
+          extra.referrer || null,
+          extra.screenW || null, extra.screenH || null,
+          extra.lang || null, extra.tz || null,
+          extra.ymFirstVisit || null,
+          extra.vkVid || null,
+          extra.utm ? JSON.stringify(extra.utm) : null,
+          extra.visitorId || null,
+          extra.gaClientId || null,
+          extra.gaFirstVisit || null,
+          extra.gclid || null,
+        ],
+      );
+      return ins.rows[0]?.id ?? null;
+    });
   } catch { return null; /* best-effort */ }
 }
 
@@ -205,17 +196,11 @@ type CrmNoteOutcome = NoteAppendResult | 'auth_failed';
  */
 async function markCrmNoteResult(bindingId: number | null, result: CrmNoteOutcome): Promise<void> {
   if (bindingId == null) return;
-  const dsn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!dsn) return;
   try {
-    const { default: pg } = await import('pg');
-    const c = new pg.Client({ connectionString: dsn });
-    await c.connect();
-    await c.query(
+    await query(
       `UPDATE pamyatka_bindings SET crm_updated = $2, crm_note_result = $3 WHERE id = $1`,
       [bindingId, result === 'ok', result],
     );
-    await c.end();
   } catch { /* best-effort */ }
 }
 

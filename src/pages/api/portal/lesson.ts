@@ -6,6 +6,7 @@ import {
   type LessonStatus, type LessonProgress,
 } from '../../../lib/portalLesson';
 import { apiOk, apiBad } from '../../../lib/portalResponse';
+import { query } from '../../../lib/db';
 
 const ok  = (data: object = {}) => apiOk(data);
 
@@ -22,15 +23,8 @@ function canEditLesson(role: string | null | undefined, lessonTeacherId: number 
 
 async function staffIdByTg(tg: number | null | undefined): Promise<number | null> {
   if (tg == null) return null;
-  const conn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!conn) return null;
-  const { default: pg } = await import('pg');
-  const c = new pg.Client({ connectionString: conn });
-  await c.connect();
-  try {
-    const r = await c.query('SELECT id FROM portal_staff WHERE telegram_id=$1', [tg]);
-    return r.rows[0] ? Number(r.rows[0].id) : null;
-  } finally { await c.end(); }
+  const rows = await query<{ id: number }>('SELECT id FROM portal_staff WHERE telegram_id=$1', [tg]);
+  return rows?.[0] ? Number(rows[0].id) : null;
 }
 
 export const GET: APIRoute = async ({ url, locals }) => {
