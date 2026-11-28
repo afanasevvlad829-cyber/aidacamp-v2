@@ -6,6 +6,7 @@ import {
   type PenaltyStatus,
 } from '../../../lib/portalPenalty';
 import { apiOk, apiBad, apiUnauthorized, apiForbidden } from '../../../lib/portalResponse';
+import { query } from '../../../lib/db';
 
 const unauthorized = (msg = 'unauthorized') => apiUnauthorized(msg);
 const forbidden    = (msg = 'forbidden')    => apiForbidden(msg);
@@ -47,15 +48,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
 
 async function staffIdByTelegram(telegramId: number): Promise<number | null> {
   // мини-утилита, чтобы не тянуть весь lib portalStaff
-  const conn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-  if (!conn) return null;
-  const { default: pg } = await import('pg');
-  const c = new pg.Client({ connectionString: conn });
-  await c.connect();
-  try {
-    const r = await c.query('SELECT id FROM portal_staff WHERE telegram_id=$1 LIMIT 1', [telegramId]);
-    return (r.rows[0]?.id as number) ?? null;
-  } finally { await c.end(); }
+  const rows = await query<{ id: number }>('SELECT id FROM portal_staff WHERE telegram_id=$1 LIMIT 1', [telegramId]);
+  return rows?.[0]?.id ?? null;
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {

@@ -2,21 +2,12 @@
  * Intent router — классифицирует сообщение и достаёт реальную историю Дарьи под intent=story.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import pg from 'pg';
+import { getPool } from '../db';
 import { openaiEmbed } from './rag';
 
 const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || import.meta.env.ANTHROPIC_API_KEY,
 });
-
-const DATABASE_URL = process.env.DATABASE_URL;
-let _pool: InstanceType<typeof pg.Pool> | null = null;
-function getPool() {
-  if (!_pool && DATABASE_URL) {
-    _pool = new pg.Pool({ connectionString: DATABASE_URL, max: 2 });
-  }
-  return _pool;
-}
 
 export type Intent = 'story' | 'fact_lookup' | 'experience' | 'general';
 

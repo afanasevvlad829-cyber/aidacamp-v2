@@ -9,17 +9,7 @@ import { lastCompletedShift, SEASON_YEAR } from '../../data/shifts';
 import { matchEscalation, templateToResponse } from '../../lib/ai/escalation_templates';
 import { classifyIntent, pickRealStory } from '../../lib/ai/intent_router';
 import { validateBotResponse, logGuardFlag } from '../../lib/ai/validator';
-import pg from 'pg';
-
-// --- DB pool (lazy, shared with rag.ts) ---
-const DB_URL = process.env.DATABASE_URL;
-let _logPool: InstanceType<typeof pg.Pool> | null = null;
-function getLogPool() {
-  if (!_logPool && DB_URL) {
-    _logPool = new pg.Pool({ connectionString: DB_URL, max: 2 });
-  }
-  return _logPool;
-}
+import { getPool } from '../../lib/db';
 
 /** Fire-and-forget: логируем диалог в ai_ask_sessions */
 async function logSession(
@@ -29,7 +19,7 @@ async function logSession(
   ragHits: unknown,
   metrics?: { latencyMs?: number; model?: string; inputTokens?: number; outputTokens?: number },
 ): Promise<number | null> {
-  const pool = getLogPool();
+  const pool = getPool();
   if (!pool) return null;
   try {
     const r = await pool.query(

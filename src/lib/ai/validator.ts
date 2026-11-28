@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import pg from 'pg';
+import { getPool } from '../db';
 import { campData } from './campData';
 import { mainShifts, shortShifts, SHIFT_META, EDU_RESID_PER_DAY, fmtRub } from '../../data/shifts';
 import { getCurrentPrice, getTaxDeduction } from '../../data/dynamicPrices';
@@ -17,12 +17,6 @@ const _exPrice = _ex ? fmtRub(getCurrentPrice(_ex.id) ?? 0) : '—';
 
 const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || import.meta.env.ANTHROPIC_API_KEY,
-});
-
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL || import.meta.env.DATABASE_URL,
-  max: 3,
-  idleTimeoutMillis: 30000,
 });
 
 function buildFacts(): string {
@@ -148,11 +142,11 @@ export function logGuardFlag(
   correction: string,
   wasCorrected: boolean
 ): void {
-  pool
-    .query(
+  getPool()
+    ?.query(
       `INSERT INTO ai_guard_flags (user_message, bot_response, issue, correction, was_corrected)
        VALUES ($1, $2, $3, $4, $5)`,
       [userMessage, botResponse, issue, correction, wasCorrected]
     )
-    .catch((err) => console.error('guard flag log error:', err));
+    ?.catch((err) => console.error('guard flag log error:', err));
 }

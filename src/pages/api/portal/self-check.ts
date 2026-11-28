@@ -2,6 +2,7 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { listForEvent, markChecked, unmark } from '../../../lib/portalSelfCheck';
 import { apiOk, apiBad } from '../../../lib/portalResponse';
+import { query } from '../../../lib/db';
 
 const ok  = (data: object) => apiOk(data);
 const bad = (msg: string, status = 400) => apiBad(msg, status);
@@ -13,16 +14,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
   const sub = locals.portalSub;
   let meStaffId: number | null = null;
   if (sub != null) {
-    const conn = process.env.AIDAPLUS_PG_DSN || process.env.PG_DSN || '';
-    if (conn) {
-      const { default: pg } = await import('pg');
-      const c = new pg.Client({ connectionString: conn });
-      await c.connect();
-      try {
-        const r = await c.query('SELECT id FROM portal_staff WHERE telegram_id=$1', [sub]);
-        meStaffId = r.rows[0] ? Number(r.rows[0].id) : null;
-      } finally { await c.end(); }
-    }
+    const rows = await query<{ id: number }>('SELECT id FROM portal_staff WHERE telegram_id=$1', [sub]);
+    meStaffId = rows?.[0] ? Number(rows[0].id) : null;
   }
   return ok({ rows: await listForEvent(eventId), me_staff_id: meStaffId });
 };
