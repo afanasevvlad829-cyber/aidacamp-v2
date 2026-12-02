@@ -7,6 +7,7 @@ import compress from '@playform/compress';
 import htmlMinifyCached from './scripts/html-minify-cached.mjs';
 import pruneInlineCss from './scripts/prune-inline-css.mjs';
 import icon from 'astro-icon';
+import { canonicalNodeStandaloneEntry } from './scripts/canonical-node-adapter.mjs';
 
 // SKIP_COMPRESS=1 выключает минификацию. Нужен первому проходу build.sh: тот проход
 // существует только чтобы отрендерить статьи для gen-articles.mjs, его dist/ никуда
@@ -33,6 +34,7 @@ export default defineConfig({
     ],
   },
   integrations: [
+    canonicalNodeStandaloneEntry(),
     // Иконки — astro-icon (Iconify-набор Bootstrap Icons, inline SVG, без блокирующего
     // CSS). include: весь набор bi — это только серверный реестр, в HTML попадают лишь
     // использованные иконки; список-манифест здесь не нужен (CI 08.09.2026: три иконки в
