@@ -218,3 +218,5 @@ function start(): void {
 }
 
 try { start(); } catch { /* ничего не ломаем */ }
+
+export {};
