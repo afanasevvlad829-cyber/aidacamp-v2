@@ -33,6 +33,7 @@ interface Props {
   breadcrumb: string;
   keywords: string[];
   image?: string;
+  mobileImage?: string;
   imageAlt?: string;
   /** Сезонная мета вместо летней («смены июнь–август · от PRICE_MIN»):
    *  чипы дат и цены сезона, ведут на #prezapis. Для осень/зима/весна. */
@@ -44,7 +45,7 @@ interface Props {
   hideMeta?: boolean;
 }
 
-const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, seasonMetaHref = '#prezapis', mapLocationLabel, hideMeta = false } = Astro.props;
+const { h1, subtitle, breadcrumb, keywords, image, mobileImage, imageAlt = '', seasonMeta, seasonMetaHref = '#prezapis', mapLocationLabel, hideMeta = false } = Astro.props;
 
 // BreadcrumbList отсюда убран 01.08.2026. Все 88 страниц с <LandingHero> лежат внутри
 // LandingLayout, который отдаёт ту же цепочку «Главная → …», но с canonical-URL в item
@@ -75,13 +76,16 @@ const { h1, subtitle, breadcrumb, keywords, image, imageAlt = '', seasonMeta, se
       плотнее слева (под текстом) и у низа, справа фото дышит. */}
   {seasonMeta && image && (
     <div class="absolute inset-0 z-[1]" aria-hidden="true">
-      <img
-        src={image}
-        alt={imageAlt}
-        loading="eager"
-        fetchpriority="high"
-        class="h-full w-full object-cover"
-      />
+      <picture>
+        {mobileImage && <source media="(max-width: 640px)" srcset={mobileImage} />}
+        <img
+          src={image}
+          alt={imageAlt}
+          loading="eager"
+          fetchpriority="high"
+          class="h-full w-full object-cover"
+        />
+      </picture>
       <div class="absolute inset-0 bg-navy-950/70 md:hidden"></div>
       <div class="hidden md:block absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-navy-950/25"></div>
       <div class="absolute inset-0 bg-gradient-to-t from-navy-950/60 via-transparent to-transparent"></div>

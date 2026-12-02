@@ -42,6 +42,7 @@ export interface SeasonConfig {
   breadcrumb: string;
   shortName: string;            // «осень» / «зима» / «весна» — для фраз «Следующий заезд — {shortName}»
   heroImage: string;
+  heroImageMobile?: string;
   heroImageAlt: string;
   heroKeywords: string[];       // буллеты в hero
   seasonAcc: string;            // «осеннюю смену 2026» — для формы предзаписи
@@ -214,6 +215,7 @@ export const WINTER_SEASON: SeasonConfig = {
   breadcrumb: 'Лагерь на зимние каникулы',
   shortName: 'зима',
   heroImage: '/images/hero/vorobi-zima.avif',
+  heroImageMobile: '/images/hero/vorobi-zima-mobile.avif',
   heroImageAlt: 'Корпус пансионата «Воробьи» в снегу — здесь проходит зимняя смена АйДаКемп',
   heroKeywords: [
     `Новый год — дома, а с ${ZIMA_FROM} — неделя в лагере`,
