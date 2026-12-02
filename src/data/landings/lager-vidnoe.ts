@@ -3,8 +3,8 @@ import type { LandingData } from './types';
 
 const landing: LandingData = {
   slug: 'lager-vidnoe',
-  title: `Детский кемп рядом с Видным ${SEASON_YEAR} — АйДаКемп`,
-  description: `Загородный IT-кемп рядом с Видным: бассейн, проживание, питание. От ${PRICE_MIN}, вычет до ${VYCHET_MAX}. Python, AI для 7–15 лет.`,
+  title: `Детский лагерь рядом с Видным ${SEASON_YEAR} — АйДаКемп`,
+  description: `Загородный IT-лагерь рядом с Видным: бассейн, проживание, питание. От ${PRICE_MIN}, вычет до ${VYCHET_MAX}. Python, AI для 7–15 лет.`,
   h1: 'Детский лагерь рядом с Видным',
   canonical: 'https://aidacamp.ru/lager-vidnoe',
   heroImage: '/images/hero/lager-v-podmoskove.avif',
