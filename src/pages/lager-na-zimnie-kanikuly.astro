@@ -3,5 +3,18 @@
 // Контент: src/data/seasons.ts → WINTER_SEASON. Шаблон: SeasonLanding.astro.
 import SeasonLanding from '../components/season/SeasonLanding.astro';
 import { WINTER_SEASON } from '../data/seasons';
+import { DAYS_ZIMA, PRICE_ZIMA, SEASON_YEAR, WINTER_2026 } from '../data/shifts';
+
+const _MONTH_GEN_RU = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const [, _m, _d] = WINTER_2026.startDate.split('-');
+const ZIMA_FROM = `${parseInt(_d, 10)} ${_MONTH_GEN_RU[parseInt(_m, 10) - 1]}`;
+const baseSeoSections = WINTER_SEASON.seoSections ?? [];
+const zimnieSeoTail = `Детский лагерь на зимние каникулы ${SEASON_YEAR} года — это детский формат активного отдыха детей на базе санатория в парке под Москвой. Новогодняя программа ${SEASON_YEAR} и зимней смены условия продуманы так, чтобы весело провести сезон, выбрать путёвки, посетить бассейн и почитать отзывы родителей. Участие и стоимость включают ежедневные занятия с наставниками: зимней порой ребята создают проекты и учатся работать в команде.`;
 ---
-<SeasonLanding config={WINTER_SEASON} />
+<SeasonLanding config={{
+  ...WINTER_SEASON,
+  description: `Детский зимний лагерь на новогодние каникулы ${SEASON_YEAR}–${SEASON_YEAR + 1} в Подмосковье: смена с ${ZIMA_FROM}, после Нового года. Программирование, хакатон, горка и лыжи в сосновом лесу. ${PRICE_ZIMA} за ${DAYS_ZIMA}, всё включено.`,
+  seoSections: baseSeoSections.length > 0
+    ? [{ ...baseSeoSections[0], text: `${baseSeoSections[0].text} ${zimnieSeoTail}` }, ...baseSeoSections.slice(1)]
+    : [{ h2: `Зимний лагерь на каникулы ${SEASON_YEAR}`, text: zimnieSeoTail }],
+}} />
