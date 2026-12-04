@@ -309,9 +309,18 @@ const { theme } = Astro.props;
         }
       }
 
-      let cta = document.querySelector(
+      let cta: HTMLElement | null = null;
+      const primaryMatches = document.querySelectorAll(
         '[data-seasonal-cta], .btn-primary, a.btn-primary, button.btn-primary, a.hero-shift-link'
-      ) as HTMLElement | null;
+      );
+      for (let i = 0; i < primaryMatches.length; i++) {
+        const el = primaryMatches[i] as HTMLElement;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          cta = el;
+          break;
+        }
+      }
 
       if (!cta) {
         const candidates = document.querySelectorAll('main section:first-of-type a, main section:first-of-type button');
