@@ -1,7 +1,9 @@
 ---
+import { Icon } from 'astro-icon/components';
+import { iconName } from '../../utils/icons';
 import { STAT_YEARS, STAT_KIDS, STAT_RATING, CAMP_PRICE_FROM, YANDEX_MAPS_URL } from '../../data/contacts';
 import { CDN } from '../../data/cdn';
-import { openShiftsDaysLabel } from '../../data/shifts';
+import { upcomingShifts, shiftDatesShort, getShiftBadge, openShiftsDaysLabel } from '../../data/shifts';
 
 interface Props {
   imageSrc?: string;
@@ -9,6 +11,16 @@ interface Props {
 }
 
 const { imageSrc = `${CDN}/images/hero-mobile-bean-v3`, hasVariants = false } = Astro.props;
+
+const heroShiftLinks = upcomingShifts(new Date().toISOString().slice(0, 10))
+  .filter((s) => s.free > 0)
+  .slice(0, 3)
+  .map((s) => ({
+    href: `/shifts/${s.id}/`,
+    dates: shiftDatesShort(s),
+    name: s.name,
+    badge: getShiftBadge(s),
+  }));
 ---
 
 <!-- ===== MOBILE HERO — static <picture> → CSS fade → LCP-оптимизация ===== -->
@@ -87,6 +99,24 @@ const { imageSrc = `${CDN}/images/hero-mobile-bean-v3`, hasVariants = false } = 
         Вам — <span class="font-bold text-white">{openShiftsDaysLabel()} для себя</span>.
       </p>
 
+      {heroShiftLinks.length > 0 && (
+        <div class="hero-shifts">
+          <div class="hero-shifts-label">
+            <span class="hero-shifts-dot" aria-hidden="true"></span>
+            <span>Идёт запись</span>
+          </div>
+          <div class="hero-shifts-links">
+            {heroShiftLinks.map((s) => (
+              <a href={s.href} class="hero-shift-link" aria-label={`${s.name}: ${s.dates}`}>
+                {s.badge.kind === 'icon' && <Icon name={iconName(s.badge.icon)} class:list={['bi', s.badge.icon, 'hero-shift-ico']} aria-hidden="true" />}
+                <span class="hero-shift-dates">{s.dates}</span>
+                <Icon name="bi:arrow-right" class="bi bi-arrow-right hero-shift-arrow" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Price + Programa блок убран — заменён HeroFeatures (горизонтальный свайп фактов под hero). */}
 
       {/* БОТ CTA убран из hero — мама первый раз листает, не спрашивает.
@@ -123,6 +153,57 @@ const { imageSrc = `${CDN}/images/hero-mobile-bean-v3`, hasVariants = false } = 
   }
 
   /* Hero photo is immediately visible; no artificial fade delays visual completion. */
+  .hero-shifts {
+    padding-left: 12px;
+    border-left: 3px solid var(--color-primary);
+  }
+  .hero-shifts-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+  .hero-shifts-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    flex-shrink: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-shifts-dot { animation: hero-shifts-pulse 1.6s ease-in-out infinite; }
+  }
+  @keyframes hero-shifts-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .hero-shifts-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hero-shift-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(13, 26, 43, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .hero-shift-ico { font-size: 13px; color: var(--color-primary); }
+  .hero-shift-arrow { font-size: 12px; opacity: 0.7; }
 </style>
 
 <script is:inline>
