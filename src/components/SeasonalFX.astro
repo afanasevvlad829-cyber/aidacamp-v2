@@ -1,0 +1,588 @@
+---
+interface Props {
+  theme: 'aidacamp' | 'codims' | 'ice' | 'vlada';
+}
+
+const { theme } = Astro.props;
+---
+
+<canvas
+  id="seasonal-fx-canvas"
+  data-theme={theme}
+  aria-hidden="true"
+  class="seasonal-fx-canvas"
+></canvas>
+
+<style is:global>
+  .seasonal-fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  .sfx-overlay {
+    position: absolute;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .sfx-snow-cap {
+    top: -7px;
+    left: 6px;
+    right: 6px;
+    height: 11px;
+    transition: opacity 0.45s ease;
+  }
+
+  .sfx-icicles-btn {
+    bottom: -12px;
+    left: 10px;
+    right: 10px;
+    height: 12px;
+    transition: opacity 0.3s ease;
+  }
+
+  .sfx-icicles-header {
+    left: 0;
+    right: 0;
+    bottom: -16px;
+    height: 16px;
+    overflow: hidden;
+    transition: opacity 0.3s ease;
+  }
+
+  .sfx-sprout {
+    top: -14px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    animation: sfxSproutGrow 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .sfx-leaves {
+    top: -9px;
+    left: 8px;
+    right: 8px;
+    height: 14px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .sfx-thaw-drops {
+    bottom: -6px;
+    left: 12px;
+    right: 12px;
+    height: 28px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .sfx-thaw-drop {
+    display: block;
+    width: 5px;
+    height: 7px;
+    border-radius: 9999px;
+    background: rgba(125, 211, 252, 0.85);
+    animation: sfxDripDrop var(--sfx-dur, 2.2s) ease-in infinite;
+    animation-delay: var(--sfx-delay, 0s);
+  }
+
+  @keyframes sfxDripDrop {
+    0% { transform: translateY(0) scale(0.4); opacity: 0; }
+    25% { transform: translateY(2px) scale(1); opacity: 0.9; }
+    75% { transform: translateY(22px) scale(0.85, 1.25); opacity: 0.8; }
+    100% { transform: translateY(28px) scale(1.4, 0.3); opacity: 0; }
+  }
+
+  @keyframes sfxSproutGrow {
+    0% { transform: scale(0) rotate(-18deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  @keyframes sfxBtnShake {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-2px) rotate(-1deg); }
+    50% { transform: translateX(2px) rotate(1deg); }
+    75% { transform: translateX(-1px) rotate(-0.5deg); }
+  }
+
+  .sfx-btn-shake {
+    animation: sfxBtnShake 0.3s ease-out;
+  }
+</style>
+
+<script>
+  type ThemeKey = 'aidacamp' | 'codims' | 'ice' | 'vlada';
+  type SeasonMode =
+    | 'off'
+    | 'early_winter'
+    | 'new_year'
+    | 'late_winter'
+    | 'thaw'
+    | 'apr12'
+    | 'may9'
+    | 'summer'
+    | 'autumn';
+
+  interface Particle {
+    x: number;
+    y: number;
+    r: number;
+    vy: number;
+    vx: number;
+    phase: number;
+    rot: number;
+    vrot: number;
+    depth: number;
+    isSpark: boolean;
+    colorIdx: number;
+    glyph: string | null;
+    alpha: number;
+  }
+
+  interface Shard {
+    type: 'icicle' | 'snow';
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    w: number;
+    h: number;
+    r: number;
+    rot: number;
+    vrot: number;
+    life: number;
+  }
+
+  function resolveSeason(override: string | null): SeasonMode {
+    const valid: SeasonMode[] = [
+      'off', 'early_winter', 'new_year', 'late_winter', 'thaw', 'apr12', 'may9', 'summer', 'autumn'
+    ];
+    if (override && valid.includes(override as SeasonMode)) {
+      return override as SeasonMode;
+    }
+
+    const now = new Date();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+
+    if (m === 12 && d <= 20) return 'early_winter';
+    if ((m === 12 && d >= 21) || (m === 1 && d <= 10)) return 'new_year';
+    if ((m === 1 && d >= 11) || m === 2) return 'late_winter';
+    if (m === 3) return 'thaw';
+    if (m === 4 && d === 12) return 'apr12';
+    if (m === 5 && d >= 8 && d <= 10) return 'may9';
+    if (m >= 6 && m <= 8) return 'summer';
+    if ((m === 9 || m === 10) || (m === 11 && d <= 10)) return 'autumn';
+    return 'off';
+  }
+
+  function initSeasonalFX(): void {
+    const canvas = document.getElementById('seasonal-fx-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    if (canvas.dataset.sfxInit === '1') return;
+    canvas.dataset.sfxInit = '1';
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (/\/(portal|admin|pay|checkout|lk)\b/i.test(window.location.pathname)) return;
+
+    const theme = (canvas.dataset.theme as ThemeKey) || 'aidacamp';
+    const params = new URLSearchParams(window.location.search);
+    const season = resolveSeason(params.get('season'));
+    if (season === 'off' || season === 'may9') return;
+
+    // DevTools Easter Egg on April 12
+    if (season === 'apr12' && (theme === 'codims' || theme === 'aidacamp')) {
+      console.info(
+        '%c🚀 С Днём космонавтики! Поехали в код и приключения.',
+        'color:#ec7c00;font-weight:bold;font-size:13px;'
+      );
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const isMobile = window.innerWidth < 768;
+    const isPaper = theme === 'vlada';
+    const isIce = theme === 'ice';
+    const accent =
+      theme === 'aidacamp' ? '#ec9b44' :
+      theme === 'codims' ? '#ec7c00' :
+      theme === 'ice' ? '#1A9FD4' : '#ff3d18';
+
+    const baseCounts: Record<SeasonMode, number> = {
+      off: 0,
+      may9: 0,
+      early_winter: 38,
+      new_year: 56,
+      late_winter: 32,
+      thaw: 12,
+      apr12: 28,
+      summer: theme === 'aidacamp' || theme === 'codims' ? 14 : 0,
+      autumn: 18
+    };
+
+    const count = Math.round((baseCounts[season] || 0) * (isMobile ? 0.5 : 1) * (isPaper ? 0.65 : 1));
+    if (count === 0 && season !== 'thaw' && season !== 'autumn') return;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let paused = document.hidden;
+    let lastTime = performance.now();
+    const mouse = { x: -999, y: -999, active: false };
+    const particles: Particle[] = [];
+    const shards: Shard[] = [];
+    const rocket = { x: -50, y: 220 };
+
+    function resize(): void {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas!.width = width * dpr;
+      canvas!.height = height * dpr;
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function makeParticle(randomY: boolean): Particle {
+      const depth = Math.random();
+      const isSpark = season === 'new_year' && Math.random() < 0.16;
+      const isLeaf = season === 'autumn';
+      const isSpace = season === 'apr12';
+      return {
+        x: Math.random() * (width || 1200),
+        y: randomY ? Math.random() * (height || 800) : -12,
+        r: isIce ? 2.6 + depth * 4.4 : isLeaf ? 3.2 + depth * 3.2 : isPaper ? 1.6 + depth * 2 : 1.2 + depth * 2.8,
+        vy: isSpace ? 0.08 + depth * 0.2 : (0.35 + depth * 1.05) * (isPaper ? 0.75 : 1),
+        vx: (Math.random() - 0.5) * (isSpace ? 0.12 : 0.4),
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.025,
+        depth,
+        isSpark,
+        colorIdx: Math.floor(Math.random() * 4),
+        glyph: isPaper && (season === 'early_winter' || season === 'new_year' || season === 'late_winter') && Math.random() < 0.25
+          ? (Math.random() < 0.5 ? '*' : '·')
+          : null,
+        alpha: 0.25 + depth * 0.55
+      };
+    }
+
+    resize();
+    for (let i = 0; i < count; i++) particles.push(makeParticle(true));
+
+    // Attach tactile UI decor to primary CTA (and header icicles in New Year)
+    function attachUIDecor(): void {
+      if (isPaper) return; // Editorial layout stays clean from button caps/icicles
+
+      const showCap = season === 'early_winter' || season === 'new_year';
+      const showIcicles = season === 'new_year' || season === 'late_winter' || season === 'thaw';
+      const showSprout = season === 'thaw';
+      const showLeaves = season === 'autumn';
+
+      if (showIcicles && !isMobile) {
+        const header = document.querySelector('header');
+        if (header && !header.querySelector('.sfx-icicles-header')) {
+          const hs = getComputedStyle(header);
+          if (hs.position === 'static') header.style.position = 'relative';
+          const hIce = document.createElement('div');
+          hIce.className = 'sfx-overlay sfx-icicles-header';
+          hIce.innerHTML = buildIciclesSVG(28, isIce);
+          header.appendChild(hIce);
+        }
+      }
+
+      const cta = document.querySelector(
+        '[data-seasonal-cta], .btn-primary, a.btn-primary, button.btn-primary'
+      ) as HTMLElement | null;
+
+      if (!cta || cta.dataset.sfxBound === '1') return;
+      cta.dataset.sfxBound = '1';
+
+      const cs = getComputedStyle(cta);
+      if (cs.position === 'static') cta.style.position = 'relative';
+      if (cs.overflow === 'hidden') cta.style.overflow = 'visible';
+
+      let capEl: HTMLElement | null = null;
+      let iceEl: HTMLElement | null = null;
+      let leavesEl: HTMLElement | null = null;
+
+      if (showCap) {
+        capEl = document.createElement('span');
+        capEl.className = 'sfx-overlay sfx-snow-cap';
+        const fill = isIce ? '#e0f2fe' : '#ffffff';
+        const stroke = isIce ? 'rgba(26,159,212,0.45)' : 'rgba(186,230,253,0.75)';
+        capEl.innerHTML = `<svg viewBox="0 0 200 16" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M2,12 C14,2 32,2 48,8 C64,13 78,2 98,5 C118,8 134,1 154,6 C172,11 186,3 198,12 L198,14 C180,11 164,15 144,12 C122,9 102,15 80,12 C58,9 36,15 18,12 C10,11 5,13 2,12 Z" fill="${fill}" stroke="${stroke}" stroke-width="0.9"/></svg>`;
+        cta.appendChild(capEl);
+      }
+
+      if (showIcicles) {
+        iceEl = document.createElement('span');
+        iceEl.className = 'sfx-overlay sfx-icicles-btn';
+        iceEl.innerHTML = buildIciclesSVG(7, isIce);
+        cta.appendChild(iceEl);
+      }
+
+      if (season === 'thaw') {
+        const drops = document.createElement('span');
+        drops.className = 'sfx-overlay sfx-thaw-drops';
+        drops.innerHTML = [0, 1, 2]
+          .map(
+            (i) =>
+              `<span class="sfx-thaw-drop" style="--sfx-dur:${1.7 + i * 0.5}s;--sfx-delay:${i * 0.6}s"></span>`
+          )
+          .join('');
+        cta.appendChild(drops);
+      }
+
+      if (showSprout) {
+        const sprout = document.createElement('span');
+        sprout.className = 'sfx-overlay sfx-sprout';
+        sprout.innerHTML =
+          '<svg viewBox="0 0 24 24" style="width:100%;height:100%" fill="none"><path d="M12 22 C12 15 12 11 12 8" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/><path d="M12 13 C7 12 5 8 7 5 C10 6 12 9 12 13 Z" fill="#4ade80"/><path d="M12 10 C17 9 19 5 17 3 C14 4 12 7 12 10 Z" fill="#22c55e"/></svg>';
+        cta.appendChild(sprout);
+      }
+
+      if (showLeaves) {
+        leavesEl = document.createElement('span');
+        leavesEl.className = 'sfx-overlay sfx-leaves';
+        leavesEl.innerHTML =
+          '<svg viewBox="0 0 120 18" style="width:100%;height:100%;overflow:visible"><ellipse cx="22" cy="10" rx="8" ry="4" transform="rotate(-18 22 10)" fill="#f59e0b"/><ellipse cx="78" cy="9" rx="7" ry="3.5" transform="rotate(22 78 9)" fill="#ea580c"/><ellipse cx="96" cy="11" rx="6" ry="3" transform="rotate(-10 96 11)" fill="#d97706"/></svg>';
+        cta.appendChild(leavesEl);
+      }
+
+      function shakeOff(): void {
+        cta!.classList.remove('sfx-btn-shake');
+        void cta!.offsetWidth;
+        cta!.classList.add('sfx-btn-shake');
+
+        const rect = cta!.getBoundingClientRect();
+        if (iceEl) {
+          iceEl.style.opacity = '0';
+          for (let i = 0; i < 7; i++) {
+            shards.push({
+              type: 'icicle',
+              x: rect.left + 12 + ((rect.width - 24) * i) / 6,
+              y: rect.bottom + 3,
+              vx: (Math.random() - 0.5) * 2,
+              vy: 0.6 + Math.random() * 1.6,
+              w: 4 + Math.random() * 3,
+              h: 8 + Math.random() * 7,
+              r: 0,
+              rot: (Math.random() - 0.5) * 0.4,
+              vrot: (Math.random() - 0.5) * 0.14,
+              life: 1
+            });
+          }
+        }
+        if (capEl) {
+          capEl.style.opacity = '0';
+          for (let i = 0; i < 14; i++) {
+            shards.push({
+              type: 'snow',
+              x: rect.left + Math.random() * rect.width,
+              y: rect.top - 2 + Math.random() * 6,
+              vx: (Math.random() - 0.5) * 3,
+              vy: -1.4 + Math.random() * 2,
+              w: 0,
+              h: 0,
+              r: 1.5 + Math.random() * 2.4,
+              rot: 0,
+              vrot: 0,
+              life: 1
+            });
+          }
+        }
+        if (leavesEl) {
+          leavesEl.style.opacity = '0';
+          leavesEl.style.transform = 'translate(26px, -14px) rotate(24deg)';
+        }
+      }
+
+      cta.addEventListener('click', shakeOff);
+      if (leavesEl) {
+        cta.addEventListener('mouseenter', () => {
+          leavesEl!.style.opacity = '0';
+          leavesEl!.style.transform = 'translate(26px, -14px) rotate(24deg)';
+        });
+      }
+    }
+
+    function buildIciclesSVG(n: number, iceLight: boolean): string {
+      const gid = `sfx-ig-${n}-${iceLight ? 'l' : 'd'}`;
+      const cTop = iceLight ? 'rgba(26,159,212,0.48)' : 'rgba(224,242,254,0.85)';
+      const cBot = iceLight ? 'rgba(186,230,253,0.12)' : 'rgba(186,230,253,0.18)';
+      const stroke = iceLight ? 'rgba(13,123,170,0.35)' : 'rgba(255,255,255,0.5)';
+      const w = 400;
+      const step = w / n;
+      let paths = '';
+      for (let i = 0; i < n; i++) {
+        const x = i * step + (i % 2 === 0 ? 4 : 10);
+        const iw = 6 + ((i * 7) % 7);
+        const ih = 10 + ((i * 11) % 15);
+        paths += `<path d="M${x},0 L${x + iw},0 L${x + iw * 0.55},${ih} Q${x + iw * 0.5},${ih + 2} ${x + iw * 0.45},${ih} Z" fill="url(#${gid})" stroke="${stroke}" stroke-width="0.6"/>`;
+      }
+      return `<svg viewBox="0 0 ${w} 28" preserveAspectRatio="none" style="width:100%;height:100%"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cTop}"/><stop offset="100%" stop-color="${cBot}"/></linearGradient></defs>${paths}</svg>`;
+    }
+
+    function drawCrystal(p: Particle, color: string): void {
+      ctx!.save();
+      ctx!.translate(p.x, p.y);
+      ctx!.rotate(p.rot);
+      ctx!.strokeStyle = color;
+      ctx!.lineWidth = 1;
+      ctx!.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx!.moveTo(Math.cos(a) * p.r, Math.sin(a) * p.r);
+        ctx!.lineTo(-Math.cos(a) * p.r, -Math.sin(a) * p.r);
+      }
+      ctx!.stroke();
+      ctx!.restore();
+    }
+
+    function tick(now: number): void {
+      requestAnimationFrame(tick);
+      if (paused) {
+        lastTime = now;
+        return;
+      }
+      const dt = Math.min((now - lastTime) / 16.67, 2.5);
+      lastTime = now;
+
+      ctx!.clearRect(0, 0, width, height);
+
+      if (season === 'apr12') {
+        rocket.x += 2.4 * dt;
+        rocket.y -= 0.7 * dt;
+        if (rocket.x > width + 80) {
+          rocket.x = -60;
+          rocket.y = height * (0.4 + Math.random() * 0.45);
+        }
+        ctx!.save();
+        ctx!.translate(rocket.x, rocket.y);
+        ctx!.rotate(-0.28);
+        ctx!.font = '18px sans-serif';
+        ctx!.fillText('🚀', 0, 0);
+        ctx!.restore();
+      }
+
+      for (let i = shards.length - 1; i >= 0; i--) {
+        const sh = shards[i];
+        sh.vy += 0.28 * dt;
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        sh.rot += sh.vrot * dt;
+        sh.life -= 0.015 * dt;
+        if (sh.life <= 0 || sh.y > height + 20) {
+          shards.splice(i, 1);
+          continue;
+        }
+        ctx!.save();
+        ctx!.globalAlpha = Math.max(0, sh.life);
+        ctx!.translate(sh.x, sh.y);
+        ctx!.rotate(sh.rot);
+        if (sh.type === 'icicle') {
+          ctx!.fillStyle = isIce ? 'rgba(26,159,212,0.65)' : 'rgba(224,242,254,0.92)';
+          ctx!.beginPath();
+          ctx!.moveTo(-sh.w / 2, -sh.h / 2);
+          ctx!.lineTo(sh.w / 2, -sh.h / 2);
+          ctx!.lineTo(0, sh.h / 2);
+          ctx!.closePath();
+          ctx!.fill();
+        } else {
+          ctx!.fillStyle = isIce ? '#7dd3fc' : '#ffffff';
+          ctx!.beginPath();
+          ctx!.arc(0, 0, sh.r, 0, Math.PI * 2);
+          ctx!.fill();
+        }
+        ctx!.restore();
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.phase += 0.02 * dt;
+        p.rot += p.vrot * dt;
+        let windX = Math.sin(p.phase) * (0.22 + p.depth * 0.3);
+        if (mouse.active) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 85 && dist > 1) {
+            const f = (1 - dist / 85) * 1.3 * (0.4 + p.depth);
+            p.x += (dx / dist) * f * dt;
+            p.y += (dy / dist) * f * 0.4 * dt;
+          }
+        }
+        p.x += (p.vx + windX) * dt;
+        p.y += p.vy * dt;
+        if (p.y > height + 14) {
+          p.y = -10;
+          p.x = Math.random() * width;
+        }
+        if (p.x > width + 14) p.x = -10;
+        if (p.x < -14) p.x = width + 10;
+
+        ctx!.globalAlpha = p.alpha;
+        if (isIce && (season === 'early_winter' || season === 'new_year' || season === 'late_winter')) {
+          drawCrystal(p, 'rgba(26,159,212,0.52)');
+        } else if (season === 'autumn') {
+          ctx!.save();
+          ctx!.translate(p.x, p.y);
+          ctx!.rotate(p.rot);
+          const cols = ['#f59e0b', '#ea580c', '#d97706', '#fbbf24'];
+          ctx!.fillStyle = cols[p.colorIdx];
+          ctx!.beginPath();
+          ctx!.ellipse(0, 0, p.r, p.r * 0.48, 0, 0, Math.PI * 2);
+          ctx!.fill();
+          ctx!.restore();
+        } else if (season === 'apr12') {
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(p.phase * 1.4));
+          ctx!.globalAlpha = p.alpha * tw;
+          ctx!.fillStyle = isPaper || isIce ? '#0D7BAA' : '#fef08a';
+          ctx!.beginPath();
+          ctx!.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
+          ctx!.fill();
+        } else if (season === 'thaw') {
+          ctx!.fillStyle = isPaper || isIce ? 'rgba(13,123,170,0.4)' : 'rgba(125,211,252,0.65)';
+          ctx!.beginPath();
+          ctx!.ellipse(p.x, p.y, p.r * 0.45, p.r * 0.9, 0, 0, Math.PI * 2);
+          ctx!.fill();
+        } else if (season === 'summer') {
+          ctx!.fillStyle = 'rgba(253,224,71,0.5)';
+          ctx!.beginPath();
+          ctx!.arc(p.x, p.y, p.r * 0.85, 0, Math.PI * 2);
+          ctx!.fill();
+        } else if (p.glyph) {
+          ctx!.fillStyle = 'rgba(11,10,8,0.34)';
+          ctx!.font = `${Math.round(10 + p.depth * 5)}px monospace`;
+          ctx!.fillText(p.glyph, p.x, p.y);
+        } else {
+          ctx!.fillStyle = p.isSpark ? accent : isPaper ? 'rgba(11,10,8,0.28)' : '#ffffff';
+          ctx!.beginPath();
+          ctx!.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx!.fill();
+        }
+      }
+      ctx!.globalAlpha = 1;
+    }
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+    });
+    document.addEventListener('visibilitychange', () => {
+      paused = document.hidden;
+    });
+
+    attachUIDecor();
+    requestAnimationFrame(tick);
+  }
+
+  initSeasonalFX();
+  document.addEventListener('astro:page-load', initSeasonalFX);
+</script>
