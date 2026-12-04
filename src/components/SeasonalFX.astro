@@ -50,7 +50,8 @@ const { theme } = Astro.props;
     right: 0;
     bottom: -16px;
     height: 16px;
-    overflow: hidden;
+    background-repeat: repeat-x;
+    background-size: 160px 16px;
     transition: opacity 0.3s ease;
   }
 
@@ -207,6 +208,14 @@ const { theme } = Astro.props;
     const isMobile = window.innerWidth < 768;
     const isPaper = theme === 'vlada';
     const isIce = theme === 'ice';
+    const isBlueprintDark = isIce && !!document.querySelector('.hero-fx-blueprint');
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const rgbMatch = bodyBg.match(/\d+/g);
+    const bodyLum = rgbMatch && rgbMatch.length >= 3
+      ? (Number(rgbMatch[0]) * 299 + Number(rgbMatch[1]) * 587 + Number(rgbMatch[2]) * 114) / 1000
+      : 255;
+    const isDarkPage = isBlueprintDark || bodyLum < 128;
+    const useLightIcicles = isDarkPage || theme === 'aidacamp';
     const accent =
       theme === 'aidacamp' ? '#ec9b44' :
       theme === 'codims' ? '#ec7c00' :
@@ -289,14 +298,31 @@ const { theme } = Astro.props;
           if (hs.position === 'static') header.style.position = 'relative';
           const hIce = document.createElement('div');
           hIce.className = 'sfx-overlay sfx-icicles-header';
-          hIce.innerHTML = buildIciclesSVG(28, isIce);
+          const cTop = useLightIcicles ? 'rgba(224,242,254,0.88)' : 'rgba(56,189,248,0.45)';
+          const cBot = useLightIcicles ? 'rgba(186,230,253,0.16)' : 'rgba(186,230,253,0.08)';
+          const st = useLightIcicles ? 'rgba(255,255,255,0.55)' : 'rgba(14,116,144,0.35)';
+          const tileSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 22" width="160" height="22"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cTop}"/><stop offset="100%" stop-color="${cBot}"/></linearGradient></defs><path d="M4,0 L11,0 L7.8,15 Q7.5,16.5 7.2,15 Z M22,0 L27,0 L24.6,9 Q24.5,10 24.4,9 Z M38,0 L46,0 L42.3,19 Q42,21 41.7,19 Z M62,0 L68,0 L65.2,12 Q65,13.5 64.8,12 Z M84,0 L91,0 L87.8,17 Q87.5,18.5 87.2,17 Z M108,0 L113,0 L110.6,10 Q110.5,11 110.4,10 Z M126,0 L134,0 L130.3,20 Q130,21.5 129.7,20 Z M148,0 L154,0 L151.1,13 Q151,14 150.9,13 Z" fill="url(#g)" stroke="${st}" stroke-width="0.6"/></svg>`;
+          hIce.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(tileSvg)}")`;
           header.appendChild(hIce);
         }
       }
 
-      const cta = document.querySelector(
-        '[data-seasonal-cta], .btn-primary, a.btn-primary, button.btn-primary'
+      let cta = document.querySelector(
+        '[data-seasonal-cta], .btn-primary, a.btn-primary, button.btn-primary, a.hero-shift-link'
       ) as HTMLElement | null;
+
+      if (!cta) {
+        const candidates = document.querySelectorAll('main section:first-of-type a, main section:first-of-type button');
+        for (let i = 0; i < candidates.length; i++) {
+          const el = candidates[i] as HTMLElement;
+          const rect = el.getBoundingClientRect();
+          const bg = getComputedStyle(el).backgroundColor;
+          if (rect.height >= 36 && rect.width >= 100 && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+            cta = el;
+            break;
+          }
+        }
+      }
 
       if (!cta || cta.dataset.sfxBound === '1') return;
       cta.dataset.sfxBound = '1';
@@ -312,8 +338,8 @@ const { theme } = Astro.props;
       if (showCap) {
         capEl = document.createElement('span');
         capEl.className = 'sfx-overlay sfx-snow-cap';
-        const fill = isIce ? '#e0f2fe' : '#ffffff';
-        const stroke = isIce ? 'rgba(26,159,212,0.45)' : 'rgba(186,230,253,0.75)';
+        const fill = isDarkPage || theme === 'aidacamp' ? '#ffffff' : '#f0f9ff';
+        const stroke = isDarkPage || theme === 'aidacamp' ? 'rgba(186,230,253,0.85)' : 'rgba(56,189,248,0.55)';
         capEl.innerHTML = `<svg viewBox="0 0 200 16" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M2,12 C14,2 32,2 48,8 C64,13 78,2 98,5 C118,8 134,1 154,6 C172,11 186,3 198,12 L198,14 C180,11 164,15 144,12 C122,9 102,15 80,12 C58,9 36,15 18,12 C10,11 5,13 2,12 Z" fill="${fill}" stroke="${stroke}" stroke-width="0.9"/></svg>`;
         cta.appendChild(capEl);
       }
@@ -321,7 +347,7 @@ const { theme } = Astro.props;
       if (showIcicles) {
         iceEl = document.createElement('span');
         iceEl.className = 'sfx-overlay sfx-icicles-btn';
-        iceEl.innerHTML = buildIciclesSVG(7, isIce);
+        iceEl.innerHTML = buildIciclesSVG(8, !useLightIcicles);
         cta.appendChild(iceEl);
       }
 
@@ -527,7 +553,7 @@ const { theme } = Astro.props;
 
         ctx!.globalAlpha = p.alpha;
         if (isIce && (season === 'early_winter' || season === 'new_year' || season === 'late_winter')) {
-          drawCrystal(p, 'rgba(26,159,212,0.52)');
+          drawCrystal(p, isDarkPage ? 'rgba(186,230,253,0.72)' : 'rgba(26,159,212,0.52)');
         } else if (season === 'autumn') {
           ctx!.save();
           ctx!.translate(p.x, p.y);
@@ -560,10 +586,23 @@ const { theme } = Astro.props;
           ctx!.font = `${Math.round(10 + p.depth * 5)}px monospace`;
           ctx!.fillText(p.glyph, p.x, p.y);
         } else {
-          ctx!.fillStyle = p.isSpark ? accent : isPaper ? 'rgba(11,10,8,0.28)' : '#ffffff';
-          ctx!.beginPath();
-          ctx!.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx!.fill();
+          const onDarkHero = isDarkPage || (theme === 'aidacamp' && window.scrollY < 520 && p.y < 640);
+          if (p.isSpark) {
+            ctx!.fillStyle = accent;
+            ctx!.globalAlpha = onDarkHero ? p.alpha : p.alpha * 0.65;
+            ctx!.beginPath();
+            ctx!.arc(p.x, p.y, onDarkHero ? p.r : p.r * 0.72, 0, Math.PI * 2);
+            ctx!.fill();
+          } else {
+            ctx!.fillStyle = isPaper
+              ? 'rgba(11,10,8,0.28)'
+              : onDarkHero
+                ? '#ffffff'
+                : 'rgba(125,175,220,0.48)';
+            ctx!.beginPath();
+            ctx!.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx!.fill();
+          }
         }
       }
       ctx!.globalAlpha = 1;
