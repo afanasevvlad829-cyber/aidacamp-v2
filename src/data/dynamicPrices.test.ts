@@ -112,6 +112,13 @@ describe('getNextDayPrice', () => {
   it('после фиксации на старте — null', () => {
     expect(getNextDayPrice('shift-3', d('2026-08-10'))).toBeNull();
   });
+
+  it('для смены с priceFixed (shift-winter-1) цена держится базовой и завтра не растёт', () => {
+    expect(getCurrentPrice('shift-winter-1', d('2026-12-05'))).toBe(70000);
+    expect(getCurrentPrice('shift-winter-1', d('2027-01-01'))).toBe(70000);
+    expect(getNextDayPrice('shift-winter-1', d('2026-12-05'))).toBeNull();
+    expect(getNextDayPrice('shift-winter-1', d('2026-12-31'))).toBeNull();
+  });
 });
 
 // ── getNextPriceStage ────────────────────────────────────────────────────────

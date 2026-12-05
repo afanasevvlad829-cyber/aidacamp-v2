@@ -25,6 +25,7 @@ const nowDate = new Date();
 
 const doneShifts = displayShifts.filter((s) => getShiftPhase(s.id, nowDate) === 'done' && s.recapUrl);
 const activeShifts = displayShifts.filter((s) => getShiftPhase(s.id, nowDate) !== 'done');
+const hasAvailableSpots = activeShifts.some((s) => s.free > 0);
 
 // Eyebrow секции — по сезонам смен, которые реально показаны, а не жёстко «Лето SEASON_YEAR».
 // В сентябре в блоке остались только осенние и зимние заезды, а подпись продолжала
@@ -63,8 +64,8 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
 <section data-track-section="shifts" id="shifts" class="mx-auto max-w-[1312px] px-[2px] pt-10 md:px-4">
   <div class="p-[18px]">
     <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 mb-2">{seasonsLabel}</p>
-    <div class="flex items-center gap-2 mb-1"><div class="list-accent-dot"></div><h2 class="text-[24px] font-bold leading-[1.1] tracking-[-0.02em] text-body md:text-[30px]">Свободные места</h2></div>
-    <p class="mt-1 text-base md:text-base text-body-muted">Данные обновляются в реальном времени. Во всех ценах: питание, проживание, программа. <a href="/nalogovyj-vychet/" class="text-emerald-700 underline underline-offset-2 hover:text-emerald-800">Верните до {VYCHET_MAX} налогового вычета</a>.</p>
+    <div class="flex items-center gap-2 mb-1"><div class="list-accent-dot"></div><h2 class="text-[24px] font-bold leading-[1.1] tracking-[-0.02em] text-body md:text-[30px]">{hasAvailableSpots ? 'Свободные места' : 'Ближайшие смены'}</h2></div>
+    <p class="mt-1 text-base md:text-base text-body-muted">{hasAvailableSpots ? 'Данные обновляются в реальном времени.' : 'Свободных мест на ближайший заезд сейчас нет — можно встать в лист ожидания.'} Во всех ценах: питание, проживание, программа. <a href="/nalogovyj-vychet/" class="text-emerald-700 underline underline-offset-2 hover:text-emerald-800">Верните до {VYCHET_MAX} налогового вычета</a>.</p>
 
     <!-- «Едете с другом»: бейджи скидок 5-я/10-я + мерч в одном раскрывающемся блоке -->
     <div class={`mt-3 rounded-xl border border-slate-200 bg-surface overflow-hidden${hideFriendBanner ? ' hidden' : ''}`} data-friend-toggle-root>

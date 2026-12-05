@@ -20,6 +20,12 @@ describe('mainShifts', () => {
     expect(mainShifts.some(s => s.endDate >= today)).toBe(true);
   });
 
+  it('архивная осенняя смена shift-autumn-2 вынесена из mainShifts, но сохранена в displayShifts для SEO', () => {
+    expect(mainShifts.some(s => s.id === 'shift-autumn-2')).toBe(false);
+    expect(displayShifts.some(s => s.id === 'shift-autumn-2')).toBe(true);
+    expect(allShiftsIncludingArchived.some(s => s.id === 'shift-autumn-2')).toBe(true);
+  });
+
   it('endDate после startDate для всех активных смен', () => {
     for (const s of mainShifts) {
       expect(s.endDate > s.startDate).toBe(true);

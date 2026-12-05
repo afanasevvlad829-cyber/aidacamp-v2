@@ -36,6 +36,7 @@ export interface Shift {
   recapUrl?: string;   // ссылка «Смотреть как прошла» (для завершённых; нет → без кнопки)
   priceFrom?: string;  // первая цена для блока «как росла цена» (legacy-факт; нет → из правила)
   priceTo?: string;    // последняя цена (на старте) для блока «как росла цена»
+  priceFixed?: boolean; // не применять ежедневный рост цены (+5% / +500 ₽/день), держать базовую
 }
 
 /**
@@ -119,7 +120,7 @@ export function shiftYearLabel(shift: Pick<Shift, 'startDate' | 'endDate'>): str
 
 /** Единый текст объяснения механики листа ожидания — используется и в попапе, и в модалке брони. */
 export const WAITLIST_EXPLANATION =
-  'Смена распродана. Обычно к её старту 2–3 семьи отказываются от путёвки по разным причинам — освободившиеся места предлагаем по листу ожидания, в порядке очереди. Оставьте заявку — позвоним, как только появится место.';
+  'Свободных мест сейчас нет. Оставьте контакт в листе ожидания — напишем, если откроем доп. набор или освободится место, и пришлём условия на весну и лето 2027.';
 
 // Завершённые смены — данные сохранены для констант (PRICE_S1/S2 и т.д.), не показываются в UI
 const _shift1: Shift = {
@@ -173,52 +174,42 @@ const _shift4: Shift = {
   price: '74 900 ₽', free: 0, occupied: 45, startDate: '2026-08-17', endDate: '2026-08-26',
 };
 
+// === Осень 2026 — ЗАВЕРШЕНА (вынесена в архив 05.12.2026, решение владельца) ===
+// id shift-autumn-2 и сама смена сохранены в displayShifts / allShiftsIncludingArchived,
+// чтобы страница /shifts/shift-autumn-2/ оставалась живой для SEO (фаза done),
+// но не показывалась в активной продаже и в таблице цен /ceny/.
+const _autumn2: Shift = {
+  id: 'shift-autumn-2',
+  name: 'Осенняя смена',
+  dates: '15 ноября — 21 ноября',
+  duration: '7 дней',
+  status: 'завершена',
+  statusType: 'available',
+  description: 'Неделя в ноябре: программирование, нейросети и хакатон.',
+  price: '49 900 ₽',
+  free: 0,
+  occupied: 20,
+  startDate: '2026-11-15',
+  endDate: '2026-11-21',
+};
+
 export const mainShifts: Shift[] = [
-  // === Осень 2026 — ПРОДАЖИ ОТКРЫТЫ 27.08.2026 (решение владельца) ===
-  // free: 20 — реальная ёмкость межсезонного заезда со слов владельца (27.08.2026):
-  // «сорок пять мы не наберём, нужно мест двадцать». Летние смены идут по 45,
-  // осенне-зимние короче и набираются слабее — не копировать летнюю вместимость.
-  // До этого заезды жили отдельными константами AUTUMN_2026/AUTUMN_2026_WINDOW2 с
-  // предзаписью без оплаты. Перенесены в mainShifts, как и предписывал комментарий
-  // при их заведении. Константы ниже теперь ВЫЧИСЛЯЮТСЯ из этих смен — единый
-  // источник правды сохранён, дублирования цен и дат нет.
-  // Заезд 25–31 октября (shift-autumn-1) не состоялся и снят с сайта целиком — решение
-  // владельца 25.10.2026, без пометок «отменена». Старые адреса уводят meta refresh-страницы
-  // в public/ (nginx не проксирует неизвестные пути на node, redirects Astro не срабатывают). id shift-autumn-2 не меняем: на /shifts/shift-autumn-2/ ведут ссылки.
-  {
-    id: 'shift-autumn-2',
-    name: 'Осенняя смена',
-    dates: '15 ноября — 21 ноября',
-    duration: '7 дней',
-    status: 'идёт запись',
-    statusType: 'available',
-    description: 'Неделя в ноябре: программирование, нейросети и хакатон.',
-    price: '49 900 ₽',
-    free: 20,
-    occupied: 0,
-    nearest: true,
-    startDate: '2026-11-15',
-    endDate: '2026-11-21',
-  },
-  // === Зима 2026-2027 — ПРОДАЖИ ОТКРЫТЫ 27.08.2026 (решение владельца) ===
-  // Даты сдвинуты после семейного Нового года: ребёнок встречает праздник дома,
-  // а лагерь закрывает главный родительский вопрос с 2 января — что делать дальше
-  // с длинными каникулами, режимом и телефоном.
+  // === Зима 2026-2027 — ЛИСТ ОЖИДАНИЯ (05.12.2026, решение владельца) ===
+  // Свободных мест не показываем (free: 0, без «0 из 20» и без ежедневного
+  // автороста цены «Завтра +500 ₽»): замеряем реальный спрос через лист ожидания,
+  // сохраняя страницы зимней смены в индексе.
   {
     id: 'shift-winter-1',
     name: 'Зимняя смена',
     dates: '2 января — 8 января',
     duration: '7 дней',
-    // highlighted переехал сюда со Смены 3 (07.09.2026): та завершена вместе
-    // с летом, выделять проданное незачем. Зимняя — в активной продаже
-    // с 27.08, её и выделяем. Решение владельца.
-    highlighted: true,
-    status: 'идёт запись',
+    status: 'лист ожидания',
     statusType: 'available',
     description: 'После Нового года: нормальный режим, зимний лес, IT-проект и хакатон вместо телефона.',
     price: '70 000 ₽',
-    free: 20,
-    occupied: 0,
+    free: 0,
+    occupied: 20,
+    priceFixed: true,
     startDate: '2027-01-02',
     endDate: '2027-01-08',
   },
@@ -265,13 +256,13 @@ export function lastCompletedShift(today: string): Shift | null {
 
 // Все смены для показа в карусели (завершённые + активные), в хронологии.
 // Фаза (предстоит/идёт/прошла) считается по датам в getShiftPhase().
-export const displayShifts: Shift[] = [_shift1, _shift2, _shift3, _shift4, ...mainShifts];
+export const displayShifts: Shift[] = [_shift1, _shift2, _shift3, _shift4, _autumn2, ...mainShifts];
 export const shift1 = _shift1;
 export const shift2 = _shift2;
 
 // Полный список смен, включая архивные под-смены 2.1/2.2 — только для lookup по id
 // (модалка ShiftModal, SHIFT_META). НЕ использовать в UI-каруселях — там displayShifts/mainShifts.
-export const allShiftsIncludingArchived: Shift[] = [_shift1, _shift2, _shift21, _shift22, _shift3, _shift4, ...mainShifts];
+export const allShiftsIncludingArchived: Shift[] = [_shift1, _shift2, _shift21, _shift22, _shift3, _shift4, _autumn2, ...mainShifts];
 
 /**
  * Смена по id — ЕДИНСТВЕННЫЙ способ адресовать конкретную смену в производных
@@ -305,6 +296,7 @@ export interface ShiftMeta {
   startDate: string;   // YYYY-MM-DD
   endDate: string;     // YYYY-MM-DD
   days: number;        // длительность из duration
+  priceFixed?: boolean; // держать базовую цену без автороста
 }
 export const SHIFT_META: Record<string, ShiftMeta> = Object.fromEntries(
   allShiftsIncludingArchived.map((s) => [
@@ -314,6 +306,7 @@ export const SHIFT_META: Record<string, ShiftMeta> = Object.fromEntries(
       startDate: s.startDate,
       endDate: s.endDate,
       days: parseInt(s.duration.replace(/[^\d]/g, ''), 10),
+      ...(s.priceFixed ? { priceFixed: true } : {}),
     },
   ]),
 );
@@ -462,7 +455,7 @@ export const VYCHET_MAX_DAYS = _maxVychetShift.duration;
 // как производные — их импортируют seasons.ts, lager-na-nedelyu.astro и
 // lager-na-osennie-kanikuly/[window].astro; удалять их без правки этих страниц нельзя.
 // Октябрьский заезд снят 25.10.2026 — осенний заезд теперь один, ноябрьский.
-const _autumn = mainShifts.find(s => s.id === 'shift-autumn-2')!;
+const _autumn = byId('shift-autumn-2');
 export const AUTUMN_2026 = {
   price: _autumn.price,
   startDate: _autumn.startDate,
@@ -645,6 +638,9 @@ const _lastMonthIdx = _d(_latestEnd).m - 1;
 export const SEASON_MONTHS = _firstMonthIdx === _lastMonthIdx
   ? _MONTHS_RU[_firstMonthIdx]
   : `${_MONTHS_RU[_firstMonthIdx]}–${_MONTHS_RU[_lastMonthIdx]}`;
+export const SEASON_MONTHS_YEAR = _earliestStart.slice(0, 4) === _latestEnd.slice(0, 4)
+  ? _earliestStart.slice(0, 4)
+  : `${_earliestStart.slice(0, 4)}/${_latestEnd.slice(0, 4)}`;
 
 
 // Единый источник: сколько ровесников едет в каждую смену по возрасту
