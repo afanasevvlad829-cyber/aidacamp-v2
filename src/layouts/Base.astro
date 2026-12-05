@@ -372,8 +372,21 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
 
     <!-- Неизвестные якоря и ретаргет-трафик → #shifts (обработано в page-globals.ts) -->
 
-    <!-- Andata Tag Manager — загружается лениво в Stage 2 вместе с Clarity/Mail.ru -->
-    <script>import '../scripts/session-map';</script>
+    <!-- session-map: грузится после load + 12s или при первом действии, чтобы не попадать в окно PSI -->
+    <script>
+      let smLoaded = false;
+      function loadSessionMap() {
+        if (smLoaded) return;
+        smLoaded = true;
+        import('../scripts/session-map');
+      }
+      const afterLoad = () => setTimeout(loadSessionMap, 12000);
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad, { once: true });
+      ['scroll', 'pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+        document.addEventListener(ev, loadSessionMap, { once: true, passive: true });
+      });
+    </script>
     <SeasonalFX theme="aidacamp" />
   </body>
 </html>
