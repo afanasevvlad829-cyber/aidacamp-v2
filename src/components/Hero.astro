@@ -96,11 +96,16 @@ const heroShiftsData = {
     .catch(function() {});
   }
   function scheduleHistory() {
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(loadVisitorHistory, { timeout: 2000 });
-    } else {
-      setTimeout(loadVisitorHistory, 1200);
+    var done = false;
+    function run() {
+      if (done) return;
+      done = true;
+      loadVisitorHistory();
     }
+    setTimeout(run, 8000);
+    ['scroll', 'pointerdown', 'touchstart', 'keydown'].forEach(function(ev) {
+      document.addEventListener(ev, run, { once: true, passive: true });
+    });
   }
   if (document.readyState === 'complete') scheduleHistory();
   else window.addEventListener('load', scheduleHistory, { once: true });
