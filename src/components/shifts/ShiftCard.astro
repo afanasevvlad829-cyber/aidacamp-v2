@@ -45,8 +45,8 @@ const eyebrowMonths = startMonthKey === endMonthKey
   ? monthsRu[startMonthKey] ?? ''
   : `${monthsRu[startMonthKey] ?? ''} — ${monthsRu[endMonthKey] ?? ''}`;
 
-// Urgency: цена растёт завтра
-const nextDayPrice = getNextDayPrice(shift.id);
+// Urgency: цена растёт завтра (не показываем для смен без мест / в листе ожидания)
+const nextDayPrice = isSoldOut ? null : getNextDayPrice(shift.id);
 const priceGrowsToday = nextDayPrice !== null;
 const priceGrowsDiff = nextDayPrice && ssrPrice ? nextDayPrice - ssrPrice : 0;
 
@@ -262,11 +262,13 @@ const filledSegments = Math.round((pct / 100) * SEGMENTS);
     </div>
   )}
 
-  <!-- Смотрят сейчас -->
-  <p class="mt-3 flex items-center gap-1.5 text-[11px] text-body-faint" data-watchers={shift.id}>
-    <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-    <span data-watchers-count></span>
-  </p>
+  <!-- Смотрят сейчас (скрыто для смен без мест / в листе ожидания) -->
+  {!isSoldOut && (
+    <p class="mt-3 flex items-center gap-1.5 text-[11px] text-body-faint" data-watchers={shift.id}>
+      <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+      <span data-watchers-count></span>
+    </p>
+  )}
 
   <!-- CTA: полная ширина снизу -->
   {isSoldOut ? (

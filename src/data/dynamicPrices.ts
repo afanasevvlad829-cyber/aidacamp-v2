@@ -67,8 +67,17 @@ function isoShift(iso: string, deltaDays: number): string {
  * Строит ступени из базовой цены и даты старта по ЕДИНОМУ правилу:
  *   base → (старт−30д: +5%) → +500/день → фиксация на старте.
  */
-function buildStages(basePrice: number, startDate: string): PriceStage[] {
+function buildStages(basePrice: number, startDate: string, priceFixed = false): PriceStage[] {
   const rampFrom = isoShift(startDate, -RAMP_DAYS);
+  if (priceFixed) {
+    // Фиксированная цена (например, смена в листе ожидания): 3 канонические ступени
+    // без автороста и без «Завтра +500 ₽».
+    return [
+      { from: '2026-01-01', price: basePrice },
+      { from: rampFrom,     price: basePrice },
+      { from: startDate,    price: basePrice },
+    ];
+  }
   const stepped  = Math.round(basePrice * (1 + STEP_PCT)); // +5 % к базе
   const atStart  = stepped + RAMP_DAYS * DAILY_INC;        // цена на старте (фиксируется)
   return [
@@ -84,7 +93,7 @@ export const PRICING: Record<string, ShiftPricing> = Object.fromEntries(
     id,
     {
       days: m.days,
-      stages: buildStages(m.basePrice, m.startDate),
+      stages: buildStages(m.basePrice, m.startDate, m.priceFixed),
       ...(FORTUNE[id] ? { fortune: FORTUNE[id] } : {}),
     },
   ]),

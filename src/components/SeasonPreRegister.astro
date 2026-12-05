@@ -31,8 +31,12 @@ interface Props {
    * на конкретный заезд, а не о сборе контактов «на будущее».
    */
   datesPending?: boolean;
+  /** Свободных мест нет → режим листа ожидания (замер спроса без обещания заезда). */
+  waitlist?: boolean;
+  /** Сезон завершился → уведомление о следующих сменах вместо «даты утверждены, места есть». */
+  ended?: boolean;
 }
-const { seasonAcc, slug, windows, calWindows, datesPending = false } = Astro.props;
+const { seasonAcc, slug, windows, calWindows, datesPending = false, waitlist = false, ended = false } = Astro.props;
 const uid = `spr-${slug}`;
 
 const CELL_CLS: Record<string, string> = {
@@ -53,13 +57,25 @@ const calCards = (calWindows ?? []).map((w) => ({
 <section data-track-section="preregister" id="prezapis" class="py-14 md:py-20 bg-orange-50/70 border-y border-orange-100">
   <div class="mx-auto max-w-[760px] px-5 md:px-8">
 
-    <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-primary mb-3">{datesPending ? 'Предварительная запись' : 'Запись на смену'}</p>
+    <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-primary mb-3">{ended ? 'Сезон завершён' : waitlist ? 'Лист ожидания' : datesPending ? 'Предварительная запись' : 'Запись на смену'}</p>
 
     <h2 class="text-[26px] md:text-[32px] font-extrabold tracking-[-0.02em] leading-[1.15] text-body mb-4">
-      {datesPending ? `Запишитесь на ${seasonAcc} заранее — без оплаты` : `Запишитесь на ${seasonAcc}`}
+      {ended ? 'Узнайте первыми о следующих сменах 2027' : waitlist ? `Лист ожидания на ${seasonAcc}` : datesPending ? `Запишитесь на ${seasonAcc} заранее — без оплаты` : `Запишитесь на ${seasonAcc}`}
     </h2>
 
-    {datesPending ? (
+    {ended ? (
+      <p class="text-[16px] leading-[1.65] text-body-muted mb-8">
+        Этот сезонный заезд уже завершился. Оставьте контакт — напишем первыми, когда откроем
+        весенние и летние смены 2027 и предложим ранние условия.
+        <strong class="font-medium text-body"> Без оплаты и обязательств.</strong>
+      </p>
+    ) : waitlist ? (
+      <p class="text-[16px] leading-[1.65] text-body-muted mb-8">
+        Свободных мест на этот заезд сейчас нет. Оставьте контакт — свяжемся, если откроем
+        дополнительный набор или освободится место, а также пришлём ранние условия на весну и лето 2027.
+        <strong class="font-medium text-body"> Без оплаты и обязательств.</strong>
+      </p>
+    ) : datesPending ? (
       <>
         <p class="text-[16px] leading-[1.65] text-body-muted mb-2">
           Даты смены пока предварительные: школы опубликуют расписание каникул в сентябре,
@@ -77,7 +93,7 @@ const calCards = (calWindows ?? []).map((w) => ({
       </p>
     )}
 
-    <form id={`${uid}-form`} class="flex flex-col gap-3" novalidate data-slug={slug} data-season={seasonAcc}>
+    <form id={`${uid}-form`} class="flex flex-col gap-3" novalidate data-slug={slug} data-season={seasonAcc} data-waitlist={waitlist ? 'true' : undefined}>
       {calCards.length > 0 ? (
         <fieldset class="mb-1">
           <legend class="text-base font-semibold text-body mb-2.5">{calCards.length > 1 ? 'Какие даты вам удобнее? Зависит от системы каникул в школе:' : 'Даты заезда (ориентир):'}</legend>
@@ -159,11 +175,11 @@ const calCards = (calWindows ?? []).map((w) => ({
           class="inline-flex items-center gap-2 rounded-xl bg-primary hover:bg-orange-400 active:scale-[0.98] px-7 py-3.5 text-base font-semibold text-white transition-all duration-150 min-h-[48px] cursor-pointer"
         >
           <Icon name="bi:calendar-heart" class="bi bi-calendar-heart text-base" aria-hidden="true" />
-          {datesPending ? 'Записаться заранее' : 'Записаться на смену'}
+          {ended ? 'Сообщить о новых сменах' : waitlist ? 'Встать в лист ожидания' : datesPending ? 'Записаться заранее' : 'Записаться на смену'}
         </button>
       </div>
       <p class="text-[12px] text-slate-500 leading-[1.5] mt-1">
-        {datesPending ? 'Напишем один раз — когда подтвердятся даты. Без рассылок.' : 'Свяжемся в течение дня. Без рассылок.'}
+        {ended ? 'Напишем, когда откроем следующий сезон. Без рассылок.' : waitlist ? 'Напишем, если появится место, и пришлём условия на весну и лето. Без рассылок.' : datesPending ? 'Напишем один раз — когда подтвердятся даты. Без рассылок.' : 'Свяжемся в течение дня. Без рассылок.'}
       </p>
     </form>
 
@@ -171,8 +187,8 @@ const calCards = (calWindows ?? []).map((w) => ({
       <div class="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-4">
         <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-emerald-500 text-[20px] shrink-0 mt-0.5" aria-hidden="true" />
         <div>
-          <p class="text-base font-semibold text-body mb-1">Записали!</p>
-          <p class="text-base text-body-muted">Скоро свяжемся: расскажем про заезд, ответим на вопросы и поможем оформить путёвку.</p>
+          <p class="text-base font-semibold text-body mb-1">{waitlist ? 'Вы в листе ожидания!' : 'Записали!'}</p>
+          <p class="text-base text-body-muted">{waitlist ? 'Если появится место или откроется дополнительный набор — сразу свяжемся, а также пришлём ранние условия на весну и лето 2027.' : 'Скоро свяжемся: расскажем про заезд, ответим на вопросы и поможем оформить путёвку.'}</p>
         </div>
       </div>
     </div>
@@ -225,14 +241,15 @@ const calCards = (calWindows ?? []).map((w) => ({
       submitBtn.disabled = true;
       submitBtn.textContent = 'Отправляем…';
 
+      const isWaitlist = form.dataset.waitlist === 'true';
       const windowEl = form.querySelector<HTMLInputElement>(`input[name="${uid}-window"]:checked`);
       const windowSuffix = windowEl ? ` — ${windowEl.value}` : '';
       const body: Record<string, string> = {
         phone,
         name,
-        source: 'prezapis',
-        form_id: `prezapis-${form.dataset.slug}`,
-        shift: `Предзапись: ${form.dataset.season}${windowSuffix}`,
+        source: isWaitlist ? 'waitlist' : 'prezapis',
+        form_id: isWaitlist ? 'shifts_book_waitlist' : `prezapis-${form.dataset.slug}`,
+        shift: `${isWaitlist ? 'Лист ожидания' : 'Предзапись'}: ${form.dataset.season}${windowSuffix}`,
         landing_url: window.location.href,
         page_title: document.title,
         referrer: document.referrer,
@@ -263,10 +280,11 @@ const calCards = (calWindows ?? []).map((w) => ({
         successEl.classList.remove('hidden');
         if (typeof window.ym === 'function') {
           window.ym(96499295, 'reachGoal', 'form_submit');
+          if (isWaitlist) window.ym(96499295, 'reachGoal', 'waitlist_click');
         }
       } catch {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="bi bi-calendar-heart text-base" aria-hidden="true"></i> Записаться заранее';
+        submitBtn.innerHTML = `<i class="bi bi-calendar-heart text-base" aria-hidden="true"></i> ${isWaitlist ? 'Встать в лист ожидания' : 'Записаться заранее'}`;
         errorEl.textContent = 'Не удалось отправить — попробуйте ещё раз';
         errorEl.classList.remove('hidden');
       }
