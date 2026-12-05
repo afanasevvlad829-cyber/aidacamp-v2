@@ -24,6 +24,10 @@ initSectionViews();
 // прямой импорт из analytics.ts (обратная совместимость)
 initContactTracking('body');
 
+document.querySelector('[data-corporate-banner-link]')?.addEventListener('click', () => {
+  trackGoal('nudge_click', { variant: 'CORPORATE', placement: 'homepage_static' });
+});
+
 // --- Spots reveal ---
 // Число свободных мест скрыто блюром до клика «узнать места».
 // Разметка: [data-spots-num][data-spots-shift], [data-spots-bar], [data-spots-reveal-btn]
