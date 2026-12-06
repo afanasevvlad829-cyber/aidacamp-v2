@@ -262,14 +262,6 @@ const filledSegments = Math.round((pct / 100) * SEGMENTS);
     </div>
   )}
 
-  <!-- Смотрят сейчас (скрыто для смен без мест / в листе ожидания) -->
-  {!isSoldOut && (
-    <p class="mt-3 flex items-center gap-1.5 text-[11px] text-body-faint" data-watchers={shift.id}>
-      <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-      <span data-watchers-count></span>
-    </p>
-  )}
-
   <!-- CTA: полная ширина снизу -->
   {isSoldOut ? (
     <div class="mt-4 flex items-center gap-2">
@@ -377,37 +369,6 @@ const filledSegments = Math.round((pct / 100) * SEGMENTS);
 
   document.addEventListener('astro:page-load', initShiftCards);
   if (document.readyState !== 'loading') initShiftCards();
-
-  // ── Счётчик «смотрят сейчас» ──────────────────────────────────────────────
-  function initWatchers() {
-    // Базовые числа по смене (чтобы у каждой были разные — привязываем к id)
-    const BASE: Record<string, number> = {
-      'shift-3': 3, 'shift-4': 3, 'shift-1': 2, 'shift-2': 2,
-      'shift-2-1': 2, 'shift-2-2': 2,
-    };
-    document.querySelectorAll<HTMLElement>('[data-watchers]').forEach(el => {
-      const id = el.dataset.watchers!;
-      const base = BASE[id] ?? 5;
-      const countEl = el.querySelector<HTMLElement>('[data-watchers-count]');
-      if (!countEl) return;
-      const watcherCount = countEl;
-
-      function randomN() {
-        return base + Math.floor(Math.random() * 3) - 1;
-      }
-
-      function update() {
-        const n = Math.max(2, randomN());
-        watcherCount.textContent = `${n} смотрят прямо сейчас`;
-      }
-
-      update();
-      setInterval(update, 8000 + Math.random() * 4000);
-    });
-  }
-
-  document.addEventListener('astro:page-load', initWatchers);
-  if (document.readyState !== 'loading') initWatchers();
 
   // Обновляем счётчик дней до Смены 1 динамически
   function updateShift1Days() {

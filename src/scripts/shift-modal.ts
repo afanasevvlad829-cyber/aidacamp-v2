@@ -87,8 +87,10 @@ export function initShiftModal() {
   function setTab(name: TabName) {
     tabBtns.forEach((btn) => {
       const active = btn.dataset.shiftModalTab === name;
+      btn.setAttribute('aria-selected', String(active));
+      btn.setAttribute('tabindex', active ? '0' : '-1');
       btn.classList.toggle('bg-primary', active);
-      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('text-navy-950', active);
       btn.classList.toggle('text-slate-600', !active);
       btn.classList.toggle('hover:bg-slate-100', !active);
     });
@@ -205,7 +207,10 @@ export function initShiftModal() {
     } catch {}
   }
 
+  let lastFocusedElement: HTMLElement | null = null;
+
   async function open(shiftId: string, tab: TabName) {
+    lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // Ленивая догрузка данных смен (~50 мс при холодном кэше; прелоад по hover
     // обычно успевает раньше клика) — см. loadShiftData() выше.
     [shiftsData, calendarMod] = await loadShiftData();
@@ -226,6 +231,7 @@ export function initShiftModal() {
       backdrop.classList.remove('opacity-0');
       panel.classList.remove('translate-y-full', 'md:translate-y-4', 'opacity-0');
       panel.classList.add('translate-y-0', 'md:translate-y-0', 'opacity-100');
+      closeBtn.focus();
     });
 
     (window as any).trackGoal?.('shift_modal_open', { shift: shift.name, tab });
@@ -241,22 +247,52 @@ export function initShiftModal() {
       modal.classList.remove('flex');
       modal.setAttribute('inert', '');
       document.body.style.overflow = '';
+      lastFocusedElement?.focus();
+      lastFocusedElement = null;
     }, 300);
   }
 
-  // Tab switching
-  tabBtns.forEach((btn) => {
+  // Tab switching + ArrowLeft/ArrowRight keyboard navigation
+  const tabsArr = Array.from(tabBtns);
+  tabsArr.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       const t = btn.dataset.shiftModalTab as TabName;
       setTab(t);
     });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabsArr.length) % tabsArr.length;
+      const nextBtn = tabsArr[nextIdx];
+      setTab(nextBtn.dataset.shiftModalTab as TabName);
+      nextBtn.focus();
+    });
   });
 
-  // Close handlers
+  // Close handlers + Focus trap
   closeBtn.addEventListener('click', close);
   backdrop.addEventListener('click', close);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+    if (modal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
+      close();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = Array.from(
+        modal.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]')
+      ).filter((el) => el.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
 
   // Mobile swipe-down to close
