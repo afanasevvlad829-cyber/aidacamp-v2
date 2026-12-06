@@ -390,10 +390,11 @@ const { theme } = Astro.props;
         cta.appendChild(leavesEl);
       }
 
+      let shaken = false;
+
       function shakeOff(): void {
-        cta!.classList.remove('sfx-btn-shake');
-        void cta!.offsetWidth;
-        cta!.classList.add('sfx-btn-shake');
+        if (shaken) return;
+        shaken = true;
 
         const rect = cta!.getBoundingClientRect();
         if (iceEl) {
@@ -438,13 +439,27 @@ const { theme } = Astro.props;
         }
       }
 
-      cta.addEventListener('click', shakeOff);
-      if (leavesEl) {
-        cta.addEventListener('mouseenter', () => {
-          leavesEl!.style.opacity = '0';
-          leavesEl!.style.transform = 'translate(26px, -14px) rotate(24deg)';
-        });
-      }
+      cta.addEventListener('mouseenter', shakeOff);
+      cta.addEventListener('click', (e: MouseEvent) => {
+        if (shaken) return;
+        shakeOff();
+        const anchor = cta!.tagName === 'A' ? (cta as HTMLAnchorElement) : null;
+        if (
+          anchor &&
+          anchor.href &&
+          !anchor.getAttribute('href')?.startsWith('#') &&
+          anchor.target !== '_blank' &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.shiftKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          window.setTimeout(() => {
+            window.location.assign(anchor.href);
+          }, 320);
+        }
+      });
     }
 
     function buildIciclesSVG(n: number, iceLight: boolean): string {
