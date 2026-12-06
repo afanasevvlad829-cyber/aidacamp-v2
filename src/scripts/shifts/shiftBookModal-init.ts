@@ -195,6 +195,7 @@ export function initShiftBookModal() {
       if (!ok) throw new Error('lead was not accepted');
       markSent(dedupKey);
       if (prereg) {
+        (window as any).trackGoal?.('summer_preregister_submit', { month: selectedMonth, age: selectedAge });
         showPreregisterDone();
       } else {
         modal.close();
