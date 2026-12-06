@@ -37,6 +37,7 @@ interface Props {
   heroPreloadMobileSrcset?: string;
   /** Responsive hero preload: десктоп ≥769px (рендерится ДО аналитики) */
   heroPreloadDesktop?: string;
+  heroPreloadDesktopSrcset?: string;
   /** Allow image-led pages to prioritize their LCP image over font preloads. */
   preloadFonts?: boolean;
   /** Запрет индексации страницы поисковиками (robots: noindex, follow) */
@@ -70,6 +71,7 @@ const {
   heroPreloadMobile,
   heroPreloadMobileSrcset,
   heroPreloadDesktop,
+  heroPreloadDesktopSrcset,
   preloadFonts = true,
   noindex = false,
   canonical: canonicalProp,
@@ -114,7 +116,10 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
       ? <link rel="preload" as="image" type="image/avif" media="(max-width: 768px)" imagesrcset={heroPreloadMobileSrcset} imagesizes="(max-width: 768px) 100vw, 828px" fetchpriority="high" />
       : heroPreloadMobile && <link rel="preload" as="image" media="(max-width: 768px)" href={heroPreloadMobile} fetchpriority="high" />
     }
-    {heroPreloadDesktop && <link rel="preload" as="image" media="(min-width: 768px)" href={heroPreloadDesktop} type="image/avif" fetchpriority="high" />}
+    {heroPreloadDesktop && heroPreloadDesktopSrcset
+      ? <link rel="preload" as="image" media="(min-width: 768px)" imagesrcset={heroPreloadDesktopSrcset} imagesizes="100vw" type="image/avif" fetchpriority="high" />
+      : heroPreloadDesktop && <link rel="preload" as="image" media="(min-width: 768px)" href={heroPreloadDesktop} type="image/avif" fetchpriority="high" />
+    }
     <meta name="description" content={description} />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
     <meta name="zen-verification" content="bGXeSELNzYWCrN3Ewdwmlygt2cmc8kFg2S9YKuZ5WxhhN92yXsX575rcs6E47eyL" />
