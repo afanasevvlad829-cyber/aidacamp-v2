@@ -11,7 +11,7 @@ import Gallery from '../components/Gallery.astro';
 import TaxCalculator from '../components/TaxCalculator.astro';
 import BenefitCalculator from '../components/BenefitCalculator.astro';
 import { getRelatedPages } from '../data/landing-pages';
-import { DAYS_MAX, DAYS_MIN, DAYS_S1, DAYS_S2, DAYS_S21, DAYS_S22, DAYS_S3, DAYS_S4, PRICE_MAX, PRICE_MIN, PRICE_S1, PRICE_S2, PRICE_S21, PRICE_S22, PRICE_S3, PRICE_S4, SEASON_YEAR, TRANSFER_PRICE_FMT, VYCHET_MAX, VYCHET_S1, VYCHET_S2, VYCHET_S21, VYCHET_S22, VYCHET_S3, VYCHET_S4, mainShifts, shortShifts } from '../data/shifts';
+import { DAYS_MAX, DAYS_MIN, DAYS_S1, DAYS_S2, DAYS_S21, DAYS_S22, DAYS_S3, DAYS_S4, PRICE_MAX, PRICE_MIN, PRICE_S1, PRICE_S2, PRICE_S21, PRICE_S22, PRICE_S3, PRICE_S4, SEASON_YEAR, SUMMER_2027, TRANSFER_PRICE_FMT, VYCHET_MAX, VYCHET_S1, VYCHET_S2, VYCHET_S21, VYCHET_S22, VYCHET_S3, VYCHET_S4, mainShifts, shortShifts } from '../data/shifts';
 import AskCta from '../components/AskCta.astro';
 import { isSalesOpen, getOpenShifts } from '../data/dynamicPrices';
 import { getNextSeason } from '../data/seasons';
@@ -447,6 +447,22 @@ const sections = [
       </table>
     </div>
 
+    {SUMMER_2027.length > 0 && (
+      <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 px-5 py-4">
+        <div>
+          <p class="text-base font-bold text-slate-900">Планируете лето {SUMMER_2027[0].startDate.slice(0, 4)}?</p>
+          <p class="mt-0.5 text-[14px] text-slate-600">Открыта предзапись без оплаты — пришлём точные даты и ранние условия первыми до старта продаж.</p>
+        </div>
+        <a
+          href="/lager-na-leto/#prezapis"
+          data-analytics-goal="summer_preregister_click"
+          class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-[#0d1a2b] hover:bg-primary-hover transition-colors no-underline whitespace-nowrap"
+        >
+          Предзапись на лето {SUMMER_2027[0].startDate.slice(0, 4)} →
+        </a>
+      </div>
+    )}
+
     {salesOpen ? (
       <Fragment>
         <p class="mt-4 text-base text-slate-500">
@@ -471,17 +487,19 @@ const sections = [
       </Fragment>
     )}
 
-    <!-- Mobile CTA — ссылка на первую смену для выбора -->
-    <div class="mt-4 md:hidden">
-      <a
-        href="/#shifts"
-        class="block w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-primary hover:bg-primary-hover active:bg-primary-dark px-5 py-3.5 text-[16px] font-semibold text-white transition-colors shadow-[0_4px_16px_rgba(236,124,0,0.3)]"
-        data-analytics-goal="ceny_mobile_cta"
-      >
-        <Icon name="bi:calendar-check" class="bi bi-calendar-check text-[18px]" aria-hidden="true" />
-        Выбрать и забронировать
-      </a>
-    </div>
+    <!-- Mobile CTA — показываем только когда есть смены со свободными местами -->
+    {hasOpenSpots && (
+      <div class="mt-4 md:hidden">
+        <a
+          href="/#shifts"
+          class="block w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-primary hover:bg-primary-hover active:bg-primary-dark px-5 py-3.5 text-[16px] font-semibold text-white transition-colors shadow-[0_4px_16px_rgba(236,124,0,0.3)]"
+          data-analytics-goal="ceny_mobile_cta"
+        >
+          <Icon name="bi:calendar-check" class="bi bi-calendar-check text-[18px]" aria-hidden="true" />
+          Выбрать и забронировать
+        </a>
+      </div>
+    )}
 
   </section>
 

@@ -1,0 +1,94 @@
+---
+import { Icon } from 'astro-icon/components';
+import { SUMMER_2027 } from '../../data/shifts';
+
+const year = SUMMER_2027[0]?.startDate?.slice(0, 4) ?? '';
+const count = SUMMER_2027.length;
+const duration = SUMMER_2027[0]?.duration ?? '';
+
+const shiftWord = (n: number) => {
+  const t = n % 100, o = n % 10;
+  if (t >= 11 && t <= 14) return 'смен';
+  if (o === 1) return 'смена';
+  if (o >= 2 && o <= 4) return 'смены';
+  return 'смен';
+};
+
+const monthNames = [...new Set(
+  SUMMER_2027.map((s) => {
+    const raw = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' }).format(new Date(s.startDate));
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  })
+)];
+const monthsLine = monthNames.join(' · ');
+const summaryLine = `${count} ${shiftWord(count)} по ${duration}`;
+---
+
+<div class="shifts-mq-item shrink-0 w-[calc(100vw-56px)] md:w-auto md:flex-1 self-stretch" data-shift-id={`summer-${year}-preregister`}>
+  <article
+    data-summer-prereg-card
+    class="reveal group relative flex h-full flex-col rounded-[22px] border border-transparent bg-card ring-2 ring-primary/75 shadow-[0_0_0_4px_rgba(236,124,0,0.10)] card-shadow card-shadow-hover p-5 md:p-6 select-none"
+  >
+    <!-- Шапка в едином ритме с ShiftCard -->
+    <div class="-mx-5 -mt-5 mb-4 md:-mx-6 md:-mt-6 flex items-center gap-2 rounded-t-[20px] border-b border-[var(--color-primary-100)] bg-[var(--color-primary-soft)] px-5 py-3 md:px-6">
+      <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[#0d1a2b] shadow-[0_0_0_3px_rgba(236,124,0,0.18)] shrink-0">
+        <Icon name="bi:sun-fill" class="bi bi-sun-fill text-[13px]" title={`Лето ${year}`} aria-label={`Лето ${year}`} role="img" />
+      </span>
+      <span class="text-base font-bold text-body">Лето {year}</span>
+      <span class="ml-auto shrink-0 inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">Предзапись</span>
+    </div>
+
+    <!-- Месяцы + формат -->
+    <div class="flex items-baseline justify-between gap-2">
+      <h3 class="text-[18px] font-extrabold tracking-[-0.02em] leading-[1.15] text-body">
+        {monthsLine}
+      </h3>
+      <p class="text-base text-body-muted whitespace-nowrap shrink-0">{duration}</p>
+    </div>
+
+    <p class="mt-1.5 text-[13px] font-semibold text-body-muted">
+      {summaryLine} · даты утверждаются
+    </p>
+
+    <!-- Коротко о смысле предзаписи -->
+    <ul class="mt-4 space-y-2 text-[14px] leading-[1.45] text-body-muted">
+      <li class="flex items-start gap-2">
+        <Icon name="bi:check2-circle" class="bi bi-check2-circle mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+        <span>Пришлём точные даты и раннюю цену первыми до старта продаж</span>
+      </li>
+      <li class="flex items-start gap-2">
+        <Icon name="bi:check2-circle" class="bi bi-check2-circle mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+        <span>Приоритетный выбор смены, трека и группы по возрасту</span>
+      </li>
+      <li class="flex items-start gap-2">
+        <Icon name="bi:check2-circle" class="bi bi-check2-circle mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+        <span>Без предоплаты и обязательств</span>
+      </li>
+    </ul>
+
+    <!-- CTA снизу -->
+    <div class="mt-5 flex-1 flex flex-col justify-end gap-2.5">
+      <button
+        type="button"
+        data-shift-book={`summer-${year}`}
+        data-shift-mode="preregister"
+        data-shift-book-name={`Лето ${year} · Предзапись`}
+        data-shift-book-dates={monthsLine}
+        data-shift-book-duration={summaryLine}
+        data-shift-book-price=""
+        class="group/cta flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-3 text-base font-bold text-[#0d1a2b] transition-colors min-h-[48px] hover:bg-primary-hover"
+      >
+        Записаться в предзапись
+        <Icon name="bi:arrow-right" class="bi bi-arrow-right text-base transition-transform group-hover/cta:translate-x-1" aria-hidden="true" />
+      </button>
+
+      <a
+        href="/lager-na-leto/"
+        class="inline-flex min-h-[40px] items-center justify-center gap-1 text-[14px] font-semibold text-body-muted hover:text-primary transition-colors no-underline"
+      >
+        Ориентировочное расписание смен
+        <Icon name="bi:arrow-right" class="bi bi-arrow-right text-[12px]" aria-hidden="true" />
+      </a>
+    </div>
+  </article>
+</div>

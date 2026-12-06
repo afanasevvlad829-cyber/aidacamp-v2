@@ -1,0 +1,330 @@
+---
+import { Icon } from 'astro-icon/components';
+import PromoField from './PromoField.astro';
+import { SUMMER_2027 } from '../data/shifts';
+import { PHONE_MOBILE, PHONE_MOBILE_HREF, TELEGRAM_URL } from '../data/contacts';
+
+const year = SUMMER_2027[0]?.startDate?.slice(0, 4) ?? '2027';
+const months = [...new Set(
+  SUMMER_2027.map((s) => {
+    const raw = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' }).format(new Date(s.startDate));
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  })
+)];
+const monthOptions = [...months, 'Пока не определились'];
+const ageOptions = [
+  { value: '7-10', label: '7–10 лет' },
+  { value: '10-12', label: '10–12 лет' },
+  { value: '13-15', label: '13–15 лет' },
+];
+---
+
+<section data-track-section="preregister" id="prezapis" class="scroll-mt-24 py-12 md:py-16 bg-orange-50/70 border-y border-orange-100">
+  <div class="mx-auto max-w-[760px] px-4 md:px-8">
+    <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-primary mb-3">Предварительная запись · Лето {year}</p>
+
+    <h2 class="text-[26px] md:text-[32px] font-extrabold tracking-[-0.02em] leading-[1.15] text-body mb-3">
+      Запишитесь на лето {year} заранее — без оплаты
+    </h2>
+
+    <p class="text-base leading-[1.6] text-body-muted mb-6">
+      Точные даты и стоимость летних смен сейчас утверждаем. Оставьте контакт — пришлём расписание и раннюю цену первыми до старта продаж.
+      <strong class="font-semibold text-body"> Без предоплаты и обязательств.</strong>
+    </p>
+
+    <!-- Бейдж выбранной конкретной смены из таблицы выше -->
+    <div id="summer-picked-shift-wrap" class="hidden mb-4 flex items-center justify-between gap-3 rounded-xl border border-primary/40 bg-white px-4 py-3">
+      <div class="flex items-center gap-2 text-sm font-semibold text-body min-w-0">
+        <Icon name="bi:calendar-check" class="bi bi-calendar-check text-primary shrink-0" aria-hidden="true" />
+        <span class="truncate">Выбрана смена: <span id="summer-picked-shift-text" class="text-primary"></span></span>
+      </div>
+      <button type="button" id="summer-picked-shift-clear" class="shrink-0 text-sm font-semibold text-slate-500 hover:text-body underline cursor-pointer">
+        Сбросить
+      </button>
+    </div>
+
+    <form id="summer-prereg-form" class="flex flex-col gap-4" novalidate data-year={year}>
+      <!-- Шаг 1: месяц -->
+      <fieldset>
+        <legend class="text-base font-semibold text-body mb-2">1. Какой месяц рассматриваете?</legend>
+        <div class="flex flex-wrap gap-2">
+          {monthOptions.map((m, idx) => (
+            <label class="cursor-pointer">
+              <input
+                type="radio"
+                name="summer-month"
+                value={m}
+                class="peer sr-only"
+                checked={idx === monthOptions.length - 1}
+              />
+              <span class="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-base font-normal text-body-muted transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-[#0d1a2b] peer-checked:font-semibold">
+                {m}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <!-- Шаг 2: возраст (семантические radio-чипы в одном стиле с выбором месяца) -->
+      <fieldset>
+        <legend class="text-base font-semibold text-body mb-2">2. Возраст ребёнка</legend>
+        <div class="grid grid-cols-3 gap-2" data-summer-age-group>
+          {ageOptions.map((opt) => (
+            <label class="cursor-pointer">
+              <input type="radio" name="summer-age" value={opt.value} data-summer-age={opt.value} class="peer sr-only" />
+              <span class="flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-normal text-body transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-[#0d1a2b] peer-checked:font-semibold">
+                {opt.label}
+              </span>
+            </label>
+          ))}
+        </div>
+        <p id="summer-hint-age" class="hidden mt-2 text-sm text-red-600">Выберите возраст ребёнка</p>
+      </fieldset>
+
+      <!-- Шаг 3: контакты -->
+      <fieldset>
+        <legend class="text-base font-semibold text-body mb-2">3. Куда прислать даты и ранние условия</legend>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex h-12 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/40 transition-colors">
+            <label for="summer-phone" class="sr-only">Телефон</label>
+            <Icon name="bi:telephone-fill" class="bi bi-telephone-fill text-base text-slate-400 shrink-0 pointer-events-none" aria-hidden="true" />
+            <input
+              id="summer-phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              placeholder="+7 (___) ___-__-__"
+              autocomplete="tel"
+              class="h-full w-full min-w-0 bg-transparent text-base text-body placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+          <div class="flex h-12 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/40 transition-colors">
+            <label for="summer-name" class="sr-only">Как вас зовут</label>
+            <Icon name="bi:person-fill" class="bi bi-person-fill text-base text-slate-400 shrink-0 pointer-events-none" aria-hidden="true" />
+            <input
+              id="summer-name"
+              name="name"
+              type="text"
+              placeholder="Как вас зовут (необязательно)"
+              autocomplete="given-name"
+              class="h-full w-full min-w-0 bg-transparent text-base text-body placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+        </div>
+        <p id="summer-hint-phone" class="hidden mt-2 text-sm text-red-600">Введите номер полностью — 11 цифр (+7 …)</p>
+      </fieldset>
+
+      <div>
+        <PromoField class="mt-0" />
+      </div>
+
+      <!-- 152-ФЗ: два отдельных согласия с увеличенной областью нажатия -->
+      <div class="flex flex-col gap-2">
+        <label class="flex min-h-[44px] cursor-pointer items-center gap-3 py-1">
+          <input type="checkbox" id="summer-consent-policy" class="h-6 w-6 shrink-0 rounded border-slate-300 accent-primary" />
+          <span class="text-sm leading-[1.45] text-body-muted">Ознакомлен(а) с <a href="/privacy-policy/" target="_blank" rel="noopener" class="text-primary underline hover:no-underline">Политикой обработки персональных данных</a></span>
+        </label>
+        <label class="flex min-h-[44px] cursor-pointer items-center gap-3 py-1">
+          <input type="checkbox" id="summer-consent" class="h-6 w-6 shrink-0 rounded border-slate-300 accent-primary" />
+          <span class="text-sm leading-[1.45] text-body-muted">Согласен(а) на <a href="/soglasie-na-obrabotku-personalnyh-dannyh/" target="_blank" rel="noopener" class="text-primary underline hover:no-underline">обработку персональных данных</a></span>
+        </label>
+        <p id="summer-hint-consent" class="hidden text-sm text-red-600">Поставьте обе галочки — без них не можем принять заявку</p>
+      </div>
+
+      <div>
+        <button
+          type="submit"
+          id="summer-submit"
+          class="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.98] px-6 py-3 text-base font-semibold text-[#0d1a2b] transition-all duration-150 cursor-pointer"
+        >
+          <Icon name="bi:sun-fill" class="bi bi-sun-fill text-base" aria-hidden="true" />
+          Записаться в предзапись на лето {year}
+        </button>
+      </div>
+
+      <p id="summer-error" class="hidden text-sm text-red-600"></p>
+      <p class="text-sm text-slate-500 leading-[1.5]">
+        Напишем один раз, когда утвердим даты и откроем раннюю цену. Без спама и навязчивых звонков.
+      </p>
+    </form>
+
+    <!-- Состояние успеха -->
+    <div id="summer-prereg-success" class="hidden mt-2">
+      <div class="rounded-2xl border border-emerald-300 bg-emerald-50 px-6 py-6">
+        <div class="flex items-start gap-3">
+          <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-emerald-600 text-[22px] shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <p class="text-[18px] font-semibold text-body mb-1">Вы в списке предзаписи на лето {year}</p>
+            <p id="summer-success-summary" class="text-base text-body-muted leading-[1.55]">
+              Зафиксировали вашу заявку. Пришлём точные даты и ранние условия первыми до публичного старта продаж.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <a href={TELEGRAM_URL} target="_blank" rel="noopener" class="font-semibold text-primary underline">Задать вопрос в Telegram</a>
+              <a href={PHONE_MOBILE_HREF} class="font-semibold text-primary underline">{PHONE_MOBILE}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { formatPhone, isPhoneValid } from '../utils/phoneMask';
+  import { STORAGE_KEYS } from '../lib/storage';
+
+  function initSummerPreRegister() {
+    const form = document.getElementById('summer-prereg-form') as HTMLFormElement | null;
+    if (!form || (form as any).__summerInit) return;
+    (form as any).__summerInit = true;
+
+    const year = form.dataset.year || '2027';
+    const ageRadios = form.querySelectorAll<HTMLInputElement>('input[name="summer-age"]');
+    const phoneInput = document.getElementById('summer-phone') as HTMLInputElement | null;
+    const nameInput = document.getElementById('summer-name') as HTMLInputElement | null;
+    const consentPolicy = document.getElementById('summer-consent-policy') as HTMLInputElement | null;
+    const consent = document.getElementById('summer-consent') as HTMLInputElement | null;
+    const submitBtn = document.getElementById('summer-submit') as HTMLButtonElement | null;
+    const hintAge = document.getElementById('summer-hint-age');
+    const hintPhone = document.getElementById('summer-hint-phone');
+    const hintConsent = document.getElementById('summer-hint-consent');
+    const errEl = document.getElementById('summer-error');
+    const successEl = document.getElementById('summer-prereg-success');
+    const successSummary = document.getElementById('summer-success-summary');
+    const pickedWrap = document.getElementById('summer-picked-shift-wrap');
+    const pickedText = document.getElementById('summer-picked-shift-text');
+    const pickedClear = document.getElementById('summer-picked-shift-clear');
+
+    let pickedShift = '';
+
+    function setPickedShift(label: string) {
+      pickedShift = label;
+      if (pickedText) pickedText.textContent = label;
+      pickedWrap?.classList.toggle('hidden', !label);
+    }
+
+    pickedClear?.addEventListener('click', () => setPickedShift(''));
+
+    // Кнопки «Выбрать» в таблице смен выше подставляют месяц и смену в форму
+    document.querySelectorAll<HTMLElement>('[data-summer-pick-shift]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const shiftName = btn.dataset.summerPickShift || '';
+        const shiftDates = btn.dataset.summerPickDates || '';
+        const month = btn.dataset.summerPickMonth || '';
+        if (month) {
+          const radio = form.querySelector<HTMLInputElement>(`input[name="summer-month"][value="${month}"]`);
+          if (radio) radio.checked = true;
+        }
+        setPickedShift(shiftDates ? `${shiftName} (${shiftDates})` : shiftName);
+        document.getElementById('prezapis')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        (window as any).trackGoal?.('summer_preregister_click', { shift: shiftName });
+      });
+    });
+
+    // Если пользователь вручную переключил месяц на другой — сбрасываем привязку к конкретной смене
+    form.querySelectorAll<HTMLInputElement>('input[name="summer-month"]').forEach((r) => {
+      r.addEventListener('change', () => {
+        if (pickedShift && !pickedShift.toLowerCase().includes(r.value.toLowerCase())) {
+          setPickedShift('');
+        }
+      });
+    });
+
+    ageRadios.forEach((radio) => {
+      radio.addEventListener('change', () => hintAge?.classList.add('hidden'));
+    });
+
+    phoneInput?.addEventListener('input', () => {
+      phoneInput.value = formatPhone(phoneInput.value);
+      if (isPhoneValid(phoneInput.value)) hintPhone?.classList.add('hidden');
+    });
+
+    const checkConsents = () => Boolean(consent?.checked && consentPolicy?.checked);
+    consent?.addEventListener('change', () => { if (checkConsents()) hintConsent?.classList.add('hidden'); });
+    consentPolicy?.addEventListener('change', () => { if (checkConsents()) hintConsent?.classList.add('hidden'); });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl?.classList.add('hidden');
+
+      const selectedAge = form.querySelector<HTMLInputElement>('input[name="summer-age"]:checked')?.value || '';
+      const phone = phoneInput?.value.trim() || '';
+      const name = nameInput?.value.trim() || '';
+      const ageOk = Boolean(selectedAge);
+      const phoneOk = isPhoneValid(phone);
+      const consentOk = checkConsents();
+
+      hintAge?.classList.toggle('hidden', ageOk);
+      hintPhone?.classList.toggle('hidden', phoneOk);
+      hintConsent?.classList.toggle('hidden', consentOk);
+
+      if (!ageOk || !phoneOk || !consentOk) {
+        if (!ageOk) form.querySelector<HTMLElement>('[data-summer-age-group]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        else if (!phoneOk) phoneInput?.focus();
+        else consentPolicy?.focus();
+        return;
+      }
+
+      const monthVal = form.querySelector<HTMLInputElement>('input[name="summer-month"]:checked')?.value || 'Пока не определились';
+      const shiftDetail = pickedShift || monthVal;
+      const shiftLabel = `Предзапись: Лето ${year} — ${shiftDetail}`;
+      const dedupKey = `${phone.replace(/\D/g, '')}|${shiftLabel}`;
+
+      const showSuccess = () => {
+        if (successSummary) {
+          successSummary.textContent = `Зафиксировали заявку (${shiftDetail}, возраст: ${selectedAge} лет). Как только утвердим точные даты и раннюю цену — напишем вам первыми до публичного старта продаж.`;
+        }
+        form.classList.add('hidden');
+        pickedWrap?.classList.add('hidden');
+        successEl?.classList.remove('hidden');
+        document.getElementById('prezapis')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.leadSent) || 'null');
+        if (saved && saved.k === dedupKey && Date.now() - saved.ts < 5 * 60 * 1000) {
+          showSuccess();
+          return;
+        }
+      } catch { /* ignore */ }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Отправляем…';
+      }
+
+      try {
+        const { submitLead } = await import('../scripts/form-submit');
+        const { getStoredPromoCode, promoNoteForLead } = await import('../scripts/promo');
+        const ok = await submitLead({
+          phone,
+          age: selectedAge,
+          name: name || undefined,
+          shift: shiftLabel,
+          source: 'prezapis',
+          form: `prezapis-leto-${year}`,
+          promo: getStoredPromoCode(),
+          note_extra: promoNoteForLead(),
+        });
+        if (!ok) throw new Error('lead not accepted');
+        try {
+          sessionStorage.setItem(STORAGE_KEYS.leadSent, JSON.stringify({ k: dedupKey, ts: Date.now() }));
+        } catch { /* ignore */ }
+        (window as any).trackGoal?.('summer_preregister_submit', { month: monthVal, age: selectedAge });
+        showSuccess();
+      } catch {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = `Записаться в предзапись на лето ${year}`;
+        }
+        if (errEl) {
+          errEl.textContent = 'Не удалось отправить — проверьте интернет и попробуйте ещё раз';
+          errEl.classList.remove('hidden');
+        }
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initSummerPreRegister);
+  initSummerPreRegister();
+</script>
