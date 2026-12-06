@@ -1,8 +1,9 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { displayShifts, VYCHET_MAX, SEASON_YEAR } from '../data/shifts';
+import { displayShifts, VYCHET_MAX, SEASON_YEAR, SUMMER_2027, getShiftSeason } from '../data/shifts';
 import { getShiftPhase } from '../data/dynamicPrices';
 import ShiftCardSlot from './shifts/ShiftCardSlot.astro';
+import SummerPreRegisterCard from './shifts/SummerPreRegisterCard.astro';
 import ShiftBookModal from './shifts/ShiftBookModal.astro';
 import ShiftsGuideLink from './ShiftsGuideLink.astro';
 import CorpBenefitsBlock from './CorpBenefitsBlock.astro';
@@ -26,6 +27,8 @@ const nowDate = new Date();
 const doneShifts = displayShifts.filter((s) => getShiftPhase(s.id, nowDate) === 'done' && s.recapUrl);
 const activeShifts = displayShifts.filter((s) => getShiftPhase(s.id, nowDate) !== 'done');
 const hasAvailableSpots = activeShifts.some((s) => s.free > 0);
+const showSummerPreRegister = SUMMER_2027.length > 0 && !activeShifts.some((s) => getShiftSeason(s).nom === 'Лето');
+const summerYear = SUMMER_2027[0]?.startDate?.slice(0, 4) ?? '';
 
 // Eyebrow секции — по сезонам смен, которые реально показаны, а не жёстко «Лето SEASON_YEAR».
 // В сентябре в блоке остались только осенние и зимние заезды, а подпись продолжала
@@ -40,17 +43,22 @@ const seasonLabel = (startDate: string): string => {
   if (m <= 8) return `Лето ${year}`;
   return `Осень ${year}`;
 };
-const seasonsLabel = [...new Set(activeShifts.map((s) => seasonLabel(s.startDate)))].join(' · ')
-  || `Лето ${SEASON_YEAR}`;
+const seasonsLabel = [
+  ...new Set([
+    ...activeShifts.map((s) => seasonLabel(s.startDate)),
+    ...(showSummerPreRegister && summerYear ? [`Лето ${summerYear}`] : []),
+  ]),
+].join(' · ') || `Лето ${SEASON_YEAR}`;
 
 // Только для compactPastShifts: ширина колонок под реальное число карточек,
 // «как прошли» уже (0.6fr), карточки смен (реальный товар) — шире (1fr).
 // minmax(0, …) обязателен: голый 1fr не сжимается ниже min-content колонки, а внутри
 // карточек есть whitespace-nowrap (даты «30 декабря — 8 января»). Из-за этого сетка
 // вылезала за контейнер на ~76px и правая колонка обрезалась (баг 06.09.2026).
+const activeCardCount = activeShifts.length + (showSummerPreRegister ? 1 : 0);
 const gridColumns = doneShifts.length > 0
-  ? `${'minmax(0, 1fr) '.repeat(activeShifts.length)}minmax(0, 0.6fr)`.trim()
-  : `${'minmax(0, 1fr) '.repeat(activeShifts.length)}`.trim();
+  ? `${'minmax(0, 1fr) '.repeat(activeCardCount)}minmax(0, 0.6fr)`.trim()
+  : `${'minmax(0, 1fr) '.repeat(activeCardCount)}`.trim();
 
 // Обложки прошедших смен — фото из фотобанка (Immich, альбомы «Смена N — YYYY»),
 // сами файлы лежат в /var/www/aidacamp-gallery/ (общий архив dev+prod, не в репо).
@@ -64,8 +72,8 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
 <section data-track-section="shifts" id="shifts" class="mx-auto max-w-[1312px] px-[2px] pt-10 md:px-4">
   <div class="p-[18px]">
     <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 mb-2">{seasonsLabel}</p>
-    <div class="flex items-center gap-2 mb-1"><div class="list-accent-dot"></div><h2 class="text-[24px] font-bold leading-[1.1] tracking-[-0.02em] text-body md:text-[30px]">{hasAvailableSpots ? 'Свободные места' : 'Ближайшие смены'}</h2></div>
-    <p class="mt-1 text-base md:text-base text-body-muted">{hasAvailableSpots ? 'Данные обновляются в реальном времени.' : 'Свободных мест на ближайший заезд сейчас нет — можно встать в лист ожидания.'} Во всех ценах: питание, проживание, программа. <a href="/nalogovyj-vychet/" class="text-emerald-700 underline underline-offset-2 hover:text-emerald-800">Верните до {VYCHET_MAX} налогового вычета</a>.</p>
+    <div class="flex items-center gap-2 mb-1"><div class="list-accent-dot"></div><h2 class="text-[24px] font-bold leading-[1.1] tracking-[-0.02em] text-body md:text-[30px]">{hasAvailableSpots ? 'Свободные места' : showSummerPreRegister ? 'Ближайшие смены и предзапись' : 'Ближайшие смены'}</h2></div>
+    <p class="mt-1 text-base md:text-base text-body-muted">{hasAvailableSpots ? 'Данные обновляются в реальном времени.' : showSummerPreRegister ? `На зиму открыт лист ожидания, на лето ${summerYear} — предзапись без оплаты на ранние условия.` : 'Свободных мест на ближайший заезд сейчас нет — можно встать в лист ожидания.'} Во всех ценах: питание, проживание, программа. <a href="/nalogovyj-vychet/" class="text-emerald-700 underline underline-offset-2 hover:text-emerald-800">Верните до {VYCHET_MAX} налогового вычета</a>.</p>
 
     <!-- «Едете с другом»: бейджи скидок 5-я/10-я + мерч в одном раскрывающемся блоке -->
     <div class={`mt-3 rounded-xl border border-slate-200 bg-surface overflow-hidden${hideFriendBanner ? ' hidden' : ''}`} data-friend-toggle-root>
@@ -137,6 +145,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
           <Fragment>
             {/* ─── Новая раскладка: актуальные смены слева (шире), «как прошли» справа (компактно) ─── */}
             {activeShifts.map((shift) => <ShiftCardSlot shift={shift} now={nowDate} />)}
+            {showSummerPreRegister && <SummerPreRegisterCard />}
 
             {/* Прошедшие смены справа — один компактный слот с прямыми ссылками на рекапы,
                 фото со смены (Immich) вместо голого текста — жизнь лагеря видна сразу.
@@ -181,6 +190,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
             {/* Колесо фортуны рендерится скрытым у ближайшей смены; показывается
                 клиентским скриптом ниже по правилу (последние 3 дня + ≤3 места) или по ?fortune=wheel. */}
             {displayShifts.map((shift) => <ShiftCardSlot shift={shift} now={nowDate} />)}
+            {showSummerPreRegister && <SummerPreRegisterCard />}
           </Fragment>
         )}
 

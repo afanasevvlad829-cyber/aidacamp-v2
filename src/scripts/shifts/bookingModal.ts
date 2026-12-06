@@ -13,14 +13,23 @@ export function initBookingModal(): void {
     btn.addEventListener('click', () => {
       const el = btn as HTMLElement;
       const name = el.dataset.shiftBookName || '';
+      const price = el.dataset.shiftBookPrice || '';
+      const mode = el.dataset.shiftMode || (el.dataset.shiftWaitlist === 'true' ? 'waitlist' : 'book');
       if (bookName) bookName.textContent = name;
       if (bookDates) bookDates.textContent = el.dataset.shiftBookDates || '';
       if (bookDuration) bookDuration.textContent = el.dataset.shiftBookDuration || '';
-      if (bookPrice) bookPrice.textContent = el.dataset.shiftBookPrice || '';
+      if (bookPrice) {
+        bookPrice.textContent = price;
+        bookPrice.classList.toggle('hidden', !price);
+      }
       if (bookShiftBlock) bookShiftBlock.classList.toggle('hidden', !name);
-      (bookModal as HTMLElement).dataset.waitlist = el.dataset.shiftWaitlist === 'true' ? 'true' : 'false';
+      (bookModal as HTMLElement).dataset.waitlist = mode === 'waitlist' ? 'true' : 'false';
+      (bookModal as HTMLElement).dataset.mode = mode;
       bookModal.showModal();
-      (window as any).trackGoal?.(el.dataset.shiftWaitlist === 'true' ? 'waitlist_click' : 'shift_book_click', { shift: name }, 500);
+      const goal = mode === 'preregister'
+        ? 'summer_preregister_click'
+        : mode === 'waitlist' ? 'waitlist_click' : 'shift_book_click';
+      (window as any).trackGoal?.(goal, { shift: name }, 500);
     });
   });
 }

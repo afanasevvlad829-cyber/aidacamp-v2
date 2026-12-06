@@ -40,14 +40,43 @@ export function initShiftBookModal() {
   const hintPhone = modal.querySelector<HTMLElement>('[data-book-hint-phone]');
   const hintConsent = modal.querySelector<HTMLElement>('[data-book-hint-consent]');
   const waitlistBlock = modal.querySelector<HTMLElement>('[data-book-waitlist-block]');
+  const preregBlock = modal.querySelector<HTMLElement>('[data-book-preregister-block]');
+  const formBody = modal.querySelector<HTMLElement>('[data-book-form-body]');
+  const preregSuccess = modal.querySelector<HTMLElement>('[data-book-preregister-success]');
+  const preregSummary = modal.querySelector<HTMLElement>('[data-book-preregister-summary]');
+  const monthBtns = modal.querySelectorAll<HTMLButtonElement>('[data-book-month]');
 
   let selectedAge = '';
+  let selectedMonth = 'Не определились';
 
-  function isWaitlist() { return bookModal.dataset.waitlist === 'true'; }
-  function submitLabel() { return isWaitlist() ? 'Оставить заявку в лист ожидания' : 'Отправить заявку'; }
+  function isPreregister() { return bookModal.dataset.mode === 'preregister'; }
+  function isWaitlist() { return !isPreregister() && bookModal.dataset.waitlist === 'true'; }
+  function submitLabel() {
+    if (isPreregister()) return 'Записаться в предзапись';
+    return isWaitlist() ? 'Оставить заявку в лист ожидания' : 'Отправить заявку';
+  }
+
+  function applyMonthUi(val: string) {
+    selectedMonth = val;
+    monthBtns.forEach((b) => {
+      const active = b.dataset.bookMonth === val;
+      b.classList.toggle('bg-primary', active);
+      b.classList.toggle('text-[#0d1a2b]', active);
+      b.classList.toggle('font-semibold', active);
+      b.classList.toggle('border', !active);
+      b.classList.toggle('border-slate-200', !active);
+      b.classList.toggle('text-slate-700', !active);
+      b.classList.toggle('font-medium', !active);
+    });
+  }
+
+  monthBtns.forEach((btn) => {
+    btn.addEventListener('click', () => applyMonthUi(btn.dataset.bookMonth || 'Не определились'));
+  });
 
   function resetForm() {
     selectedAge = '';
+    applyMonthUi('Не определились');
     ageBtns.forEach((b) => {
       b.classList.remove('bg-primary', 'text-[#0d1a2b]', 'font-semibold');
       b.classList.add('border', 'border-slate-200', 'text-slate-700', 'font-medium');
@@ -56,7 +85,10 @@ export function initShiftBookModal() {
     hintPhone?.classList.add('hidden');
     hintConsent?.classList.add('hidden');
     errEl?.classList.add('hidden');
+    formBody?.classList.remove('hidden');
+    preregSuccess?.classList.add('hidden');
     waitlistBlock?.classList.toggle('hidden', !isWaitlist());
+    preregBlock?.classList.toggle('hidden', !isPreregister());
     if (submit) submit.textContent = submitLabel();
     // Сброс CallTimeSelector (чипы + closure-переменные)
     bookModal.querySelector('.call-time-selector')?.dispatchEvent(new CustomEvent('call-time:reset'));
@@ -112,12 +144,30 @@ export function initShiftBookModal() {
       return;
     }
 
-    const dedupKey = `${(phone?.value || '').replace(/\D/g, '')}|${(nameEl?.textContent || '').trim()}`;
+    const prereg = isPreregister();
+    const shiftLabel = prereg
+      ? `Предзапись: Лето 2027 — ${selectedMonth}`
+      : (nameEl?.textContent || '');
+    const dedupKey = `${(phone?.value || '').replace(/\D/g, '')}|${shiftLabel.trim()}`;
+
+    function showPreregisterDone() {
+      if (preregSummary) {
+        const monthPart = selectedMonth && selectedMonth !== 'Не определились' ? `месяц: ${selectedMonth}, ` : '';
+        preregSummary.textContent = `Зафиксировали заявку (${monthPart}возраст: ${selectedAge} лет). Как только утвердим точные даты и раннюю цену — напишем вам первыми до старта продаж.`;
+      }
+      preregBlock?.classList.add('hidden');
+      formBody?.classList.add('hidden');
+      preregSuccess?.classList.remove('hidden');
+    }
+
     if (wasRecentlySent(dedupKey)) {
-      // Эта заявка уже ушла — не постим второй раз, ведём себя как при успехе
-      modal.close();
-      (document.getElementById('referralModal') as HTMLDialogElement | null)?.showModal();
-      resetForm();
+      if (prereg) {
+        showPreregisterDone();
+      } else {
+        modal.close();
+        (document.getElementById('referralModal') as HTMLDialogElement | null)?.showModal();
+        resetForm();
+      }
       return;
     }
 
@@ -135,18 +185,23 @@ export function initShiftBookModal() {
       const ok = await submitLead({
         phone: phone?.value || '',
         age: selectedAge,
-        shift: nameEl?.textContent || '',
-        form: isWaitlist() ? 'shifts_book_waitlist' : 'shifts_book',
+        shift: shiftLabel,
+        source: prereg ? 'prezapis' : undefined,
+        form: prereg ? 'prezapis-leto-2027' : isWaitlist() ? 'shifts_book_waitlist' : 'shifts_book',
         call_time: callTimeInput?.value || '',
         promo: getStoredPromoCode(),
         note_extra: promoNoteForLead(Number.isFinite(priceRub) ? priceRub : undefined),
       });
       if (!ok) throw new Error('lead was not accepted');
       markSent(dedupKey);
-      modal.close();
-      const referralModal = document.getElementById('referralModal') as HTMLDialogElement | null;
-      referralModal?.showModal();
-      resetForm();
+      if (prereg) {
+        showPreregisterDone();
+      } else {
+        modal.close();
+        const referralModal = document.getElementById('referralModal') as HTMLDialogElement | null;
+        referralModal?.showModal();
+        resetForm();
+      }
     } catch (e) {
       if (errEl) {
         errEl.textContent = 'Не удалось отправить — проверьте интернет и попробуйте ещё раз';
@@ -167,7 +222,12 @@ export function initShiftBookModal() {
 
   // Закрытие
   modal.querySelector('[data-shift-book-close]')?.addEventListener('click', () => modal.close());
+  modal.querySelector('[data-book-preregister-done]')?.addEventListener('click', () => modal.close());
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+  modal.addEventListener('close', () => {
+    delete bookModal.dataset.mode;
+    bookModal.dataset.waitlist = 'false';
+  });
 
   // Модалка уже открыта тем самым showModal(), который вызвал загрузку этого
   // модуля (см. bootstrap в ShiftBookModal.astro) — resetForm() не сработает

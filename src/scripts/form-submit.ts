@@ -147,6 +147,7 @@ export function collectContext(): Record<string, string> {
 export async function submitLead(data: {
   phone: string;
   age: string;
+  name?: string;
   shift?: string;
   source?: string;
   form?: string;
@@ -170,6 +171,7 @@ export async function submitLead(data: {
       body: JSON.stringify({
         phone: data.phone,
         age: data.age,
+        ...(data.name ? { name: data.name } : {}),
         shift: data.shift || '',
         source: data.source || ctx.utm_source || '',
         call_time: data.call_time || '',

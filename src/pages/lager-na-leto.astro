@@ -7,6 +7,7 @@ import FAQ from '../components/FAQ.astro';
 import RelatedPages from '../components/RelatedPages.astro';
 import { getRelatedPages } from '../data/landing-pages';
 import Gallery from '../components/Gallery.astro';
+import SummerPreRegister from '../components/SummerPreRegister.astro';
 import { PHONE_MOBILE, PHONE_MOBILE_HREF, STAT_FOUNDED_YEAR, STAT_KIDS, TELEGRAM_URL } from '../data/contacts';
 import { SUMMER_2027 } from '../data/shifts';
 
@@ -32,8 +33,8 @@ const SEASON_FROM_TO = `с ${_MON_GEN[Number(SUMMER[0].startDate.slice(5, 7)) - 
 
 const sections = [
   {
-    h2: 'Что пока уточняется',
-    text: 'Точные даты заездов, площадку, программу и стоимость опубликуем после подтверждения. До этого ориентировочное расписание помогает спланировать лето, но не является предложением бронирования.',
+    h2: 'Как работает предзапись',
+    text: 'Точные даты заездов, площадку и стоимость опубликуем после подтверждения. Предзапись не требует оплаты и ни к чему не обязывает — вы просто первыми получите готовое расписание и доступ к ранней цене до открытого старта продаж.',
   },
   {
     h2: 'Детский лагерь АйДаКемп — чем отличается от других',
@@ -60,7 +61,7 @@ const sections = [
 <LandingLayout
   heroImage="/images/hero/lager-na-leto-2026.avif"
   title={`Летний детский лагерь ${YEAR} в Подмосковье | АйДаКемп`}
-  description={`АйДаКемп летом ${YEAR}: предварительная сетка смен в Подмосковье и контакты команды. Точные даты, площадка и стоимость пока уточняются.`}
+  description={`АйДаКемп летом ${YEAR}: предварительная сетка смен в Подмосковье и предзапись без оплаты на ранние условия. Точные даты и стоимость уточняются.`}
   h1={`Летний детский лагерь ${YEAR} в Подмосковье`}
   canonical="https://aidacamp.ru/lager-na-leto"
   breadcrumb="Лагеря Подмосковья"
@@ -82,51 +83,65 @@ const sections = [
 
   <LandingHero slot="hero"
     h1={`Летний детский лагерь ${YEAR} в Подмосковье`}
-    subtitle={`Планируем ${SHIFTS_PHRASE} ${SEASON_FROM_TO}. Точные даты, площадка и стоимость пока уточняются.`}
+    subtitle={`Планируем ${SHIFTS_PHRASE} ${SEASON_FROM_TO}. Открыта предзапись без оплаты — пришлём точные даты и ранние условия первыми.`}
     breadcrumb="Лагеря Подмосковья"
     hideMeta
-    keywords={['Загородный IT-лагерь', 'Проектная программа', 'Подходит новичкам']}
+    keywords={['Предзапись без оплаты', 'Загородный IT-лагерь', 'Подходит новичкам']}
     image="/images/hero/lager-na-leto-2026.avif"
     imageAlt="Летний детский лагерь в Подмосковье"
   />
 
   <!-- Сетка смен. Даты предварительные — говорим об этом прямо над таблицей,
        а не сноской под ней. -->
-  <section class="mx-auto max-w-[1312px] px-4 pt-8 pb-4 md:pt-10">
+  <section id="summer-shifts" class="mx-auto max-w-[1312px] px-4 pt-8 pb-8 md:pt-10">
     <div class="flex items-center gap-2 mb-3">
       <div class="list-accent-dot"></div>
       <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-        Смены лета {YEAR}
+        Ориентировочные смены лета {YEAR}
       </h2>
     </div>
     <p class="mb-4 text-base text-slate-600">
-      <strong class="font-semibold text-slate-900">Предварительное расписание.</strong>
-      Даты и длительность могут измениться; стоимость пока не объявлена.
+      <strong class="font-semibold text-slate-900">Предварительное расписание.</strong>{' '}Выберите удобную смену или месяц в форме предзаписи ниже — сообщим точные даты и раннюю цену первыми.
     </p>
     <div class="overflow-x-auto rounded-[22px] border border-border-light bg-card card-shadow">
-      <table class="w-full min-w-[340px] border-collapse bg-white text-base">
+      <table class="w-full min-w-[420px] border-collapse bg-white text-base">
         <thead>
           <tr class="bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
-            <th class="px-4 py-2.5 text-left">Смена</th>
-            <th class="px-4 py-2.5 text-left">Ориентировочные даты</th>
-            <th class="px-4 py-2.5 text-left">Дней</th>
+            <th class="px-4 py-3 text-left">Смена</th>
+            <th class="px-4 py-3 text-left">Ориентировочные даты</th>
+            <th class="px-4 py-3 text-left">Дней</th>
+            <th class="px-4 py-3 text-right">Предзапись</th>
           </tr>
         </thead>
         <tbody>
-          {SUMMER.map((s) => (
-            <tr class="border-t border-slate-100 text-slate-700">
-              <td class="px-4 py-2.5 font-semibold text-slate-900">{s.name}</td>
-              <td class="px-4 py-2.5 text-slate-500">{s.dates}</td>
-              <td class="px-4 py-2.5 text-slate-500">{s.duration}</td>
-            </tr>
-          ))}
+          {SUMMER.map((s) => {
+            const rawMonth = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' }).format(new Date(s.startDate));
+            const monthCap = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1);
+            return (
+              <tr class="border-t border-slate-100 text-slate-700 hover:bg-orange-50/40 transition-colors">
+                <td class="px-4 py-3 font-semibold text-slate-900">{s.name}</td>
+                <td class="px-4 py-3 text-slate-600">{s.dates}</td>
+                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">{s.duration}</td>
+                <td class="px-4 py-2 text-right">
+                  <button
+                    type="button"
+                    data-summer-pick-shift={s.name}
+                    data-summer-pick-dates={s.dates}
+                    data-summer-pick-month={monthCap}
+                    class="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border border-primary/40 bg-orange-50 px-3.5 py-2 text-[14px] font-semibold text-slate-900 hover:bg-primary hover:border-primary transition-colors whitespace-nowrap"
+                  >
+                    Выбрать →
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
-    <p class="mt-3 text-base text-slate-600">
-      <a href="#lead-form" class="text-primary underline">Уточнить про лето {YEAR}</a>
-    </p>
   </section>
+
+  <SummerPreRegister />
 
   <LandingTwoCol sections={sections} />
 
@@ -142,7 +157,7 @@ const sections = [
     { q: `Когда будут известны точные даты смен на лето ${YEAR}?`, a: 'Точные даты пока не подтверждены. В таблице на странице указаны ориентиры. Актуальную информацию можно уточнить у команды лагеря.' },
     { q: `Сколько стоит летний лагерь в Подмосковье ${YEAR}?`, a: 'Стоимость летних смен пока не объявлена.' },
     { q: 'Сколько смен и какой они длительности?', a: `Пока в предварительном расписании ${SHIFTS_PHRASE} по ${SUMMER[0].duration}. Расписание может измениться.` },
-    { q: 'Можно ли забронировать место уже сейчас?', a: 'Здесь можно уточнить детали у команды, но обращение не бронирует место и не требует оплаты.' },
+    { q: 'Можно ли забронировать место уже сейчас?', a: 'Точные даты и цена ещё утверждаются, поэтому оплата сейчас не требуется. Вы можете оставить контакт в форме предзаписи на этой странице — пришлём расписание и раннюю цену первыми до старта продаж.' },
     { q: `Можно ли будет получить налоговый вычет за летнюю смену ${YEAR}?`, a: 'Условия налогового вычета и список документов для летних смен пока не подтверждены. Уточним их после публикации программы и стоимости.' },
     { q: 'С какого возраста берёте?', a: 'С 7 лет. Возрастные группы: 7–9, 10–12, 13–15 лет, у каждой своя программа.' },
     { q: 'Нужен ли опыт программирования?', a: 'Нет. Внутри каждой возрастной группы программа начинается с нуля.' },
@@ -154,9 +169,10 @@ const sections = [
 
   <RelatedPages pages={getRelatedPages(Astro.url.pathname)} />
   <section id="lead-form" class="mx-auto max-w-[1312px] px-4 py-10">
-    <h2 class="mb-2 text-xl font-bold text-slate-900">Уточнить про лето {YEAR}</h2>
-    <p class="mb-4 text-base text-slate-600">Напишите команде лагеря или позвоните. Это не бронь и не заявка на оплату.</p>
-    <div class="flex flex-wrap gap-x-5 gap-y-2">
+    <h2 class="mb-2 text-xl font-bold text-slate-900">Остались вопросы по лету {YEAR}?</h2>
+    <p class="mb-4 text-base text-slate-600">Оставьте контакт в форме предзаписи выше, напишите в Telegram или позвоните команде лагеря.</p>
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <a href="#prezapis" class="font-semibold text-primary underline">К форме предзаписи ↑</a>
       <a href={TELEGRAM_URL} target="_blank" rel="noopener" class="font-semibold text-primary underline">Написать в Telegram</a>
       <a href={PHONE_MOBILE_HREF} class="font-semibold text-primary underline">{PHONE_MOBILE}</a>
     </div>
