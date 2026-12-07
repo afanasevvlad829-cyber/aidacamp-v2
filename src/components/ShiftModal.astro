@@ -145,15 +145,69 @@ import { TELEGRAM_URL } from '../data/contacts';
 </div>
 
 <script>
-  import { initShiftModal } from '../scripts/shift-modal';
-  import { initDiscountTimer } from '../scripts/discount-timer';
-  document.addEventListener('astro:page-load', () => {
-    initShiftModal();
-    initDiscountTimer();
-  });
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(() => { initShiftModal(); initDiscountTimer(); }, { timeout: 2000 });
-  } else {
-    setTimeout(() => { initShiftModal(); initDiscountTimer(); }, 200);
+  // Ленивая инициализация: чанк shift-modal (~10 КБ, данные смен — ещё ~37 КБ
+  // внутри него на open) не грузим на каждой странице. Догрузка — по намерению
+  // (pointerover/touch на триггере) или первому клику; клик сам вычисляет
+  // (id, tab) и открывает через openShiftModal — первый тап не теряется.
+  type Mods = [typeof import('../scripts/shift-modal'), typeof import('../scripts/discount-timer')];
+  let modsPromise: Promise<Mods> | null = null;
+  let ready = false;
+  function load(): Promise<Mods> {
+    return (modsPromise ??= Promise.all([
+      import('../scripts/shift-modal'),
+      import('../scripts/discount-timer'),
+    ]).then((mods) => {
+      mods[0].initShiftModal();
+      mods[1].initDiscountTimer();
+      ready = true;
+      return mods;
+    }));
   }
+
+  const INTENT_TRIGGERS =
+    '#shifts, [data-shift-calendar], [data-shift-info], [data-occupancy-shift], [data-shift-link]';
+  const onIntent = (e: Event) => {
+    const t = e.target as Element | null;
+    if (t?.closest?.(INTENT_TRIGGERS)) void load();
+  };
+  document.addEventListener('pointerover', onIntent, { capture: true, passive: true });
+  document.addEventListener('touchstart', onIntent, { capture: true, passive: true });
+
+  // Первый клик до догрузки чанка — открываем сами (после ready делегаты
+  // внутри shift-modal обрабатывают клики, этот обработчик их пропускает).
+  document.addEventListener('click', (e) => {
+    if (ready) return;
+    const t = e.target as HTMLElement | null;
+    if (!t?.closest) return;
+    const occ = t.closest<HTMLElement>('[data-occupancy-shift]');
+    const link = t.closest<HTMLElement>('[data-shift-link]');
+    const cal = t.closest<HTMLElement>('[data-shift-calendar]');
+    const info = t.closest<HTMLElement>('[data-shift-info]');
+    let id: string | undefined;
+    let tab: 'description' | 'calendar' = 'description';
+    if (occ?.dataset.occupancyShift) {
+      id = occ.dataset.occupancyShift;
+      (window as any).trackGoal?.('check_places');
+    } else if (link?.dataset.shiftLink) {
+      id = link.dataset.shiftLink;
+      (window as any).trackGoal?.('shift_link_click', { shiftId: id });
+    } else if (cal?.dataset.shiftCalendar) {
+      id = cal.dataset.shiftCalendar;
+      tab = 'calendar';
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (info?.dataset.shiftInfo) {
+      id = info.dataset.shiftInfo;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!id) return;
+    const shiftId = id;
+    void load().then(([sm]) => sm.openShiftModal(shiftId, tab));
+  });
+
+  // SPA-навигация: если чанк уже загружен — переинициализация на новой разметке.
+  document.addEventListener('astro:page-load', () => {
+    if (modsPromise) void load();
+  });
 </script>

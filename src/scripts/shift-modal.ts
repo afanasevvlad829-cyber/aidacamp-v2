@@ -25,6 +25,14 @@ function loadShiftData(): Promise<[ShiftsData, CalendarMod]> {
 
 let initialized = false;
 
+// Открытие из тонкого lazy-делегата в ShiftModal.astro: первый клик по триггеру
+// догружает чанк и сразу открывает — без eager-инициализации на каждой странице.
+let openImpl: ((id: string, tab: TabName) => void) | null = null;
+export function openShiftModal(id: string, tab: TabName): void {
+  initShiftModal();
+  openImpl?.(id, tab);
+}
+
 export function initShiftModal() {
   const modalEl = document.getElementById('shift-modal');
   if (!modalEl) return;
@@ -333,6 +341,8 @@ export function initShiftModal() {
     close();
     setTimeout(() => target?.click(), 320);
   });
+
+  openImpl = (id, t) => { void open(id, t); };
 
   // === Клик по строке ShiftOccupancy + по inline shiftLinkHtml() ===
   document.addEventListener('click', (e) => {
