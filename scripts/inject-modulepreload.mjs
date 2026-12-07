@@ -1,7 +1,8 @@
 /**
  * inject-modulepreload.mjs
  * Post-build: injects <link rel="modulepreload"> for the critical JS chain
- * (BookingInfoModal → Shifts → ShiftModal) into index.html
+ * (BookingInfoModal → Shifts) into index.html. ShiftModal убран из цепи:
+ * он ленивый (динамический import по первому намерению/клику).
  * This eliminates the 495ms critical request chain flagged by PageSpeed.
  */
 import fs from 'fs';
@@ -20,7 +21,6 @@ let html = fs.readFileSync(HTML_FILE, 'utf8');
 const PATTERNS = [
   /BookingInfoModal\.astro[^"']+\.js/,
   /Shifts\.astro[^"']+\.js/,
-  /ShiftModal\.astro[^"']+\.js/,
 ];
 
 const found = [];
