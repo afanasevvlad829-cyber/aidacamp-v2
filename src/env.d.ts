@@ -12,6 +12,12 @@ declare const tailwind: any;
 interface Window {
   ym?: (...args: any[]) => void;
   trackGoal?: (id: string, params?: Record<string, unknown>, value?: number) => void;
+  /** Ленивая инициализация нижних блоков по видимости (page-globals.ts). */
+  lazyOnVisible?: (
+    el: Element | null,
+    load: () => Promise<{ default?: () => void } | Record<string, () => void>>,
+    exportName?: string
+  ) => void;
   openSnakeOverlay?: () => void;
   closeSnakeOverlay?: () => void;
   tailwind?: any;

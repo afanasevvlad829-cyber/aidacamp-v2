@@ -6,23 +6,74 @@
  * cookie banner, debug modal, unknown anchors / retarget scroll.
  */
 
-import { trackGoal, initScrollTracking, initContactTracking, initEngagementTracking, initSectionViews } from './analytics';
+// Аналитика — вне критического пути: статический import './analytics' давал
+// 3-хоповую цепочку page-globals → analytics → tracking в дереве зависимостей
+// PageSpeed. Чанк догружаем после load + requestIdleCallback или по первому
+// взаимодействию (scroll/pointerdown/touchstart/keydown); цели не теряются —
+// window.trackGoal проксирует вызовы через тот же промис.
+type AnalyticsModule = typeof import('./analytics');
+let analyticsPromise: Promise<AnalyticsModule> | null = null;
+const loadAnalytics = () => (analyticsPromise ??= import('./analytics'));
 
 // Экспонируем на window: компоненты используют window.trackGoal?.()
-window.trackGoal = trackGoal;
+window.trackGoal = (id, params, value) => {
+  void loadAnalytics().then((m) => m.trackGoal(id, params, value));
+};
 
-// Scroll tracking — модуль deferred, вызываем напрямую
-initScrollTracking();
+const trackGoal = (id: string, params?: Record<string, unknown>) =>
+  window.trackGoal?.(id, params);
 
-// Составная цель quality_visit (время x глубина) — для смарт-стратегий Директа
-initEngagementTracking();
+let analyticsInited = false;
+function initAnalytics() {
+  if (analyticsInited) return;
+  analyticsInited = true;
+  void loadAnalytics().then((m) => {
+    // Scroll tracking — модуль deferred, вызываем напрямую
+    m.initScrollTracking();
+    // Составная цель quality_visit (время x глубина) — для смарт-стратегий Директа
+    m.initEngagementTracking();
+    // Какие секции страницы реально показались на экране (section_<имя>)
+    m.initSectionViews();
+    // Инициализация контактного трекинга для тех компонентов, которые ещё не используют
+    // прямой импорт из analytics.ts (обратная совместимость)
+    m.initContactTracking('body');
+  });
+}
 
-// Какие секции страницы реально показались на экране (section_<имя>)
-initSectionViews();
+const scheduleAnalytics = () => {
+  if ('requestIdleCallback' in window) requestIdleCallback(initAnalytics, { timeout: 5000 });
+  else setTimeout(initAnalytics, 1500);
+};
+if (document.readyState === 'complete') scheduleAnalytics();
+else window.addEventListener('load', scheduleAnalytics, { once: true });
+['scroll', 'pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+  document.addEventListener(ev, initAnalytics, { once: true, passive: true });
+});
 
-// Инициализация контактного трекинга для тех компонентов, которые ещё не используют
-// прямой импорт из analytics.ts (обратная совместимость)
-initContactTracking('body');
+// lazyOnVisible — общий приём «не грузить JS нижних блоков, пока они не
+// показались во вьюпорте» (был src/lib/lazyVisible.ts). Живёт здесь, а не в
+// shared-чанке: статический импорт компонентами давал лишний хоп
+// <component> → lazyVisible.js в дереве зависимостей PSI.
+// page-globals подключён в <head> Base.astro — к моменту выполнения
+// body-скриптов компонентов window.lazyOnVisible уже определён.
+type LazyModule = { default?: () => void } | Record<string, () => void>;
+function lazyOnVisible(el: Element | null, load: () => Promise<LazyModule>, exportName?: string) {
+  if (!el) return;
+  if (!('IntersectionObserver' in window)) {
+    load().then((m) => (exportName ? (m as any)[exportName] : (m as any).default)?.());
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      load().then((m) => (exportName ? (m as any)[exportName] : (m as any).default)?.());
+    },
+    { rootMargin: '200px 0px' }
+  );
+  io.observe(el);
+}
+window.lazyOnVisible = lazyOnVisible;
 
 document.querySelector('[data-corporate-banner-link]')?.addEventListener('click', () => {
   trackGoal('nudge_click', { variant: 'CORPORATE', placement: 'homepage_static' });

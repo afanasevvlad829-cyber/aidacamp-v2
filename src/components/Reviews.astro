@@ -131,7 +131,11 @@ const reviews = allReviews.slice(0, 3);
 <script type="application/json" id="reviews-json" set:html={JSON.stringify(reviews)}></script>
 
 <script>
-  import { lockScroll, unlockScroll } from '../scripts/scrollLock';
+  // scrollLock — ленивый чанк: статический import тянул его в критический путь
+  // PSI (цепочка Reviews → scrollLock). Префетч по наведению на «Подробнее»,
+  // чтобы первый тап не ждал сеть; сам lock применяется при открытии модалки.
+  let scrollLockPromise: Promise<typeof import('../scripts/scrollLock')> | null = null;
+  const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLock'));
 
   function initReviews() {
     // Dots indicator for mobile carousel
@@ -179,7 +183,7 @@ const reviews = allReviews.slice(0, 3);
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       modal.removeAttribute('inert');
-      lockScroll();
+      void loadScrollLock().then((m) => m.lockScroll());
 
       requestAnimationFrame(() => {
         backdrop.style.opacity = '1';
@@ -192,7 +196,7 @@ const reviews = allReviews.slice(0, 3);
       backdrop.style.opacity = '0';
       panel.classList.add('translate-y-full', 'md:translate-y-4', 'opacity-0');
       panel.classList.remove('translate-y-0', 'opacity-100');
-      unlockScroll();
+      void loadScrollLock().then((m) => m.unlockScroll());
       setTimeout(() => {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
@@ -201,6 +205,7 @@ const reviews = allReviews.slice(0, 3);
     }
 
     document.querySelectorAll('[data-review-open]').forEach((btn) => {
+      btn.addEventListener('pointerover', () => void loadScrollLock(), { once: true, passive: true });
       btn.addEventListener('click', () => {
         openModal(Number((btn as HTMLElement).dataset.reviewOpen));
       });

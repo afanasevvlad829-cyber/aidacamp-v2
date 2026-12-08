@@ -129,11 +129,15 @@ const faqSchema = {
   // Логика вынесена в src/scripts/faq-init.ts и грузится лениво — по видимости
   // блока (lazyOnVisible), а не безусловно на каждой загрузке страницы: FAQ
   // почти всегда ниже экрана, JS не нужен, пока пользователь не долистал.
-  import { lazyOnVisible } from '../lib/lazyVisible';
-
+  // Хэлпер — window.lazyOnVisible из page-globals: статический import shared-чанка
+  // давал лишний хоп в критическом дереве PSI.
   function boot() {
     const section = document.getElementById('faq');
-    lazyOnVisible(section, () => import('../scripts/faq-init'), 'initFaq');
+    if (window.lazyOnVisible) {
+      window.lazyOnVisible(section, () => import('../scripts/faq-init'), 'initFaq');
+    } else {
+      import('../scripts/faq-init').then((m) => m.initFaq());
+    }
   }
 
   document.addEventListener('astro:page-load', boot);

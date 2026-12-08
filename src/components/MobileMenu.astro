@@ -73,7 +73,11 @@ const { items } = Astro.props;
 </nav>
 
 <script>
-  import { lockScroll, unlockScroll } from '../scripts/scrollLock';
+  // scrollLock — ленивый чанк, грузится по намерению открыть меню
+  // (pointerover/touch на бургере): статический import тянул shared-чанк
+  // в критический путь PSI.
+  let scrollLockPromise: Promise<typeof import('../scripts/scrollLock')> | null = null;
+  const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLock'));
 
   function initMobileMenu() {
     const menuBtn = document.getElementById('mobile-menu-btn');
@@ -88,7 +92,7 @@ const { items } = Astro.props;
       burgerIcon?.classList.add('hidden');
       closeIcon?.classList.remove('hidden');
       if (closeIcon) (closeIcon as HTMLElement).style.display = '';
-      lockScroll();
+      void loadScrollLock().then((m) => m.lockScroll());
       menuBtn?.setAttribute('aria-expanded', 'true');
       menuBtn?.setAttribute('aria-label', 'Закрыть меню');
     }
@@ -98,11 +102,13 @@ const { items } = Astro.props;
       menu?.classList.remove('flex');
       burgerIcon?.classList.remove('hidden');
       closeIcon?.classList.add('hidden');
-      unlockScroll();
+      void loadScrollLock().then((m) => m.unlockScroll());
       menuBtn?.setAttribute('aria-expanded', 'false');
       menuBtn?.setAttribute('aria-label', 'Открыть меню');
     }
 
+    menuBtn?.addEventListener('pointerover', () => void loadScrollLock(), { once: true, passive: true });
+    menuBtn?.addEventListener('touchstart', () => void loadScrollLock(), { once: true, passive: true });
     menuBtn?.addEventListener('click', openMenu);
     menuClose?.addEventListener('click', closeMenu);
 
