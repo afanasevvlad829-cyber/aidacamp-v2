@@ -219,28 +219,9 @@ const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLoc
     (track as any).__hfReady = true;
     const marqueeTrack = track;
 
-    // Клонируем для бесшовного цикла
-    const origItems = Array.from(track.querySelectorAll<HTMLLIElement>('li'));
-    origItems.forEach(li => {
-      const clone = li.cloneNode(true) as HTMLLIElement;
-      clone.setAttribute('aria-hidden', 'true');
-      // Клон должен остаться кликабельным (клик делегирован на трек по
-      // closest('[data-hf-key]')), но не focusable — aria-hidden запрещает
-      // фокусируемых потомков (axe aria-hidden-focus). tabindex="-1" этого
-      // не гарантирует: нативная <button> всё равно получает фокус по клику.
-      // Меняем тег на <div> — визуально и по кликам ничего не меняется.
-      clone.querySelectorAll('[data-hf-key]').forEach(btn => {
-        const replacement = document.createElement('div');
-        Array.from(btn.attributes).forEach(attr => {
-          if (attr.name !== 'type') replacement.setAttribute(attr.name, attr.value);
-        });
-        replacement.innerHTML = btn.innerHTML;
-        btn.replaceWith(replacement);
-      });
-      track.appendChild(clone);
-    });
-
-    // Клики — делегирование на трек (работает и для клонов)
+    // Клики — делегирование на трек (работает и для клонов). Обработчики —
+    // чистая логика без layout, вешаем сразу; DOM-мутации и замеры — ниже,
+    // отложены до load+rAF, чтобы не давать лишний layout-проход в окне PSI.
     let touchMoved = false;
     track.addEventListener('click', (e: MouseEvent) => {
       if (touchMoved) return;
@@ -248,31 +229,45 @@ const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLoc
       if (btn) openModal(btn.getAttribute('data-hf-key')!);
     });
 
-    // Ширина одной половины (оригиналы) в px
-    function getHalfPx() {
-      return marqueeTrack.scrollWidth / 2;
-    }
-
-    // Длительность: px / скорость (px/s = 60)
     const SPEED_PX_S = 60;
     function updateDuration() {
-      const half = getHalfPx();
-      const dur = half / SPEED_PX_S;
-      marqueeTrack.style.setProperty('--hf-duration', `${dur}s`);
+      // scrollWidth после клонирования = двойная ширина — делим пополам
+      const half = marqueeTrack.scrollWidth / 2;
+      marqueeTrack.style.setProperty('--hf-duration', `${half / SPEED_PX_S}s`);
     }
 
     // Старт самого движения — после полной загрузки страницы (window.load),
     // а не сразу при инициализации: бесконечная CSS-анимация, идущая весь
     // период замера Lighthouse, держит Speed Index высоким даже когда реальный
-    // контент уже отрисован (алгоритм видит «картинка ещё меняется»). Разметка,
-    // клоны и обработчики клика настраиваются как раньше — едет только старт
-    // самой прокрутки.
+    // контент уже отрисован (алгоритм видит «картинка ещё меняется»).
     function startAnimation() {
-      // rAF: чтение scrollWidth сразу после синхронного клонирования/appendChild
-      // выше форсит layout посреди скрипта (PageSpeed «Forced reflow»). К моменту
-      // rAF браузер уже посчитал layout для первого кадра — чтение бесплатное.
       requestAnimationFrame(() => {
-        updateDuration();
+        // Замер ДО клонирования: scrollWidth девяти оригиналов = «половина»
+        // будущего трека — после appendChild читать уже не нужно, пишем
+        // только style/class (один батчинг-рефлоу в этом же кадре, а не
+        // отдельный layout-проход от мутации посреди загрузки).
+        const half = marqueeTrack.scrollWidth;
+        // Клонируем для бесшовного цикла
+        const origItems = Array.from(marqueeTrack.querySelectorAll<HTMLLIElement>('li'));
+        origItems.forEach(li => {
+          const clone = li.cloneNode(true) as HTMLLIElement;
+          clone.setAttribute('aria-hidden', 'true');
+          // Клон должен остаться кликабельным (клик делегирован на трек по
+          // closest('[data-hf-key]')), но не focusable — aria-hidden запрещает
+          // фокусируемых потомков (axe aria-hidden-focus). tabindex="-1" этого
+          // не гарантирует: нативная <button> всё равно получает фокус по клику.
+          // Меняем тег на <div> — визуально и по кликам ничего не меняется.
+          clone.querySelectorAll('[data-hf-key]').forEach(btn => {
+            const replacement = document.createElement('div');
+            Array.from(btn.attributes).forEach(attr => {
+              if (attr.name !== 'type') replacement.setAttribute(attr.name, attr.value);
+            });
+            replacement.innerHTML = btn.innerHTML;
+            btn.replaceWith(replacement);
+          });
+          marqueeTrack.appendChild(clone);
+        });
+        marqueeTrack.style.setProperty('--hf-duration', `${half / SPEED_PX_S}s`);
         marqueeTrack.classList.add('hf-animating');
       });
     }
@@ -298,14 +293,22 @@ const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLoc
       }, 800);
     }, { passive: true });
 
-    // Пересчёт при resize
-    window.addEventListener('resize', () => {
-      track.classList.remove('hf-animating');
-      updateDuration();
-      // Форс reflow
-      void track.offsetWidth;
-      track.classList.add('hf-animating');
-    });
+    // Ширина трека зависит только от md-брейкпоинта (min-w/px/font-size чипов),
+    // поэтому слушаем пересечение 768px через matchMedia — оно срабатывает один
+    // раз на переход порога, а не на каждый resize-пиксель. offsetWidth-трюк для
+    // перезапуска анимации не нужен: rAF-коллбэк идёт уже после style/layout
+    // этого кадра — снятый класс успевает «провисеть» кадр и анимация честно
+    // перезапускается без форсированного синхронного reflow.
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onBreakpointChange = () => {
+      marqueeTrack.classList.remove('hf-animating');
+      requestAnimationFrame(() => {
+        updateDuration();
+        marqueeTrack.classList.add('hf-animating');
+      });
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onBreakpointChange);
+    else mq.addListener(onBreakpointChange); // Safari <14
   }
 
   document.addEventListener('astro:page-load', initHeroFeaturesMarquee);

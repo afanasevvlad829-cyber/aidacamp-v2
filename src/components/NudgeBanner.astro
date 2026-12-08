@@ -149,13 +149,20 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
       });
     }
     function showWhenReady() {
-      const openDialog = [...document.querySelectorAll('[role="dialog"], #shift-modal')].some(el => {
+      // checkVisibility вместо getComputedStyle по opacity/display/visibility:
+      // один вызов на элемент против трёх чтений computed-стиля, а aria-hidden
+      // отсекает закрытые оверлеи вообще без style-флаша. Фолбэк — старый путь
+      // (Safari <17.4 без checkVisibility).
+      const isShown = (el) => {
+        if (el.getAttribute('aria-hidden') === 'true') return false;
+        if (el.checkVisibility) return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
         const style = getComputedStyle(el);
-        return style.opacity !== '0' && style.display !== 'none' && style.visibility !== 'hidden' && el.getAttribute('aria-hidden') !== 'true';
-      });
+        return style.opacity !== '0' && style.display !== 'none' && style.visibility !== 'hidden';
+      };
+      const openDialog = [...document.querySelectorAll('[role="dialog"], #shift-modal')].some(isShown);
       if (openDialog) interested = true;
       const cookieBanner = document.getElementById('cookieBanner');
-      const cookieVisible = cookieBanner && getComputedStyle(cookieBanner).display !== 'none';
+      const cookieVisible = cookieBanner && isShown(cookieBanner);
       if (isCorporate && (!interested || document.hidden || openDialog || cookieVisible)) {
         setTimeout(showWhenReady, 5000);
         return;

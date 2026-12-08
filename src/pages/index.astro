@@ -80,7 +80,64 @@ const PAGE_TITLE = 'Путёвка в детский летний лагерь �
   <Fragment slot="head">
     {/* P2 LCP: preloads перенесены в heroPreloadMobile/heroPreloadDesktop props Base.astro
         (рендерятся первыми после charset, ДО аналитики — было в slot="head" ПОСЛЕ скриптов) */}
-
+    <style is:inline>
+      /* content-visibility: секции ниже первого экрана не проходят style/layout/paint,
+         пока не приблизятся к вьюпорту (PSI: Long Tasks от UpdateLayoutTree на ~2000
+         узлах). DOM и a11y-дерево полные — SEO/поиск по странице/якоря не затронуты.
+         contain-intrinsic-height — высота-плейсхолдер до первого рендера; auto —
+         после рендера браузер помнит реальную высоту, повторные визиты без скачка.
+         MomStory намеренно не в списке — её верхний край у вьюпорта на части экранов. */
+      #shifts,
+      section[data-track-section="anxious_parent"],
+      #reviews,
+      #student-geography,
+      #stay,
+      #gallery-preview,
+      #journey,
+      #economy,
+      #about,
+      #hackathon,
+      #team,
+      #faq,
+      #contacts,
+      section[data-track-section="seo_text"],
+      section[data-track-section="related_pages"],
+      footer[data-track-section="footer"] {
+        content-visibility: auto;
+        contain-intrinsic-height: auto 720px;
+      }
+      /* Скрытые поддеревья (закрытые <dialog>, [hidden]-элементы, hf-modal):
+         display:none снимает только layout/paint — style recalc по ~600 узлам
+         модалок всё равно шёл в первом кадре. content-visibility:hidden
+         пропускает и стиль; при появлении [open]/снятии hidden/aria-hidden=false
+         браузер дорисовывает содержимое синхронно в том же кадре. */
+      dialog:not([open]),
+      [hidden],
+      #hf-modal[aria-hidden='true'] {
+        content-visibility: hidden;
+      }
+      /* Печать: браузер не раскрывает пропущенные секции — вернуть обычный рендер. */
+      @media print {
+        #shifts,
+        section[data-track-section="anxious_parent"],
+        #reviews,
+        #student-geography,
+        #stay,
+        #gallery-preview,
+        #journey,
+        #economy,
+        #about,
+        #hackathon,
+        #team,
+        #faq,
+        #contacts,
+        section[data-track-section="seo_text"],
+        section[data-track-section="related_pages"],
+        footer[data-track-section="footer"] {
+          content-visibility: visible;
+        }
+      }
+    </style>
   </Fragment>
   <Header />
   <main id="main-content" class="pb-20 md:pb-0">
