@@ -155,7 +155,11 @@ const features = [
 </style>
 
 <script>
-import { lockScroll, unlockScroll } from '../scripts/scrollLock';
+// scrollLock — ленивый чанк, грузится по намерению открыть модалку факта
+// (pointerover на треке фич): статический import тянул shared-чанк
+// в критический путь PSI.
+let scrollLockPromise: Promise<typeof import('../scripts/scrollLock')> | null = null;
+const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLock'));
 
 (function () {
   const FEATURES: Record<string, { title: string; body: string }> = {
@@ -189,7 +193,7 @@ import { lockScroll, unlockScroll } from '../scripts/scrollLock';
     sheet.classList.add('hf-opening');
     sheet.classList.remove('translate-y-4');
     sheet.addEventListener('transitionend', () => sheet.classList.remove('hf-opening'), { once: true });
-    lockScroll();
+    void loadScrollLock().then((m) => m.lockScroll());
   }
 
   function closeModal() {
@@ -200,7 +204,7 @@ import { lockScroll, unlockScroll } from '../scripts/scrollLock';
     modal.setAttribute('aria-hidden', 'true');
     modal.setAttribute('inert', '');
     sheet.classList.add('translate-y-4');
-    unlockScroll();
+    void loadScrollLock().then((m) => m.unlockScroll());
     setTimeout(() => modal.classList.add('pointer-events-none'), 220);
   }
 
@@ -277,6 +281,7 @@ import { lockScroll, unlockScroll } from '../scripts/scrollLock';
 
     // Пауза на hover / touch
     const vp = track.parentElement as HTMLElement;
+    vp.addEventListener('pointerover', () => void loadScrollLock(), { once: true, passive: true });
     vp.addEventListener('mouseenter', () => track.classList.add('hf-paused'));
     vp.addEventListener('mouseleave', () => track.classList.remove('hf-paused'));
 

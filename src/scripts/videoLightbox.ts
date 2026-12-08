@@ -6,7 +6,8 @@
  * Здесь только JS-поведение, которое у них буквально совпадало.
  */
 
-import { trackGoal } from './analytics';
+// Цели — через window.trackGoal (ленивый прокси из page-globals): статический
+// import './analytics' тянул чанк в критический путь PSI на страницах с видео.
 
 export interface VideoLightboxConfig {
   lbId: string;
@@ -108,7 +109,7 @@ export function initVideoLightbox(cfg: VideoLightboxConfig) {
     }
     // Агрегатная цель «Открытие видео» — общая для VideoGallery/VideoCarouselVertical,
     // отдельно от опционального per-instance cfg.analyticsGoal.
-    trackGoal('video_open', { src: mp4Src, title: label });
+    window.trackGoal?.('video_open', { src: mp4Src, title: label });
     lightbox.removeAttribute('hidden');
     document.body.style.overflow = 'hidden';
 

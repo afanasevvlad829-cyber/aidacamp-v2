@@ -56,8 +56,14 @@ const routes = geography.slice(1).map((place, offset) => {
   // Весь рантайм карты (SVG-геометрия, rAF-цикл, обработчики) — в ленивом чанке:
   // грузим только когда блок появляется во вьюпорте. До этого на старте страницы
   // ноль layout-чтений (getTotalLength/clientWidth) — иначе forced reflow.
-  import { lazyOnVisible } from '../lib/lazyVisible';
-  lazyOnVisible(document.querySelector('[data-geography]'), () => import('../scripts/student-geography'));
+  // window.lazyOnVisible из page-globals — статический import shared-чанка
+  // давал лишний хоп в критическом дереве PSI.
+  const geoEl = document.querySelector('[data-geography]');
+  if (window.lazyOnVisible) {
+    window.lazyOnVisible(geoEl, () => import('../scripts/student-geography'));
+  } else {
+    import('../scripts/student-geography');
+  }
 </script>
 
 <style>

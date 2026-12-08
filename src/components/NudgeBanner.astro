@@ -177,9 +177,10 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
 </script>
 
 <script>
-  import { trackGoal } from '../scripts/analytics';
+  // Цели идут через window.trackGoal (ленивый прокси из page-globals) —
+  // статический import analytics тянул чанк в критический путь PSI.
   document.addEventListener('ac:nudge-goal', event => {
     const { goal, params } = (event as CustomEvent<{ goal: string; params: Record<string, string> }>).detail;
-    trackGoal(goal, params);
+    window.trackGoal?.(goal, params);
   });
 </script>
