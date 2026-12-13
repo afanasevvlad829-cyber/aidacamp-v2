@@ -1,5 +1,5 @@
 
-import { SEASON_YEAR, SUMMER_2027 } from './shifts';
+import { PRICE_MIN, SEASON_YEAR, SUMMER_2027 } from './shifts';
 /**
  * Единый источник правды для всех лендингов АйДаКемп.
  *
@@ -120,11 +120,11 @@ export const landingPages: LandingPage[] = [
 
   // 💰 Коммерческие
   { title: 'Записаться в лагерь', description: 'Как записать ребёнка в IT-лагерь', url: '/zapisatsya/', icon: 'bi-calendar-check' },
-  { title: `Цены на смены ${SEASON_YEAR}`, description: 'Стоимость всех смен, что входит', url: '/ceny/', icon: 'bi-coin' },
+  { title: 'Цены на путёвки в лагерь', description: 'Стоимость всех смен, что входит, рассрочка и вычет 13%', url: '/ceny/', icon: 'bi-coin' },
   { title: 'Путёвка в лагерь', description: 'Оплата, договор, 50% сейчас + 50% за 3 нед.', url: '/putevka-v-lager/', icon: 'bi-credit-card' },
   { title: 'Сколько стоит лагерь', description: 'Разбор цен по типам лагерей', url: '/stati/skolko-stoit-detskiy-lager/', icon: 'bi-coin' },
   { title: 'Налоговый вычет 13%', description: 'Калькулятор возврата с путёвки', url: '/nalogovyj-vychet/', icon: 'bi-receipt' },
-  { title: 'Лагерь недорого', description: 'От 74 900 ₽ за смену, оплата частями', url: '/lager-nedorogo/', icon: 'bi-tag' },
+  { title: 'Недорогой детский лагерь', description: `От ${PRICE_MIN} за смену, рассрочка 50/50 и вычет 13%`, url: '/lager-nedorogo/', icon: 'bi-tag' },
 
   // 🗓 Сезонные
   { title: 'Лагерь летом', description: `IT-лагерь летом ${SEASON_YEAR} для детей 7–15 лет`, url: '/lager-letom/', icon: 'bi-sun-fill' },
