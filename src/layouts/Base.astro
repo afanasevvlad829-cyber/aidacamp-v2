@@ -373,7 +373,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
 
     <!-- Неизвестные якоря и ретаргет-трафик → #shifts (обработано в page-globals.ts) -->
 
-    <!-- session-map: грузится после load + 12s или при первом действии, чтобы не попадать в окно PSI -->
+    <!-- session-map + пассивная моторика антиспама: грузятся после load/первого действия (вне PSI) -->
     <script>
       let smLoaded = false;
       function loadSessionMap() {
@@ -381,11 +381,20 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
         smLoaded = true;
         import('../scripts/session-map');
       }
-      const afterLoad = () => setTimeout(loadSessionMap, 12000);
+      let guardLoaded = false;
+      function loadLeadGuard() {
+        if (guardLoaded) return;
+        guardLoaded = true;
+        import('../scripts/lead-guard').then((m) => m.initLeadGuard()).catch(() => {});
+      }
+      const afterLoad = () => {
+        setTimeout(loadSessionMap, 12000);
+        setTimeout(loadLeadGuard, 2500);
+      };
       if (document.readyState === 'complete') afterLoad();
       else window.addEventListener('load', afterLoad, { once: true });
-      ['scroll', 'pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
-        document.addEventListener(ev, loadSessionMap, { once: true, passive: true });
+      ['scroll', 'pointerdown', 'touchstart', 'keydown', 'focusin'].forEach((ev) => {
+        document.addEventListener(ev, () => { loadSessionMap(); loadLeadGuard(); }, { once: true, passive: true });
       });
     </script>
     <SeasonalFX theme="aidacamp" />

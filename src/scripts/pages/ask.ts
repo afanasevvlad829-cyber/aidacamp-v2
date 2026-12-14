@@ -1482,14 +1482,16 @@ async function submitBooking(){
   btn.disabled=true;btn.textContent='Отправляем...';
 
   try{
+    const { collectLeadGuard } = await import('../lead-guard');
+    const guard = await collectLeadGuard();
     const response=await fetch('/api/lead',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({phone,shift,age,source:'ask-chat',sessionId,landing_url:location.href,page_title:document.title,...promoFields()})
+      body:JSON.stringify({phone,shift,age,source:'ask-chat',sessionId,landing_url:location.href,page_title:document.title,...promoFields(),...guard})
     });
     const result=await response.json().catch(()=>null);
     if(!response.ok||result?.ok!==true)throw new Error('lead was not accepted');
-    if(typeof ym!=='undefined'){
+    if(typeof ym!=='undefined' && result?.verdict !== 'spam' && result?.verdict !== 'suspicious'){
       ym(YM_COUNTER,'reachGoal','ai_form_submit');
     }
     btn.textContent='Заявка отправлена!';

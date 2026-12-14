@@ -1,5 +1,8 @@
 import { MAILRU_PIXEL_ID, YM_COUNTER } from '../data/tracking';
 import { STORAGE_KEYS } from '../lib/storage';
+import { collectLeadGuard, initLeadGuard } from './lead-guard';
+
+try { initLeadGuard(); } catch { /* SSR/тесты */ }
 
 /** Читает _ym_uid из cookie как fallback для ym_client_id */
 function getYmUidCookie(): string {
@@ -164,6 +167,13 @@ export async function submitLead(data: {
     getYmClientId(),
   ]);
 
+  let guard: Awaited<ReturnType<typeof collectLeadGuard>>;
+  try {
+    guard = await collectLeadGuard();
+  } catch {
+    return false;
+  }
+
   try {
     const response = await fetch('/api/lead', {
       method: 'POST',
@@ -181,14 +191,22 @@ export async function submitLead(data: {
         promo: data.promo || '',
         note_extra: data.note_extra || '',
         ...ctx,
+        ...guard,
         ym_client_id,
       }),
     });
-    const result = await response.json().catch(() => null) as { ok?: boolean } | null;
+    const result = await response.json().catch(() => null) as { ok?: boolean; verdict?: 'ok' | 'suspicious' | 'spam' } | null;
     if (!response.ok || result?.ok !== true) return false;
 
-    (window as any)._tmr = (window as any)._tmr || [];
-    (window as any)._tmr.push({ type: 'reachGoal', id: MAILRU_PIXEL_ID, value: 6375, goal: 'lead' });
+    // Пиксель конверсии Mail.ru и чистая цель — только для неспамных заявок.
+    if (result.verdict === 'spam') {
+      (window as any).trackGoal?.('lead_spam', { form: data.form || 'booking' });
+    } else if (result.verdict === 'suspicious') {
+      (window as any).trackGoal?.('lead_suspicious', { form: data.form || 'booking' });
+    } else {
+      (window as any)._tmr = (window as any)._tmr || [];
+      (window as any)._tmr.push({ type: 'reachGoal', id: MAILRU_PIXEL_ID, value: 6375, goal: 'lead' });
+    }
 
     return true;
   } catch {
