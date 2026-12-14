@@ -7,6 +7,26 @@ import { allShifts } from '../../data/shifts';
 import { readVisitorId } from '../../lib/attribution/cookie';
 import { fetchWithTimeout } from '../../lib/fetchWithTimeout';
 import { getPool } from '../../lib/db';
+import { issueLeadToken, verifyLeadToken } from '../../lib/leadToken';
+import { getSmartCaptchaConfig, verifySmartCaptchaToken } from '../../lib/smartcaptcha';
+import {
+  classifyLead,
+  createCrossIpDedup,
+  suspicionNote,
+  type LeadMotorics,
+  type LeadSpamInput,
+} from '../../lib/leadSpam';
+
+const crossIpDedup = createCrossIpDedup();
+
+/** Одноразовый подписанный токен формы + публичный ключ SmartCaptcha (если задан в site.env). */
+export const GET: APIRoute = () => {
+  const { siteKey } = getSmartCaptchaConfig();
+  return new Response(JSON.stringify({ token: issueLeadToken(), captchaSiteKey: siteKey }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+};
 
 // Таймауты на внешние вызовы критического пути заявки: зависший внешний сервис
 // не должен вешать приём заявки. Ошибка таймаута ловится существующими try/catch.
@@ -96,7 +116,10 @@ export async function saveLeadToPg(
  * ночного моста AlfaCRM→aidaplus. Best-effort: секрет/сеть недоступны — не блокируем
  * заявку, она всё равно есть в AlfaCRM/Telegram/ФС/PG.
  */
-export async function sendToAidaplus(body: Record<string, string>, crmId: number | null): Promise<number | null> {
+export async function sendToAidaplus(
+  body: Record<string, unknown>,
+  crmId: number | null,
+): Promise<number | null> {
   const secret = process.env.AIDAPLUS_LEADS_WEBHOOK_SECRET;
   const url = process.env.AIDAPLUS_LEADS_WEBHOOK_URL || 'https://aidaplus.ru/api/leads/webhook';
   if (!secret) {
@@ -191,7 +214,7 @@ function esc(s: unknown): string {
     .replace(/>/g, '&gt;');
 }
 
-function buildTgText(body: Record<string, string>, crmId?: number | null): string {
+function buildTgText(body: Record<string, string>, crmId?: number | null, spamWarning?: string): string {
   const {
     phone, age, shift, source,
     utm_source, utm_medium, utm_campaign, utm_content, utm_term,
@@ -212,6 +235,9 @@ function buildTgText(body: Record<string, string>, crmId?: number | null): strin
       : isReferral ? '🎁 <b>Реферальная заявка!</b>'
       : '🎯 <b>Новая заявка АйДаКемп</b>'
   );
+  if (spamWarning) {
+    lines.push(`🤖 <b>${esc(spamWarning)}</b>`);
+  }
   lines.push('');
 
   // Контакт
@@ -275,13 +301,53 @@ function buildTgText(body: Record<string, string>, crmId?: number | null): strin
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const body: Record<string, string> = await request.json();
+    const rawBody = (await request.json()) as Record<string, unknown>;
+    const body: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rawBody || {})) {
+      if (typeof v === 'string') body[k] = v;
+      else if (typeof v === 'number' || typeof v === 'boolean') body[k] = String(v);
+    }
+
+    // Стираем серверные поля — клиент не имеет права их подделывать.
+    delete body.token_status;
+    delete body.server_elapsed_sec;
+    delete body.suspicious;
+    delete body.spam_reason;
+    delete body.lead_token;
+    delete body.smart_token;
+
     const { phone, age, shift, source } = body;
 
     // Валидация телефона — минимум 10 цифр
     const digits = (phone || '').replace(/\D/g, '');
     if (digits.length < 10) {
       return new Response(JSON.stringify({ ok: false, error: 'invalid_phone' }), { status: 400 });
+    }
+
+    // Honeypot: заполненное скрытое поле website/hp — бот. Тихий 200 без записи в CRM/TG.
+    const hpVal = typeof rawBody.hp === 'string' && rawBody.hp.trim() !== ''
+      ? rawBody.hp.trim()
+      : (typeof rawBody.website === 'string' && rawBody.website.trim() !== '' ? rawBody.website.trim() : '');
+    if (hpVal) {
+      console.warn('[lead] honeypot filled — dropped', { form: body.form_id, url: body.landing_url });
+      return new Response(JSON.stringify({ ok: true, crm_id: null, verdict: 'spam' }), { status: 200 });
+    }
+
+    // Извлекаем IP и User-Agent для логирования и проверок
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+      || request.headers.get('x-real-ip')
+      || '';
+    const userAgent = request.headers.get('user-agent') || '';
+
+    // Yandex SmartCaptcha (автоматически активна при наличии ключей в site.env)
+    const rawSmartToken = typeof rawBody.smart_token === 'string' ? rawBody.smart_token : undefined;
+    const captcha = await verifySmartCaptchaToken(rawSmartToken, ip);
+    if (!captcha.ok) {
+      console.warn('[lead] smartcaptcha rejected:', captcha.status, { form: body.form_id, ip });
+      return new Response(
+        JSON.stringify({ ok: false, error: 'captcha_failed', captchaRequired: true }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
     }
 
     // Тестовые/проверочные заявки (диапазон +7999000XXXX и health-check) —
@@ -292,59 +358,93 @@ export const POST: APIRoute = async ({ request }) => {
     const isTestLead = !allowRecoveryTest
       && (digits.startsWith('7999000') || body.form_id === 'health_smoke');
 
-    // Извлекаем IP и User-Agent для логирования
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-      || request.headers.get('x-real-ip')
-      || '';
-    const userAgent = request.headers.get('user-agent') || '';
-
     // Атрибуция: если форма пришла без меток (клик по рекламе был раньше, на другой
-    // странице/в другой день), восстанавливаем их из визитов ДО записи в CRM/TG/PG —
-    // тогда lead_source_id, заметка CRM и уведомление получают настоящий источник.
+    // странице/в другой день), восстанавливаем их из визитов ДО классификации/CRM/TG/PG.
     const visitorId = readVisitorId(request);
     if (!(body.utm_source || body.yclid || body.ysclid || body.gclid)) {
       Object.assign(body, await lookupVisitAttribution(visitorId));
     }
 
+    // Антиспам: одноразовый токен + моторика + кросс-IP дедуп (единый слой с codims.ru)
+    const rawLeadToken = typeof rawBody.lead_token === 'string' ? rawBody.lead_token : undefined;
+    const tok = verifyLeadToken(rawLeadToken);
+    const motor = rawBody.motor && typeof rawBody.motor === 'object'
+      ? (rawBody.motor as LeadMotorics)
+      : undefined;
+    const sessionMsNum = Number(body.session_ms);
+    const timeOnSite = Number.isFinite(sessionMsNum) && sessionMsNum > 0
+      ? Math.round(sessionMsNum / 1000)
+      : undefined;
+    const duplicateReason = isTestLead ? null : crossIpDedup(phone || '', ip);
+
+    const spamInput: LeadSpamInput = {
+      hp: hpVal,
+      time_on_site: timeOnSite,
+      referrer: body.referrer,
+      utm_source: body.utm_source,
+      utm_medium: body.utm_medium,
+      utm_campaign: body.utm_campaign,
+      utm_content: body.utm_content,
+      utm_term: body.utm_term,
+      yclid: body.yclid,
+      ysclid: body.ysclid,
+      gclid: body.gclid,
+      device_type: body.device,
+      motor,
+      token_status: tok.status,
+      server_elapsed_sec: tok.elapsedSec,
+      duplicate_reason: duplicateReason,
+    };
+    const verdict = isTestLead ? 'ok' : classifyLead(spamInput);
+    const isSuspicious = verdict === 'suspicious';
+    const spamReason = isSuspicious ? suspicionNote(spamInput) : undefined;
+
     // Дедуп: повторная заявка с тем же телефоном и сменой за 5 минут — идемпотентный 200
     // без второго лида в CRM, TG и Andata (инцидент 03.07.2026: crm 5235/5236 от одного клиента)
     const dup = await findRecentDuplicate(digits, shift || '');
     if (dup) {
-      await saveLead({ ...body, duplicate_of: dup.id });
+      await saveLead({ ...body, duplicate_of: dup.id, verdict });
       await saveLeadToPg(body, {
         ip, userAgent, crmId: null, visitorId, duplicateOf: dup.id,
       });
       return new Response(
-        JSON.stringify({ ok: true, duplicate: true, crm_id: dup.crmId }),
+        JSON.stringify({ ok: true, duplicate: true, crm_id: dup.crmId, verdict }),
         { status: 200 },
       );
     }
 
     // Always save to filesystem first (backup)
-    await saveLead(body);
+    await saveLead({
+      ...body,
+      verdict,
+      token_status: tok.status,
+      server_elapsed_sec: tok.elapsedSec ?? null,
+      ...(spamReason ? { spam_reason: spamReason } : {}),
+    });
 
     const token  = process.env.TELEGRAM_BOT_TOKEN  || import.meta.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID    || import.meta.env.TELEGRAM_CHAT_ID;
 
-    // АйдаПлюс — единственная действующая CRM. В отличие от прежнего
-    // best-effort вызова, ждём её id до ответа: успех без карточки теряет лид.
-    const crmId = isTestLead ? null : await sendToAidaplus(body, null);
+    // АйдаПлюс — единственная действующая CRM. Для подозрительных заявок передаём
+    // suspicious + spam_reason (CRM ставит метку «Спам?» и не шлёт автоприветствие).
+    const crmPayload: Record<string, unknown> = {
+      ...body,
+      ...(isSuspicious ? { suspicious: true, spam_reason: spamReason } : {}),
+    };
+    const crmId = isTestLead ? null : await sendToAidaplus(crmPayload, null);
 
     // PG лог (best-effort)
     await saveLeadToPg(body, { ip, userAgent, crmId, visitorId });
 
     if (!isTestLead && !crmId) {
       return new Response(
-        JSON.stringify({ ok: false, error: 'crm_unavailable' }),
+        JSON.stringify({ ok: false, error: 'crm_unavailable', verdict }),
         { status: 502, headers: { 'Content-Type': 'application/json' } },
       );
     }
 
-    // Andata — событие order_new. Fire-and-forget: НЕ ждём ответ и НЕ блокируем
-    // путь заявки (у sendAndataEvent есть свой таймаут и он не бросает исключений).
-    // Шлём только если CRM создал заказ — чтобы order_id == customer_id
-    // и cron смог связать будущую оплату (order_paid) с этим визитом.
-    if (crmId) {
+    // Andata — событие order_new. Для подозрительных заявок не отравляем конверсии.
+    if (crmId && !isSuspicious) {
       void sendAndataEvent({
         eventName: 'order_new',
         source: 'aidacamp-site',
@@ -362,40 +462,40 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    // Тестовая заявка: в TG не шлём вообще (владелец 28.08.2026 — сперва
-    // «беззвучно», затем «телеграм тоже удаляй»). След остаётся в PG-логе
-    // leads_log и файловом бэкапе, этого достаточно для проверки пути.
+    // Тестовая заявка: в TG не шлём вообще.
     if (isTestLead) {
-      return new Response(JSON.stringify({ ok: true, test: true, tg: false }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, test: true, tg: false, verdict }), { status: 200 });
     }
 
-    // Telegram — дополнительный канал. Карточка уже создана в CRM, поэтому
-    // отсутствие токена не превращает принятую заявку в HTTP 500.
+    // Telegram — дополнительный канал. Карточка уже создана в CRM.
     if (!token || !chatId) {
-      return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId, verdict }), { status: 200 });
     }
 
-    const text = buildTgText(body, crmId);
+    const text = buildTgText(body, crmId, spamReason);
 
     let tgData: any;
     try {
       const res = await fetchWithTimeout(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: 'HTML',
+          ...(isSuspicious ? { disable_notification: true } : {}),
+        }),
       }, TELEGRAM_TIMEOUT_MS);
       tgData = await res.json();
     } catch {
-      // Telegram не ответил (таймаут/сеть). Заявка уже сохранена в PG/CRM/ФС —
-      // не роняем ответ клиенту из-за недоставленного уведомления.
-      return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId, verdict }), { status: 200 });
     }
 
     if (!tgData.ok) {
-      return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId, verdict }), { status: 200 });
     }
 
-    return new Response(JSON.stringify({ ok: true, crm_id: crmId }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true, crm_id: crmId, verdict }), { status: 200 });
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, error: String(e) }), { status: 500 });
   }
