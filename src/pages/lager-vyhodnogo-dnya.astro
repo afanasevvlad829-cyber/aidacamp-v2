@@ -1,0 +1,237 @@
+---
+import { Icon } from 'astro-icon/components';
+import {
+  DAYS_MAX,
+  DAYS_MIN,
+  DAYS_OSEN,
+  DAYS_S4,
+  DAYS_VESNA,
+  DAYS_ZIMA,
+  PRICE_MAX,
+  PRICE_MIN,
+  PRICE_OSEN,
+  PRICE_VESNA,
+  PRICE_ZIMA,
+  SEASON_YEAR,
+  TRANSFER_POINT,
+  TRANSFER_PRICE_FMT,
+  VYCHET_MAX,
+  VYCHET_ZIMA,
+} from '../data/shifts';
+import { STAT_DISTANCE, STAT_LICENSE, STAT_RATING } from '../data/contacts';
+import { VOROBI } from '../data/locations';
+import { SEASON_MONTHS_NOM } from '../data/evergreen';
+import '../styles/global.css';
+import LandingLayout from '../layouts/LandingLayout.astro';
+import LandingHero from '../components/LandingHero.astro';
+import Shifts from '../components/Shifts.astro';
+import TaxCalculator from '../components/TaxCalculator.astro';
+import Gallery from '../components/Gallery.astro';
+import FAQ from '../components/FAQ.astro';
+import AskCta from '../components/AskCta.astro';
+import RelatedPages from '../components/RelatedPages.astro';
+import SchoolContinue from '../components/SchoolContinue.astro';
+import { getRelatedPages } from '../data/landing-pages';
+
+const SCHOOL_CONTINUE_LINKS = [
+  {
+    href: 'https://codims.ru/?utm_source=aidacamp&utm_medium=crosslink&utm_campaign=lager-vyhodnogo-dnya',
+    label: 'Очные IT-занятия по выходным в Москве (#АйДаКодить)',
+  },
+  {
+    href: 'https://codims.ru/gorodskoy-lager/?utm_source=aidacamp&utm_medium=crosslink&utm_campaign=lager-vyhodnogo-dnya',
+    label: 'Городской формат без ночёвки (#АйДаКодить)',
+  },
+];
+
+const formatRows = [
+  {
+    criterion: 'Длительность',
+    weekendOnly: '2 дня (суббота и воскресенье) — у АйДаКемп такого формата нет.',
+    shortShift: `Короткие заезды от ${DAYS_MIN} (зимой, осенью, весной и в летнем расписании до ${DAYS_S4} / ${DAYS_MAX}).`,
+    weekendSchool: 'Регулярные занятия 1 раз в неделю по субботам или воскресеньям в учебный год.',
+  },
+  {
+    criterion: 'Что успевает участник',
+    weekendOnly: 'Первые 24–48 часов уходят на дорогу, заселение и привыкание к правилам.',
+    shortShift: 'Полный цикл: адаптация, 2 IT-занятия в день, командный хакатон и защита проекта.',
+    weekendSchool: 'Последовательное освоение Python, Roblox, Minecraft или 3D без выезда из города.',
+  },
+  {
+    criterion: 'Отдых от гаджетов',
+    weekendOnly: 'В воскресенье вечером школьник уже возвращается к обычному экрану.',
+    shortShift: 'Телефоны в именном боксе, живые игры, лес, бассейн летом и игровая экономика с лагерными рублями.',
+    weekendSchool: 'Без проживания: формат подходит как дополнение к школьной неделе.',
+  },
+  {
+    criterion: 'Где проходит и цена',
+    weekendOnly: 'Не продаём фиктивные 2-дневные заезды и не придумываем тарифы выходного дня.',
+    shortShift: `Зима в «Воробьях» — ${PRICE_ZIMA} (${DAYS_ZIMA}), ориентир весны/осени — ${PRICE_VESNA} (${DAYS_VESNA}), лето от ${PRICE_MIN}. Вычет 13% до ${VYCHET_MAX}.`,
+    weekendSchool: 'Классы школы #АйДаКодить в Москве и онлайн-формат (условия на codims.ru).',
+  },
+];
+
+const adaptationSteps = [
+  {
+    step: 'Дни 1–2 · Мягкий старт',
+    icon: 'calendar-check',
+    text: `Спокойное заселение в комнаты по 2–4 человека, знакомство с вожатыми (1 взрослый на 8 участников) и выбор IT-трека. Психологический порог первой поездки проходит к концу второго дня.`,
+  },
+  {
+    step: 'Дни 3–4 · Команда и хакатон',
+    icon: 'people-fill',
+    text: 'Участники объединяются в небольшие команды, распределяют роли и впервые выступают перед жюри. Застенчивые ребята раскрываются именно на этом этапе.',
+  },
+  {
+    step: 'Дни 5–7 · Свой проект и защита',
+    icon: 'trophy-fill',
+    text: 'Индивидуальная игра, бот или AI-прототип доводятся до рабочего вида. Домой школьник привозит готовый результат, а не просто впечатления.',
+  },
+  {
+    step: 'Связь и контроль для семьи',
+    icon: 'shield-check',
+    text: `Ежедневные фото в закрытом Telegram-чате, круглосуточный медработник, закрытая территория и организованный трансфер от ${TRANSFER_POINT} (${TRANSFER_PRICE_FMT}).`,
+  },
+];
+
+const faqItems = [
+  {
+    q: 'Есть ли у АйДаКемп лагерь выходного дня в Москве на субботу и воскресенье?',
+    a: `Нет. У АйДаКемп нет заездов только на 2 выходных дня, и мы не продаём путёвки на уикенд. Наш минимальный заезд длится ${DAYS_MIN} — в осенние, зимние и весенние каникулы в пансионате «Воробьи», а летом смены длятся от ${DAYS_MIN} до ${DAYS_MAX} в санатории «Изумруд» (${STAT_DISTANCE} от МКАД по Киевскому шоссе). Для регулярных занятий по выходным в Москве работает наша школа #АйДаКодить.`,
+  },
+  {
+    q: 'Почему вы не делаете короткие выезды на 2 дня?',
+    a: 'По опыту более 1200 участников за время работы с 2022 года, первые 1–2 дня в любом лагере уходят на адаптацию, бытовые привычки и знакомство с отрядом. Если забирать школьника в воскресенье вечером, он уедет как раз перед тем моментом, когда появляется команда и начинается работа над проектом.',
+  },
+  {
+    q: 'Какой минимальный заезд подойдёт как «пробный» для первого раза?',
+    a: `Оптимальный старт — смена на ${DAYS_MIN}: зимняя в «Воробьях» (${PRICE_ZIMA} за ${DAYS_ZIMA}), весенний или осенний каникулярный заезд (ориентир ${PRICE_OSEN} за ${DAYS_OSEN}) либо короткая летняя смена. Этого достаточно, чтобы проверить самостоятельность без тоски по дому.`,
+  },
+  {
+    q: 'Можно ли приехать к ребёнку на выходных или посмотреть базу заранее?',
+    a: 'Перед сезоном мы проводим открытые знакомства с командой и онлайн-созвоны с ответами на вопросы, а во время смены родители получают ежедневные фото и видео в Telegram-чате отряда. Если понадобится забрать школьника или приехать по важному поводу — руководитель смены на связи круглосуточно.',
+  },
+  {
+    q: 'Сколько стоит самый короткий заезд и действует ли налоговый вычет 13%?',
+    a: `Зимняя смена в пансионате «Воробьи» стоит ${PRICE_ZIMA} за ${DAYS_ZIMA} (сейчас открыт лист ожидания, вычет 13% — до ${VYCHET_ZIMA}). Базовая цена в расписании — от ${PRICE_MIN} (${DAYS_MIN}) до ${PRICE_MAX} (${DAYS_MAX}), вычет по лицензии ${STAT_LICENSE} — до ${VYCHET_MAX}.`,
+  },
+];
+---
+
+<LandingLayout
+  heroImage="/images/hero/vorobi-osen.avif"
+  title={`Лагерь выходного дня в Москве и короткие заезды ${SEASON_YEAR} | АйДаКемп`}
+  description={`Ищете лагерь выходного дня в Москве для школьника? Честно объясняем, почему у АйДаКемп нет выездов только на уикенд, чем их заменяют короткие каникулярные смены от ${DAYS_MIN} (от ${PRICE_ZIMA} / от ${PRICE_MIN}) и где найти кружки выходного дня.`}
+  h1={`Лагерь выходного дня в Москве и короткие IT-заезды ${SEASON_YEAR}`}
+  canonical="https://aidacamp.ru/lager-vyhodnogo-dnya/"
+  breadcrumb="Лагерь выходного дня"
+>
+  <LandingHero
+    slot="hero"
+    h1={`Лагерь выходного дня или короткий заезд ${SEASON_YEAR}`}
+    subtitle={`Отвечаем без увёрток: заездов на 2 дня (суббота–воскресенье) у АйДаКемп нет. Вместо этого предлагаем короткие каникулярные смены от ${DAYS_MIN} в Подмосковье и Калужской области (${SEASON_MONTHS_NOM}) для мягкой адаптации — или очные IT-кружки по выходным в Москве в #АйДаКодить.`}
+    breadcrumb="Лагерь выходного дня"
+    keywords={[
+      `Короткий заезд от ${DAYS_MIN}: полный цикл от адаптации до защиты проекта`,
+      `Зима в «Воробьях» — ${PRICE_ZIMA} (${DAYS_ZIMA}), лето в «Изумруде» от ${PRICE_MIN}`,
+      'Очные занятия по выходным в Москве — в школе #АйДаКодить',
+    ]}
+    image="/images/hero/vorobi-osen.avif"
+    imageAlt="Короткие заезды и адаптационные смены в детском IT-лагере"
+  />
+
+  <div class="mx-auto max-w-[1312px] px-4 pt-6 pb-2">
+    <nav aria-label="Быстрая навигация по странице" class="flex flex-wrap gap-2">
+      <a href="#compare-weekend" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">2 дня или неделя</a>
+      <a href="#adaptation" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Как проходит первый выезд</a>
+      <a href="#shifts" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Ближайшие смены</a>
+      <a href="#tax-calc" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Вычет 13%</a>
+      <a href="#faq" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Вопросы и ответы</a>
+    </nav>
+  </div>
+
+  <section id="compare-weekend" class="mx-auto max-w-[1312px] px-4 py-8 md:py-10">
+    <div class="max-w-4xl">
+      <h2 class="text-[24px] md:text-[32px] font-bold text-slate-900 tracking-[-0.02em]">
+        Почему 2 выходных дня не дают эффекта лагеря — честное сравнение
+      </h2>
+      <p class="mt-2 text-base leading-[1.65] text-slate-600">
+        Запрос «лагерь выходного дня» чаще всего появляется в двух случаях: хочется проверить, как школьник перенесёт поездку без родителей, или нужна регулярная занятость на уикенд в Москве. Для каждой из этих задач подходит разный инструмент.
+      </p>
+    </div>
+
+    <div class="mt-6 overflow-x-auto rounded-[16px] border border-slate-200 bg-white shadow-sm">
+      <table class="w-full min-w-[740px] text-left text-base border-collapse">
+        <thead>
+          <tr class="bg-navy-950 text-white">
+            <th class="p-4 font-semibold w-[18%]">Параметр</th>
+            <th class="p-4 font-semibold w-[26%]">Выезд на 2 дня (Сб–Вс)</th>
+            <th class="p-4 font-semibold w-[30%] text-orange-300">Короткая смена {DAYS_MIN} (АйДаКемп)</th>
+            <th class="p-4 font-semibold w-[26%]">Выходные в #АйДаКодить</th>
+          </tr>
+        </thead>
+        <tbody>
+          {formatRows.map((row, idx) => (
+            <tr class={`border-t border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}`}>
+              <td class="p-4 font-semibold text-slate-900 align-top">{row.criterion}</td>
+              <td class="p-4 text-slate-600 leading-[1.55] align-top">{row.weekendOnly}</td>
+              <td class="p-4 text-slate-800 leading-[1.55] align-top">{row.shortShift}</td>
+              <td class="p-4 text-slate-600 leading-[1.55] align-top">{row.weekendSchool}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="adaptation" class="mx-auto max-w-[1312px] px-4 py-6">
+    <div class="max-w-3xl mb-6">
+      <h2 class="text-[22px] md:text-[28px] font-bold text-slate-900 tracking-[-0.02em]">
+        Как проходит короткий выезд для первого знакомства с лагерем
+      </h2>
+      <p class="mt-2 text-base text-slate-600">
+        Семьи, которые переживают за первую самостоятельную поездку, выбирают <a href="/lager-na-nedelyu/" class="text-primary underline underline-offset-2">короткие смены на неделю</a> или <a href="/lager-na-zimnie-kanikuly/" class="text-primary underline underline-offset-2">зимний заезд</a> в <a href="/pansionat-vorobi/" class="text-primary underline underline-offset-2">{VOROBI.name}</a>: за это время успевает пройти адаптация, но не накапливается усталость.
+      </p>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+      {adaptationSteps.map((item) => (
+        <div class="rounded-[18px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex h-10 w-10 items-center justify-center rounded-[12px] bg-primary/12 text-primary">
+            <Icon name={`bi:${item.icon}`} class={`bi bi-${item.icon} text-[20px]`} aria-hidden="true" />
+          </div>
+          <h3 class="mt-3 text-[17px] font-bold text-slate-900">{item.step}</h3>
+          <p class="mt-2 text-base leading-[1.55] text-slate-600">{item.text}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-6 rounded-[18px] border border-slate-200 bg-slate-50 p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <p class="text-base font-semibold text-slate-900">
+          Полезно перед первой поездкой · рейтинг {STAT_RATING} на Яндекс.Картах
+        </p>
+        <p class="mt-1 text-base text-slate-600">
+          Изучите <a href="/stati/adaptaciya-rebenka-v-lagere/" class="text-primary underline underline-offset-2">как проходит адаптация в первые дни</a>, <a href="/dnevnoj-lager/" class="text-primary underline underline-offset-2">сравнение дневного и выездного форматов</a> и <a href="/otzyvy/" class="text-primary underline underline-offset-2">живые отзывы родителей</a>.
+        </p>
+      </div>
+      <a href="/ceny/" class="shrink-0 inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-semibold text-white hover:bg-orange-500 transition-colors">
+        Все смены и цены
+      </a>
+    </div>
+  </section>
+
+  <Shifts />
+  <div id="tax-calc"><TaxCalculator variant="compact" /></div>
+  <Gallery />
+  <div id="faq">
+    <FAQ
+      items={['medicine:0', 'safety:0', 'food:0', 'communication:0', 'about2026:1']}
+      extraItems={faqItems}
+      extraLabel="О формате выходного дня"
+    />
+  </div>
+  <AskCta />
+  <SchoolContinue links={SCHOOL_CONTINUE_LINKS} />
+  <RelatedPages pages={getRelatedPages('/lager-vyhodnogo-dnya')} />
+</LandingLayout>
