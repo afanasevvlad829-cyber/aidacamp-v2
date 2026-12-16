@@ -47,12 +47,12 @@ export function initShiftBookModal() {
   const monthBtns = modal.querySelectorAll<HTMLButtonElement>('[data-book-month]');
 
   let selectedAge = '';
-  let selectedMonth = 'Не определились';
+  let selectedMonth = 'Пока не определились';
 
   function isPreregister() { return bookModal.dataset.mode === 'preregister'; }
   function isWaitlist() { return !isPreregister() && bookModal.dataset.waitlist === 'true'; }
   function submitLabel() {
-    if (isPreregister()) return 'Записаться в предзапись';
+    if (isPreregister()) return 'Оставить заявку на бронь 1 000 ₽';
     return isWaitlist() ? 'Оставить заявку в лист ожидания' : 'Отправить заявку';
   }
 
@@ -71,12 +71,12 @@ export function initShiftBookModal() {
   }
 
   monthBtns.forEach((btn) => {
-    btn.addEventListener('click', () => applyMonthUi(btn.dataset.bookMonth || 'Не определились'));
+    btn.addEventListener('click', () => applyMonthUi(btn.dataset.bookMonth || 'Пока не определились'));
   });
 
   function resetForm() {
     selectedAge = '';
-    applyMonthUi('Не определились');
+    applyMonthUi(bookModal.dataset.pickedShift || 'Пока не определились');
     ageBtns.forEach((b) => {
       b.classList.remove('bg-primary', 'text-[#0d1a2b]', 'font-semibold');
       b.classList.add('border', 'border-slate-200', 'text-slate-700', 'font-medium');
@@ -146,14 +146,14 @@ export function initShiftBookModal() {
 
     const prereg = isPreregister();
     const shiftLabel = prereg
-      ? `Предзапись: Лето 2027 — ${selectedMonth}`
+      ? `Ранняя бронь Лето 2027 — ${selectedMonth} (99 000 ₽, депозит 1 000 ₽)`
       : (nameEl?.textContent || '');
     const dedupKey = `${(phone?.value || '').replace(/\D/g, '')}|${shiftLabel.trim()}`;
 
     function showPreregisterDone() {
       if (preregSummary) {
-        const monthPart = selectedMonth && selectedMonth !== 'Не определились' ? `месяц: ${selectedMonth}, ` : '';
-        preregSummary.textContent = `Зафиксировали заявку (${monthPart}возраст: ${selectedAge} лет). Как только утвердим точные даты и раннюю цену — напишем вам первыми до старта продаж.`;
+        const shiftPart = selectedMonth && selectedMonth !== 'Пока не определились' ? `${selectedMonth}, ` : '';
+        preregSummary.textContent = `Зафиксировали заявку (${shiftPart}возраст: ${selectedAge} лет). Менеджер оформит в CRM договор предварительного бронирования на 1 000 ₽ с фиксацией цены 99 000 ₽ и пришлёт ссылку на оплату.`;
       }
       preregBlock?.classList.add('hidden');
       formBody?.classList.add('hidden');
@@ -227,6 +227,7 @@ export function initShiftBookModal() {
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
   modal.addEventListener('close', () => {
     delete bookModal.dataset.mode;
+    delete bookModal.dataset.pickedShift;
     bookModal.dataset.waitlist = 'false';
   });
 

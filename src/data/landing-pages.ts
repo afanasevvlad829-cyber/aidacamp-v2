@@ -1,5 +1,5 @@
 
-import { PRICE_MIN, SEASON_YEAR, SUMMER_2027 } from './shifts';
+import { DEPOSIT_LETO_2027, PRICE_LETO_2027, PRICE_MIN, SEASON_YEAR, SUMMER_2027 } from './shifts';
 /**
  * Единый источник правды для всех лендингов АйДаКемп.
  *
@@ -34,7 +34,7 @@ export const landingPages: LandingPage[] = [
   { title: 'Детский лагерь', description: 'Для детей 7–15 лет в Подмосковье', url: '/detskiy-lager/', icon: 'bi-house-heart' },
   { title: 'Детский лагерь в Подмосковье', description: '66 км от МКАД, проживание', url: '/detskiy-lager-podmoskove/', icon: 'bi-houses' },
   { title: 'Лагерь в Подмосковье', description: 'Загородный, с бассейном', url: '/lager-v-podmoskove/', icon: 'bi-tree' },
-  { title: `Лагерь на лето ${SUMMER_2027[0].startDate.slice(0, 4)}`, description: `${SUMMER_2027.length} смен по ${SUMMER_2027[0].duration}, идёт предзапись`, url: '/lager-na-leto/', icon: 'bi-calendar-heart' },
+  { title: `Лагерь на лето ${SUMMER_2027[0].startDate.slice(0, 4)}`, description: `${SUMMER_2027.length} смены по ${SUMMER_2027[0].duration}, ранняя цена ${PRICE_LETO_2027}, бронь ${DEPOSIT_LETO_2027}`, url: '/lager-na-leto/', icon: 'bi-calendar-heart' },
   { title: 'Лагерь в Москве', description: 'Ближнее Подмосковье, 66 км от МКАД', url: '/lager-v-moskve/', icon: 'bi-geo-alt' },
   { title: 'Московские летние лагеря', description: 'IT-лагерь в 66 км от Москвы, трансфер', url: '/moskovskie-letnie-lagerya/', icon: 'bi-geo-alt' },
 

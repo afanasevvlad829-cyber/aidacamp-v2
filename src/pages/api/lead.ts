@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sendAndataEvent, andataDatetime, andataPhone } from '../../lib/andata';
-import { allShifts } from '../../data/shifts';
+import { allShifts, SUMMER_2027 } from '../../data/shifts';
 import { readVisitorId } from '../../lib/attribution/cookie';
 import { fetchWithTimeout } from '../../lib/fetchWithTimeout';
 import { getPool } from '../../lib/db';
@@ -37,9 +37,11 @@ const AIDAPLUS_WEBHOOK_TIMEOUT_MS = 4000;
 function shiftPrice(shift: string): number | undefined {
   const s = (shift || '').trim().toLowerCase();
   if (!s) return undefined;
+  const pool = [...allShifts, ...SUMMER_2027];
   const found =
-    allShifts.find((x) => x.name.trim().toLowerCase() === s) ||
-    allShifts.find((x) => s.includes(x.name.trim().toLowerCase()));
+    pool.find((x) => x.name.trim().toLowerCase() === s) ||
+    pool.find((x) => s.includes(x.name.trim().toLowerCase())) ||
+    (s.includes('лето 2027') ? SUMMER_2027[0] : undefined);
   if (!found) return undefined;
   const n = parseInt(String(found.price).replace(/\D/g, ''), 10);
   return Number.isNaN(n) ? undefined : n;

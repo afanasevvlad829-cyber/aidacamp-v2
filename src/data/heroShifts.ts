@@ -3,6 +3,8 @@ import {
   shiftDatesShort,
   getShiftBadge,
   SUMMER_2027,
+  PRICE_LETO_2027,
+  DEPOSIT_LETO_2027,
   type Shift,
   type ShiftBadge,
 } from './shifts';
@@ -26,7 +28,7 @@ export interface HeroShiftsBlock {
  * Кнопки смен в hero на главной (Desktop + Mobile).
  * - Если есть предстоящие смены со свободными местами — показываем их (до 3) с меткой «Идёт запись».
  * - Если все предстоящие смены в листе ожидания (free === 0) — не оставляем hero пустым:
- *   выводим предзапись на лето (из SUMMER_2027) и ближайшие смены в листе ожидания (зиму).
+ *   выводим раннее бронирование на лето (из SUMMER_2027) и ближайшие смены в листе ожидания (зиму).
  */
 export function getHeroShiftsBlock(
   today: string = new Date().toISOString().slice(0, 10),
@@ -53,15 +55,16 @@ export function getHeroShiftsBlock(
 
   const links: HeroShiftLink[] = [];
   const summerYear = summerShifts[0]?.startDate?.slice(0, 4);
+  const summerPrice = summerShifts[0]?.price || PRICE_LETO_2027;
 
   if (summerYear) {
     links.push({
       href: '/lager-na-leto/#prezapis',
-      dates: `Предзапись · лето ${summerYear}`,
+      dates: `Лето ${summerYear} · ${summerPrice} · бронь ${DEPOSIT_LETO_2027}`,
       name: `Лето ${summerYear}`,
       badge: { kind: 'icon', icon: 'bi-sun', label: `Лето ${summerYear}` },
       kind: 'preregister',
-      ariaLabel: `Предзапись на лето ${summerYear}`,
+      ariaLabel: `Предварительное бронирование на лето ${summerYear} за ${DEPOSIT_LETO_2027}, ранняя цена ${summerPrice}`,
       analyticsGoal: 'summer_preregister_click',
     });
   }
@@ -80,7 +83,7 @@ export function getHeroShiftsBlock(
   }
 
   return {
-    label: 'Предзапись и лист ожидания',
+    label: 'Раннее бронирование и лист ожидания',
     links,
   };
 }
