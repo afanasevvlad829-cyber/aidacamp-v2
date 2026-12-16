@@ -1,100 +1,239 @@
 ---
-import { DAYS_MAX, DAYS_MIN, PRICE_MIN, SEASON_YEAR } from '../data/shifts';
+import { Icon } from 'astro-icon/components';
+import {
+  DAYS_MAX,
+  DAYS_MIN,
+  DAYS_ZIMA,
+  PRICE_MAX,
+  PRICE_MIN,
+  PRICE_ZIMA,
+  SEASON_YEAR,
+  TRANSFER_POINT,
+  TRANSFER_PRICE_FMT,
+  VYCHET_MAX,
+} from '../data/shifts';
+import { STAT_DISTANCE, STAT_LICENSE, STAT_RATING } from '../data/contacts';
+import { VOROBI } from '../data/locations';
+import { SEASON_MONTHS_NOM } from '../data/evergreen';
 import '../styles/global.css';
 import LandingLayout from '../layouts/LandingLayout.astro';
 import LandingHero from '../components/LandingHero.astro';
 import Shifts from '../components/Shifts.astro';
+import TaxCalculator from '../components/TaxCalculator.astro';
+import Gallery from '../components/Gallery.astro';
 import FAQ from '../components/FAQ.astro';
+import AskCta from '../components/AskCta.astro';
 import RelatedPages from '../components/RelatedPages.astro';
 import SchoolContinue from '../components/SchoolContinue.astro';
 import { getRelatedPages } from '../data/landing-pages';
 
 const SCHOOL_CONTINUE_LINKS = [
-  { href: 'https://codims.ru/letnie-kursy-programmirovaniya/?utm_source=aidacamp&utm_medium=crosslink&utm_campaign=dnevnoj-lager', label: 'Дневные летние курсы программирования в Москве (#АйДаКодить)' },
-  { href: 'https://codims.ru/?utm_source=aidacamp&utm_medium=crosslink&utm_campaign=dnevnoj-lager', label: 'Школа программирования #АйДаКодить' },
+  {
+    href: 'https://codims.ru/gorodskoy-lager/?utm_source=aidacamp&utm_medium=crosslink&utm_campaign=dnevnoj-lager',
+    label: 'Городской дневной IT-лагерь в Москве (#АйДаКодить)',
+  },
+  {
+    href: 'https://codims.ru/letnie-kursy-programmirovaniya/?utm_source=aidacamp&utm_medium=crosslink&utm_campaign=dnevnoj-lager',
+    label: 'Летние очные курсы программирования в Москве',
+  },
+];
+
+const comparisonRows = [
+  {
+    criterion: 'Проживание и режим',
+    dayCamp: 'Без ночёвки: утром привозите, вечером забираете домой (обычно с 9:00 до 18:00).',
+    awayCamp: `Круглосуточное проживание на охраняемой территории (от ${DAYS_MIN} до ${DAYS_MAX}): режим сна, подъёмы без спешки и вечерний досуг.`,
+  },
+  {
+    criterion: 'Локация и дорога',
+    dayCamp: 'В черте Москвы — дорога по пробкам туда и обратно каждый день (1–2 часа в день).',
+    awayCamp: `Летом — санаторий «Изумруд» (Наро-Фоминский округ, ${STAT_DISTANCE} от МКАД по Киевскому шоссе), в каникулы — ${VOROBI.short}. Один трансфер от ${TRANSFER_POINT} (${TRANSFER_PRICE_FMT}).`,
+  },
+  {
+    criterion: 'Глубина IT-проекта',
+    dayCamp: 'Небольшие мини-задания на день: к вечеру ученики расходятся, а на следующее утро включаются заново.',
+    awayCamp: '2 занятия по 90 минут в группах до 8 человек + командный хакатон и защита собственного проекта (игра, бот или AI-сервис).',
+  },
+  {
+    criterion: 'Гаджеты и социализация',
+    dayCamp: 'Вечером дома школьник возвращается к привычному экрану и старым привычкам.',
+    awayCamp: 'Смартфоны сдаются в именной бокс (позвонить семье можно в любой момент), а экранное время зарабатывается за лагерные рубли.',
+  },
+  {
+    criterion: 'Питание и спорт',
+    dayCamp: 'Обед и 1–2 перекуса в городе, короткие прогулки между занятиями.',
+    awayCamp: '5-разовое питание, закрытый бассейн (летом), футбол, пионербол и прогулки в сосновом лесу каждый день.',
+  },
+  {
+    criterion: 'Стоимость и вычет 13%',
+    dayCamp: 'Отдельная оплата за дорогу и вечерние кружки, документы для вычета есть не везде.',
+    awayCamp: `Всё включено: от ${PRICE_MIN} (${DAYS_MIN}) до ${PRICE_MAX} (${DAYS_MAX}). Лицензия ${STAT_LICENSE} — налоговый вычет 13% до ${VYCHET_MAX}.`,
+  },
 ];
 
 const faqItems = [
   {
-    q: 'Есть ли у АйДаКемп дневной лагерь без ночёвки?',
-    a: `АйДаКемп — это загородный выездной IT-лагерь в Подмосковье (66 км от МКАД, Истра) с круглосуточным проживанием, 5-разовым питанием и сменами по ${DAYS_MIN}–${DAYS_MAX} дней. Если вам нужен именно дневной формат в Москве без ночёвки, посмотрите летние очные интенсивы в нашей школе программирования #АйДаКодить.`,
+    q: 'Есть ли у АйДаКемп дневной лагерь в Москве без ночёвки?',
+    a: `Нет. АйДаКемп — выездной загородный IT-лагерь с круглосуточным проживанием: летом в санатории «Изумруд» (${STAT_DISTANCE} от МКАД по Киевскому шоссе), в осенние, зимние и весенние каникулы — в пансионате «Воробьи». Если нужен именно дневной формат в Москве без ночёвки, посмотрите городские программы в нашей школе программирования #АйДаКодить (codims.ru).`,
   },
   {
-    q: 'Почему родители, которые искали дневной лагерь, часто выбирают выездную смену?',
-    a: 'В городском дневном формате дорога туда-обратно съедает по 1–2 часа каждый день, а вечером ребёнок возвращается к привычным гаджетам. В загородной смене на 7 или 14 дней — закрытая зелёная территория, режим дня, бассейн, спорт, живое общение и 2 IT-занятия в день без бытовой суеты.',
+    q: 'Почему семьи, которые искали дневной лагерь, часто выбирают короткую выездную смену?',
+    a: `В городском лагере уходит по 1–2 часа в день на дорогу, а вечером школьник возвращается к домашним гаджетам. В выездной смене от ${DAYS_MIN} у каждого появляется свой режим, новые друзья, спорт и 2 полноценных IT-занятия в день с финальной защитой проекта — без утренних пробок.`,
   },
   {
-    q: 'Можно ли приехать сначала на короткую смену 7 дней?',
-    a: 'Да. Короткие смены на 7 дней специально подходят для первой поездки без родителей — ребёнок мягко адаптируется в группе до 8 человек с постоянным вожатым.',
+    q: 'С какого возраста комфортно ехать с проживанием, а когда лучше дневной формат?',
+    a: 'В 7–8 лет при первой поездке, если есть тревога перед ночёвкой без семьи, городские дневные занятия помогают привыкнуть к формату. Начиная с 8–9 лет большинство школьников спокойно адаптируются на коротком заезде: вожатые рядом круглосуточно (1 взрослый на 8 участников), комнаты по 2–4 человека.',
+  },
+  {
+    q: 'Как устроена связь с родителями в выездной смене?',
+    a: 'Каждый день выкладываем фото и короткие отчёты отряда в закрытый Telegram-чат. Личные смартфоны хранятся в именном боксе, но позвонить маме или папе можно по первому запросу в любое время, плюс есть круглосуточный контакт с руководителем смены.',
+  },
+  {
+    q: `Сколько стоит выездная смена и можно ли получить налоговый вычет?`,
+    a: `Стоимость зависит от длительности и сезона: от ${PRICE_MIN} (${DAYS_MIN}) до ${PRICE_MAX} (${DAYS_MAX}); зимняя смена в «Воробьях» — ${PRICE_ZIMA} за ${DAYS_ZIMA}. В цену уже входят проживание, 5-разовое питание, IT-программа и страховка. По образовательной лицензии оформляется вычет 13% — возврат до ${VYCHET_MAX}.`,
   },
 ];
 ---
 
 <LandingLayout
-  heroImage="/images/hero/lager-v-podmoskove.avif"
-  title={`Дневной лагерь в Москве и Подмосковье или выездная IT-смена ${SEASON_YEAR} | АйДаКемп`}
-  description={`Ищете дневной лагерь для школьника ${SEASON_YEAR}? Сравниваем городской дневной формат в Москве и загородные IT-смены АйДаКемп в Подмосковье (${DAYS_MIN}–${DAYS_MAX} дней, группы до 8 человек, от ${PRICE_MIN}).`}
+  heroImage="/images/hero/lager-v-moskve.avif"
+  title={`Дневной лагерь в Москве или выездная IT-смена ${SEASON_YEAR} | АйДаКемп`}
+  description={`Ищете дневной лагерь для школьника ${SEASON_YEAR}? Честно сравниваем городской дневной формат без ночёвки (#АйДаКодить в Москве) и выездные IT-смены АйДаКемп в Подмосковье (${DAYS_MIN}–${DAYS_MAX}, от ${PRICE_MIN}, вычет 13%).`}
   h1={`Дневной лагерь или выездная IT-смена ${SEASON_YEAR}`}
-  canonical="https://aidacamp.ru/dnevnoj-lager"
+  canonical="https://aidacamp.ru/dnevnoj-lager/"
   breadcrumb="Дневной лагерь"
 >
   <LandingHero
     slot="hero"
-    h1={`Дневной лагерь или загородная IT-смена ${SEASON_YEAR}`}
-    subtitle="Честно сравниваем городской дневной формат без ночёвки и выездные смены с проживанием в Подмосковье (7 и 14 дней, группы до 8 человек) — выбирайте то, что подойдёт именно вашей семье."
+    h1={`Дневной лагерь или выездная IT-смена ${SEASON_YEAR}`}
+    subtitle={`Честный гид для родителей: у АйДаКемп только загородные смены с проживанием (${STAT_DISTANCE} от МКАД по Киевскому шоссе, ${SEASON_MONTHS_NOM}), а дневной городской IT-формат в Москве без ночёвки ведёт наша школа #АйДаКодить. Сравните условия и выберите вариант под возраст и задачу семьи.`}
     breadcrumb="Дневной лагерь"
     keywords={[
-      'АйДаКемп — выездной IT-лагерь с проживанием (66 км от МКАД)',
-      'Городские дневные IT-интенсивы — в школе #АйДаКодить (Москва)',
-      'Короткие смены от 7 дней — удобно для первого выезда',
+      `Загородный выезд АйДаКемп: ${DAYS_MIN}–${DAYS_MAX}, от ${PRICE_MIN}`,
+      'Дневной формат в Москве без ночёвки — в классах #АйДаКодить',
+      `Налоговый вычет 13% до ${VYCHET_MAX} по лицензии Минобрнауки`,
     ]}
-    image="/images/hero/lager-v-podmoskove.avif"
-    imageAlt="Сравнение дневного и загородного формата детского IT-лагеря"
+    image="/images/hero/lager-v-moskve.avif"
+    imageAlt="Сравнение городского дневного и выездного загородного IT-лагеря"
   />
 
-  <div class="max-w-[1312px] mx-auto px-4 py-10 space-y-12">
-    <section class="max-w-3xl mx-auto">
-      <h2 class="text-[26px] md:text-[34px] font-bold text-slate-900 mb-4">
-        Какой формат выбрать: дневной в городе или выездной в Подмосковье
-      </h2>
-      <div class="overflow-x-auto rounded-[14px] border border-slate-200">
-        <table class="w-full text-left text-base border-collapse">
-          <thead>
-            <tr class="bg-navy-950 text-white">
-              <th class="p-3 font-semibold">Критерий</th>
-              <th class="p-3 font-semibold">Дневной формат (Москва)</th>
-              <th class="p-3 font-semibold text-primary">Выездная смена АйДаКемп</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="border-t border-slate-200">
-              <td class="p-3 font-medium">Проживание</td>
-              <td class="p-3">Без ночёвки, утром привозите, вечером забираете</td>
-              <td class="p-3">Круглосуточно 7 или 14 дней на охраняемой базе в Истре</td>
-            </tr>
-            <tr class="border-t border-slate-200 bg-slate-50">
-              <td class="p-3 font-medium">Дорога и режим</td>
-              <td class="p-3">Ежедневная дорога по Москве</td>
-              <td class="p-3">Один трансфер от Москвы, стабильный режим сна и питания (5 раз в день)</td>
-            </tr>
-            <tr class="border-t border-slate-200">
-              <td class="p-3 font-medium">Где проходит</td>
-              <td class="p-3">
-                Очные летние курсы в классах{' '}
-                <a href="https://codims.ru/letnie-kursy-programmirovaniya/" class="text-primary underline">
-                  #АйДаКодить в Москве
-                </a>
-              </td>
-              <td class="p-3">66 км от МКАД, Новорижское шоссе, бассейн, спорт, IT-проект</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <Shifts />
-    <FAQ extraItems={faqItems} extraLabel="О дневном формате" />
-    <SchoolContinue links={SCHOOL_CONTINUE_LINKS} />
-    <RelatedPages pages={getRelatedPages('/dnevnoj-lager')} />
+  <div class="mx-auto max-w-[1312px] px-4 pt-6 pb-2">
+    <nav aria-label="Быстрая навигация по странице" class="flex flex-wrap gap-2">
+      <a href="#compare" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Сравнение форматов</a>
+      <a href="#who-fits" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Кому что подойдёт</a>
+      <a href="#shifts" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Расписание и цены</a>
+      <a href="#tax-calc" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Вычет 13%</a>
+      <a href="#faq" class="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-primary hover:text-primary transition-colors">Частые вопросы</a>
+    </nav>
   </div>
+
+  <section id="compare" class="mx-auto max-w-[1312px] px-4 py-8 md:py-10">
+    <div class="max-w-4xl">
+      <h2 class="text-[24px] md:text-[32px] font-bold text-slate-900 tracking-[-0.02em]">
+        Дневной лагерь в городе и выездная смена: в чём реальная разница
+      </h2>
+      <p class="mt-2 text-base leading-[1.65] text-slate-600">
+        Оба варианта часто называют «лагерем», но они решают разные задачи. Дневной — про удобную занятость рядом с домом, выездной — про самостоятельность, смену обстановки и глубокий IT-проект без ежедневных переездов.
+      </p>
+    </div>
+
+    <div class="mt-6 overflow-x-auto rounded-[16px] border border-slate-200 bg-white shadow-sm">
+      <table class="w-full min-w-[680px] text-left text-base border-collapse">
+        <thead>
+          <tr class="bg-navy-950 text-white">
+            <th class="p-4 font-semibold w-[22%]">Критерий</th>
+            <th class="p-4 font-semibold w-[38%]">Дневной лагерь (Москва)</th>
+            <th class="p-4 font-semibold w-[40%] text-orange-300">Выездная смена АйДаКемп</th>
+          </tr>
+        </thead>
+        <tbody>
+          {comparisonRows.map((row, idx) => (
+            <tr class={`border-t border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}`}>
+              <td class="p-4 font-semibold text-slate-900 align-top">{row.criterion}</td>
+              <td class="p-4 text-slate-600 leading-[1.55] align-top">{row.dayCamp}</td>
+              <td class="p-4 text-slate-800 leading-[1.55] align-top">{row.awayCamp}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="who-fits" class="mx-auto max-w-[1312px] px-4 py-6">
+    <div class="grid gap-6 md:grid-cols-2">
+      <div class="rounded-[20px] border border-slate-200 bg-slate-50 p-6 md:p-7">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-navy-900/10">
+            <Icon name="bi:building" class="bi bi-building text-[20px] text-navy-700" aria-hidden="true" />
+          </div>
+          <h2 class="text-[20px] font-bold text-slate-900">Когда выбрать дневной формат в Москве</h2>
+        </div>
+        <ul class="mt-4 space-y-2.5 text-base text-slate-700">
+          <li class="flex items-start gap-2.5">
+            <Icon name="bi:check-lg" class="bi bi-check-lg text-navy-700 mt-1 shrink-0" aria-hidden="true" />
+            <span>Школьнику 7–8 лет, и семья пока не готова к первой ночёвке вне дома.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <Icon name="bi:check-lg" class="bi bi-check-lg text-navy-700 mt-1 shrink-0" aria-hidden="true" />
+            <span>Вечером есть регулярные тренировки, музыкальная школа или врачи в городе.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <Icon name="bi:check-lg" class="bi bi-check-lg text-navy-700 mt-1 shrink-0" aria-hidden="true" />
+            <span>Нужно закрыть рабочую неделю родителей без выезда из столицы — тогда подойдут очные интенсивы <a href="https://codims.ru/gorodskoy-lager/?utm_source=aidacamp&utm_medium=referral&utm_campaign=dnevnoj-lager" rel="noopener" class="text-primary font-medium underline underline-offset-2">#АйДаКодить</a>.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="rounded-[20px] border border-orange-200 bg-orange-50/50 p-6 md:p-7">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/15">
+            <Icon name="bi:tree-fill" class="bi bi-tree-fill text-[20px] text-primary" aria-hidden="true" />
+          </div>
+          <h2 class="text-[20px] font-bold text-slate-900">Когда лучше выездная IT-смена</h2>
+        </div>
+        <ul class="mt-4 space-y-2.5 text-base text-slate-700">
+          <li class="flex items-start gap-2.5">
+            <Icon name="bi:check-lg" class="bi bi-check-lg text-primary mt-1 shrink-0" aria-hidden="true" />
+            <span>Хочется реального отдыха от бесконечного скроллинга: вместо запретов работает игровая экономика с лагерными рублями.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <Icon name="bi:check-lg" class="bi bi-check-lg text-primary mt-1 shrink-0" aria-hidden="true" />
+            <span>Нужен заметный шаг к самостоятельности и друзья по интересам в комнате на 2–4 человека.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <Icon name="bi:check-lg" class="bi bi-check-lg text-primary mt-1 shrink-0" aria-hidden="true" />
+            <span>Для мягкого первого выезда можно начать с короткого заезда на {DAYS_MIN} — подробнее в гиде <a href="/stati/dnevnoy-lager-vs-s-prozhivaniem/" class="text-primary font-medium underline underline-offset-2">дневной vs с проживанием</a> и на странице <a href="/lager-na-nedelyu/" class="text-primary font-medium underline underline-offset-2">смен на неделю</a>.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-6 rounded-[18px] border border-slate-200 bg-white p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <p class="text-base font-semibold text-slate-900">
+          Проверено семьями: рейтинг {STAT_RATING} на Яндекс.Картах
+        </p>
+        <p class="mt-1 text-base text-slate-600">
+          Летом смены проходят в санатории «Изумруд» (Киевское шоссе, {STAT_DISTANCE} от МКАД), в каникулы — в пансионате «Воробьи». Почитайте <a href="/otzyvy/" class="text-primary underline underline-offset-2">отзывы родителей</a> и <a href="/stati/pervyj-raz-v-lagere/" class="text-primary underline underline-offset-2">памятку перед первой поездкой</a>.
+        </p>
+      </div>
+      <a href="/ceny/" class="shrink-0 inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-semibold text-white hover:bg-orange-500 transition-colors">
+        Смотреть цены и смены
+      </a>
+    </div>
+  </section>
+
+  <Shifts />
+  <div id="tax-calc"><TaxCalculator variant="compact" /></div>
+  <Gallery />
+  <div id="faq">
+    <FAQ
+      items={['medicine:0', 'safety:0', 'food:0', 'communication:0', 'payment:1']}
+      extraItems={faqItems}
+      extraLabel="Дневной и выездной формат"
+    />
+  </div>
+  <AskCta />
+  <SchoolContinue links={SCHOOL_CONTINUE_LINKS} />
+  <RelatedPages pages={getRelatedPages('/dnevnoj-lager')} />
 </LandingLayout>
