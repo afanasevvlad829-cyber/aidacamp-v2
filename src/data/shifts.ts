@@ -507,50 +507,39 @@ export const SPRING_2027 = {
 // выгрузка ТОП-10 Арсенкина 07.09.2026 вернула ОДИН URL на запрос
 // (deti-travel.ru). Спрос уже идёт: «лагеря на лето 2027» — 115,
 // «детский лагерь 2027» — 69, «лагеря в подмосковье на лето 2027» — 43.
+// Сетка лета 2027 (решение владельца 16.12.2026): 4 смены по 14 дней с 15 июня по 15 августа,
+// по 35 мест на смену. Ранняя цена — 99 000 ₽ (полная 119 000 ₽), предварительная бронь —
+// возвратный депозит 1 000 ₽ по договору из CRM (фиксирует цену и место, возвращается без вопросов).
 export const SUMMER_2027_PRELIMINARY = true;
-export const SUMMER_2027_DATES_KNOWN_AT = '2026-10-15';
+export const SUMMER_2027_DATES_KNOWN_AT = '2027-02-01';
 export const SUMMER_2027: Shift[] = [
   {
-    id: 'shift-2027-06-1', name: 'Июнь, первая смена', dates: '1 июня — 14 июня', duration: '14 дней',
-    status: 'даты уточняются', statusType: 'available',
-    description: 'Открытие сезона: полный цикл проекта от идеи до защиты.',
-    price: '119 000 ₽', free: 50, occupied: 0,
-    startDate: '2027-06-01', endDate: '2027-06-14',
+    id: 'shift-2027-1', name: 'Смена 1 · Июнь', dates: '15 июня — 28 июня', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Открытие лета: полный цикл IT-проекта от идеи до финальной защиты и хакатона.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-06-15', endDate: '2027-06-28',
   },
   {
-    id: 'shift-2027-06-2', name: 'Июнь, вторая смена', dates: '16 июня — 29 июня', duration: '14 дней',
-    status: 'даты уточняются', statusType: 'available',
-    description: 'Полный цикл проекта с акцентом на командную работу.',
-    price: '119 000 ₽', free: 50, occupied: 0,
-    startDate: '2027-06-16', endDate: '2027-06-29',
-  },
-  {
-    id: 'shift-2027-07-1', name: 'Июль, первая смена', dates: '1 июля — 14 июля', duration: '14 дней',
-    status: 'даты уточняются', statusType: 'available',
-    description: 'Середина лета: больше самостоятельности и сложнее результат.',
-    price: '119 000 ₽', free: 50, occupied: 0,
+    id: 'shift-2027-2', name: 'Смена 2 · Июль', dates: '1 июля — 14 июля', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Середина лета: командная работа над проектом, бассейн и игры без телефонов.',
+    price: '99 000 ₽', free: 35, occupied: 0,
     startDate: '2027-07-01', endDate: '2027-07-14',
   },
   {
-    id: 'shift-2027-07-2', name: 'Июль, вторая смена', dates: '16 июля — 29 июля', duration: '14 дней',
-    status: 'даты уточняются', statusType: 'available',
-    description: 'Проект под собственную идею — от прототипа до презентации.',
-    price: '119 000 ₽', free: 50, occupied: 0,
-    startDate: '2027-07-16', endDate: '2027-07-29',
+    id: 'shift-2027-3', name: 'Смена 3 · Июль', dates: '17 июля — 30 июля', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Собственный проект и хакатон «Стартап из будущего» — от прототипа до питча.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-07-17', endDate: '2027-07-30',
   },
   {
-    id: 'shift-2027-08-1', name: 'Август, первая смена', dates: '1 августа — 14 августа', duration: '14 дней',
-    status: 'даты уточняются', statusType: 'available',
-    description: 'Сильный проект и уверенный результат к концу лета.',
-    price: '119 000 ₽', free: 50, occupied: 0,
-    startDate: '2027-08-01', endDate: '2027-08-14',
-  },
-  {
-    id: 'shift-2027-08-2', name: 'Август, вторая смена', dates: '16 августа — 29 августа', duration: '14 дней',
-    status: 'даты уточняются', statusType: 'available',
-    description: 'Закрытие сезона: защита проекта и старт в новый учебный год.',
-    price: '119 000 ₽', free: 50, occupied: 0,
-    startDate: '2027-08-16', endDate: '2027-08-29',
+    id: 'shift-2027-4', name: 'Смена 4 · Август', dates: '2 августа — 15 августа', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Финальная летняя смена: сильный проект и уверенный настрой перед школой.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-08-02', endDate: '2027-08-15',
   },
 ];
 // Цена раннего бронирования (её платит родитель) и полная — от которой считается
@@ -562,13 +551,15 @@ export const SUMMER_2027: Shift[] = [
 // покупатель видит рост, а не выгоду. Полная цена даёт точку отсчёта, от которой
 // скидка вообще становится видимой.
 // 139 000 ₽ = 9 929 ₽/день — ниже Enjoy Camp (10 714 ₽/день), но в их лиге.
-export const PRICE_LETO_2027_FULL = '139 000 ₽';
-export const PRICE_LETO_2027 = SUMMER_2027[0].price;          // раннее бронирование
+export const PRICE_LETO_2027_FULL = '119 000 ₽';
+export const PRICE_LETO_2027 = SUMMER_2027[0].price;          // ранняя цена (фиксируется договором)
 export const PRICE_LETO_2027_EARLY = PRICE_LETO_2027;
+export const DEPOSIT_LETO_2027 = '1 000 ₽';                   // возвратный депозит бронирования по договору
 // Скидка ВЫВОДИТСЯ, а не пишется руками: поменяешь любую из двух цен — сойдётся сама.
 const _priceDigits = (p: string) => Number(p.replace(/[^0-9]/g, ''));
-export const DISCOUNT_LETO_2027 = `${(_priceDigits(PRICE_LETO_2027_FULL) - _priceDigits(PRICE_LETO_2027)).toLocaleString('ru-RU')} \u20BD`;
-export const SEATS_PER_SHIFT_2027 = 50;
+export const DISCOUNT_LETO_2027 = fmtRub(_priceDigits(PRICE_LETO_2027_FULL) - _priceDigits(PRICE_LETO_2027));
+export const SEATS_PER_SHIFT_2027 = 35;
+export const VYCHET_LETO_2027 = _fmtV(Math.round(taxDeduction(_priceNum(PRICE_LETO_2027), _days(SUMMER_2027[0].duration)) / 50) * 50);
 
 export const PRICE_VESNA = SPRING_2027.price;
 // У весны 2027 своего объекта Shift пока нет (даты предварительные), поэтому

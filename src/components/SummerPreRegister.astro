@@ -1,17 +1,23 @@
 ---
 import { Icon } from 'astro-icon/components';
-import PromoField from './PromoField.astro';
-import { SUMMER_2027 } from '../data/shifts';
+import {
+  SUMMER_2027,
+  PRICE_LETO_2027,
+  PRICE_LETO_2027_FULL,
+  DEPOSIT_LETO_2027,
+  DISCOUNT_LETO_2027,
+  shiftDatesShort,
+} from '../data/shifts';
 import { PHONE_MOBILE, PHONE_MOBILE_HREF, TELEGRAM_URL } from '../data/contacts';
 
 const year = SUMMER_2027[0]?.startDate?.slice(0, 4) ?? '2027';
-const months = [...new Set(
-  SUMMER_2027.map((s) => {
-    const raw = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' }).format(new Date(s.startDate));
-    return raw.charAt(0).toUpperCase() + raw.slice(1);
-  })
-)];
-const monthOptions = [...months, 'Пока не определились'];
+const shiftOptions = [
+  ...SUMMER_2027.map((s) => ({
+    value: `${s.name} (${shiftDatesShort(s)})`,
+    label: `${s.name.split(' · ')[0]} · ${shiftDatesShort(s)}`,
+  })),
+  { value: 'Пока не определились', label: 'Пока не определились' },
+];
 const ageOptions = [
   { value: '7-10', label: '7–10 лет' },
   { value: '10-12', label: '10–12 лет' },
@@ -21,15 +27,16 @@ const ageOptions = [
 
 <section data-track-section="preregister" id="prezapis" class="scroll-mt-24 py-12 md:py-16 bg-orange-50/70 border-y border-orange-100">
   <div class="mx-auto max-w-[760px] px-4 md:px-8">
-    <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-primary mb-3">Предварительная запись · Лето {year}</p>
+    <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-primary mb-3">Предварительная бронь · Лето {year}</p>
 
     <h2 class="text-[26px] md:text-[32px] font-extrabold tracking-[-0.02em] leading-[1.15] text-body mb-3">
-      Запишитесь на лето {year} заранее — без оплаты
+      Зафиксируйте цену {PRICE_LETO_2027} на лето {year} — депозит {DEPOSIT_LETO_2027}
     </h2>
 
     <p class="text-base leading-[1.6] text-body-muted mb-6">
-      Точные даты и стоимость летних смен сейчас утверждаем. Оставьте контакт — пришлём расписание и раннюю цену первыми до старта продаж.
-      <strong class="font-semibold text-body"> Без предоплаты и обязательств.</strong>
+      Ранняя стоимость путёвки — <strong class="font-semibold text-body">{PRICE_LETO_2027}</strong> вместо <span class="line-through">{PRICE_LETO_2027_FULL}</span> (выгода {DISCOUNT_LETO_2027}).
+      <strong class="font-semibold text-body"> Сейчас платить не нужно:</strong> оставьте заявку — согласуем смену, оформим официальный договор на <strong class="font-semibold text-body">{DEPOSIT_LETO_2027}</strong> и пришлём ссылку на оплату в мессенджер или SMS.
+      Остаток — за 3 недели до заезда. <strong class="font-semibold text-body">100% возврат депозита в любой момент до основной оплаты (в течение 10 рабочих дней).</strong>
     </p>
 
     <!-- Бейдж выбранной конкретной смены из таблицы выше -->
@@ -43,34 +50,34 @@ const ageOptions = [
       </button>
     </div>
 
-    <form id="summer-prereg-form" class="flex flex-col gap-4" novalidate data-year={year}>
+    <form id="summer-prereg-form" class="flex flex-col gap-4" novalidate data-year={year} data-price={PRICE_LETO_2027} data-deposit={DEPOSIT_LETO_2027}>
       <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none">
         <label>Сайт <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
       </div>
-      <!-- Шаг 1: месяц -->
+      <!-- Шаг 1: смена -->
       <fieldset>
-        <legend class="text-base font-semibold text-body mb-2">1. Какой месяц рассматриваете?</legend>
+        <legend class="text-base font-semibold text-body mb-2">1. Какая смена подходит? <span class="font-normal text-sm text-body-muted">(даты предварительные)</span></legend>
         <div class="flex flex-wrap gap-2">
-          {monthOptions.map((m, idx) => (
+          {shiftOptions.map((opt, idx) => (
             <label class="cursor-pointer">
               <input
                 type="radio"
                 name="summer-month"
-                value={m}
+                value={opt.value}
                 class="peer sr-only"
-                checked={idx === monthOptions.length - 1}
+                checked={idx === shiftOptions.length - 1}
               />
               <span class="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-base font-normal text-body-muted transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-[#0d1a2b] peer-checked:font-semibold">
-                {m}
+                {opt.label}
               </span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <!-- Шаг 2: возраст (семантические radio-чипы в одном стиле с выбором месяца) -->
+      <!-- Шаг 2: возраст -->
       <fieldset>
-        <legend class="text-base font-semibold text-body mb-2">2. Возраст ребёнка</legend>
+        <legend class="text-base font-semibold text-body mb-2">2. Возраст участника</legend>
         <div class="grid grid-cols-3 gap-2" data-summer-age-group>
           {ageOptions.map((opt) => (
             <label class="cursor-pointer">
@@ -81,12 +88,13 @@ const ageOptions = [
             </label>
           ))}
         </div>
-        <p id="summer-hint-age" class="hidden mt-2 text-sm text-red-600">Выберите возраст ребёнка</p>
+        <p id="summer-hint-age" class="hidden mt-2 text-sm text-red-600">Выберите возраст участника</p>
       </fieldset>
 
       <!-- Шаг 3: контакты -->
       <fieldset>
-        <legend class="text-base font-semibold text-body mb-2">3. Куда прислать даты и ранние условия</legend>
+        <legend class="text-base font-semibold text-body mb-1">3. Контакт для договора и ссылки на {DEPOSIT_LETO_2027}</legend>
+        <p class="text-sm text-body-muted mb-2.5">Пришлём договор и ссылку на оплату в Telegram/WhatsApp по этому номеру или уточним удобный канал при звонке.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="flex h-12 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/40 transition-colors">
             <label for="summer-phone" class="sr-only">Телефон</label>
@@ -117,11 +125,11 @@ const ageOptions = [
         <p id="summer-hint-phone" class="hidden mt-2 text-sm text-red-600">Введите номер полностью — 11 цифр (+7 …)</p>
       </fieldset>
 
-      <div>
-        <PromoField class="mt-0" />
-      </div>
+      <p class="text-sm text-body-muted">
+        Ранняя цена {PRICE_LETO_2027} уже включает максимальную скидку сезона {DISCOUNT_LETO_2027} и с промокодами не суммируется.
+      </p>
 
-      <!-- 152-ФЗ: два отдельных согласия с увеличенной областью нажатия -->
+      <!-- 152-ФЗ -->
       <div class="flex flex-col gap-2">
         <label class="flex min-h-[44px] cursor-pointer items-center gap-3 py-1">
           <input type="checkbox" id="summer-consent-policy" class="h-6 w-6 shrink-0 rounded border-slate-300 accent-primary" />
@@ -141,13 +149,13 @@ const ageOptions = [
           class="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.98] px-6 py-3 text-base font-semibold text-[#0d1a2b] transition-all duration-150 cursor-pointer"
         >
           <Icon name="bi:sun-fill" class="bi bi-sun-fill text-base" aria-hidden="true" />
-          Записаться в предзапись на лето {year}
+          Оставить заявку на бронь {DEPOSIT_LETO_2027}
         </button>
       </div>
 
       <p id="summer-error" class="hidden text-sm text-red-600"></p>
       <p class="text-sm text-slate-500 leading-[1.5]">
-        Напишем один раз, когда утвердим даты и откроем раннюю цену. Без спама и навязчивых звонков.
+        Сейчас деньги не списываются — договор и ссылку на {DEPOSIT_LETO_2027} пришлёт менеджер после согласования. Без спама и навязчивых звонков.
       </p>
     </form>
 
@@ -157,9 +165,9 @@ const ageOptions = [
         <div class="flex items-start gap-3">
           <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-emerald-600 text-[22px] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <p class="text-[18px] font-semibold text-body mb-1">Вы в списке предзаписи на лето {year}</p>
+            <p class="text-[18px] font-semibold text-body mb-1">Заявка на раннюю бронь {year} принята</p>
             <p id="summer-success-summary" class="text-base text-body-muted leading-[1.55]">
-              Зафиксировали вашу заявку. Пришлём точные даты и ранние условия первыми до публичного старта продаж.
+              Менеджер подготовит официальный договор предварительного бронирования на {DEPOSIT_LETO_2027} с фиксацией цены {PRICE_LETO_2027} и пришлёт ссылку на оплату в мессенджер или SMS.
             </p>
             <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <a href={TELEGRAM_URL} target="_blank" rel="noopener" class="font-semibold text-primary underline">Задать вопрос в Telegram</a>
@@ -182,6 +190,8 @@ const ageOptions = [
     (form as any).__summerInit = true;
 
     const year = form.dataset.year || '2027';
+    const price = form.dataset.price || '99 000 ₽';
+    const deposit = form.dataset.deposit || '1 000 ₽';
     const ageRadios = form.querySelectorAll<HTMLInputElement>('input[name="summer-age"]');
     const phoneInput = document.getElementById('summer-phone') as HTMLInputElement | null;
     const nameInput = document.getElementById('summer-name') as HTMLInputElement | null;
@@ -208,27 +218,22 @@ const ageOptions = [
 
     pickedClear?.addEventListener('click', () => setPickedShift(''));
 
-    // Кнопки «Выбрать» в таблице смен выше подставляют месяц и смену в форму
+    // Кнопки «Выбрать» в таблице смен выше подставляют смену в форму
     document.querySelectorAll<HTMLElement>('[data-summer-pick-shift]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const shiftName = btn.dataset.summerPickShift || '';
-        const shiftDates = btn.dataset.summerPickDates || '';
-        const month = btn.dataset.summerPickMonth || '';
-        if (month) {
-          const radio = form.querySelector<HTMLInputElement>(`input[name="summer-month"][value="${month}"]`);
-          if (radio) radio.checked = true;
-        }
-        setPickedShift(shiftDates ? `${shiftName} (${shiftDates})` : shiftName);
+        const shiftVal = btn.dataset.summerPickShift || '';
+        const radio = form.querySelector<HTMLInputElement>(`input[name="summer-month"][value="${shiftVal}"]`);
+        if (radio) radio.checked = true;
+        setPickedShift(shiftVal);
         document.getElementById('prezapis')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        (window as any).trackGoal?.('summer_preregister_click', { shift: shiftName });
+        (window as any).trackGoal?.('summer_preregister_click', { shift: shiftVal });
       });
     });
 
-    // Если пользователь вручную переключил месяц на другой — сбрасываем привязку к конкретной смене
     form.querySelectorAll<HTMLInputElement>('input[name="summer-month"]').forEach((r) => {
       r.addEventListener('change', () => {
-        if (pickedShift && !pickedShift.toLowerCase().includes(r.value.toLowerCase())) {
-          setPickedShift('');
+        if (pickedShift && r.value !== pickedShift) {
+          setPickedShift(r.value === 'Пока не определились' ? '' : r.value);
         }
       });
     });
@@ -268,14 +273,14 @@ const ageOptions = [
         return;
       }
 
-      const monthVal = form.querySelector<HTMLInputElement>('input[name="summer-month"]:checked')?.value || 'Пока не определились';
-      const shiftDetail = pickedShift || monthVal;
-      const shiftLabel = `Предзапись: Лето ${year} — ${shiftDetail}`;
+      const shiftVal = form.querySelector<HTMLInputElement>('input[name="summer-month"]:checked')?.value || 'Пока не определились';
+      const shiftDetail = pickedShift || shiftVal;
+      const shiftLabel = `Ранняя бронь Лето ${year} — ${shiftDetail} (${price}, депозит ${deposit})`;
       const dedupKey = `${phone.replace(/\D/g, '')}|${shiftLabel}`;
 
       const showSuccess = () => {
         if (successSummary) {
-          successSummary.textContent = `Зафиксировали заявку (${shiftDetail}, возраст: ${selectedAge} лет). Как только утвердим точные даты и раннюю цену — напишем вам первыми до публичного старта продаж.`;
+          successSummary.textContent = `Зафиксировали заявку (${shiftDetail}, возраст: ${selectedAge} лет). Менеджер подготовит официальный договор предварительного бронирования на ${deposit} с фиксацией цены ${price} и пришлёт ссылку на оплату.`;
         }
         form.classList.add('hidden');
         pickedWrap?.classList.add('hidden');
@@ -313,12 +318,12 @@ const ageOptions = [
         try {
           sessionStorage.setItem(STORAGE_KEYS.leadSent, JSON.stringify({ k: dedupKey, ts: Date.now() }));
         } catch { /* ignore */ }
-        (window as any).trackGoal?.('summer_preregister_submit', { month: monthVal, age: selectedAge });
+        (window as any).trackGoal?.('summer_preregister_submit', { month: shiftVal, age: selectedAge });
         showSuccess();
       } catch {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = `Записаться в предзапись на лето ${year}`;
+          submitBtn.textContent = `Оставить заявку на бронь ${deposit}`;
         }
         if (errEl) {
           errEl.textContent = 'Не удалось отправить — проверьте интернет и попробуйте ещё раз';

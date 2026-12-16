@@ -1,6 +1,14 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { SUMMER_2027 } from '../../data/shifts';
+import {
+  SUMMER_2027,
+  PRICE_LETO_2027,
+  PRICE_LETO_2027_FULL,
+  DISCOUNT_LETO_2027,
+  DEPOSIT_LETO_2027,
+  SEATS_PER_SHIFT_2027,
+  shiftDatesShort,
+} from '../../data/shifts';
 
 const year = SUMMER_2027[0]?.startDate?.slice(0, 4) ?? '';
 const count = SUMMER_2027.length;
@@ -35,58 +43,88 @@ const summaryLine = `${count} ${shiftWord(count)} по ${duration}`;
         <Icon name="bi:sun-fill" class="bi bi-sun-fill text-[13px]" title={`Лето ${year}`} aria-label={`Лето ${year}`} role="img" />
       </span>
       <span class="text-base font-bold text-body">Лето {year}</span>
-      <span class="ml-auto shrink-0 inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">Предзапись</span>
+      <span class="ml-auto shrink-0 inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">Бронь {DEPOSIT_LETO_2027}</span>
     </div>
 
-    <!-- Месяцы + формат -->
-    <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-[18px] font-extrabold tracking-[-0.02em] leading-[1.15] text-body">
-        {monthsLine}
-      </h3>
-      <p class="text-base text-body-muted whitespace-nowrap shrink-0">{duration}</p>
+    <!-- Цена и выгода -->
+    <div class="flex items-baseline justify-between gap-2 flex-wrap">
+      <div class="flex items-baseline gap-2">
+        <span class="text-[24px] font-extrabold tracking-[-0.03em] text-body">{PRICE_LETO_2027}</span>
+        <span class="text-[14px] text-body-faint line-through">{PRICE_LETO_2027_FULL}</span>
+      </div>
+      <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 whitespace-nowrap">
+        Цена зафиксирована · −{DISCOUNT_LETO_2027}
+      </span>
     </div>
 
-    <p class="mt-1.5 text-[13px] font-semibold text-body-muted">
-      {summaryLine} · даты утверждаются
+    <p class="mt-1 text-[13px] font-semibold text-body-muted">
+      7–15 лет · Подмосковье, Киевское ш. · {summaryLine}
+    </p>
+    <p class="mt-0.5 text-[12px] text-body-faint">
+      До {SEATS_PER_SHIFT_2027} мест в смене · даты предварительные
     </p>
 
-    <!-- Коротко о смысле предзаписи -->
-    <ul class="mt-4 space-y-2 text-[14px] leading-[1.45] text-body-muted">
+    <!-- 4 предварительные смены: 1 клик открывает заявку на конкретную смену -->
+    <div class="mt-3 space-y-1.5">
+      {SUMMER_2027.map((s) => {
+        const shortDates = shiftDatesShort(s);
+        const label = `${s.name} (${shortDates})`;
+        return (
+          <button
+            type="button"
+            data-shift-book={s.id}
+            data-shift-mode="preregister"
+            data-shift-book-pick={label}
+            data-shift-book-name={`Ранняя бронь · Лето ${year}`}
+            data-shift-book-dates={shortDates}
+            data-shift-book-duration={s.duration}
+            data-shift-book-price={PRICE_LETO_2027}
+            class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-[13px] transition-colors hover:border-primary hover:bg-orange-50/70"
+          >
+            <span class="font-semibold text-body truncate">{s.name.split(' · ')[0]} · {shortDates}</span>
+            <span class="shrink-0 font-semibold text-primary whitespace-nowrap">Выбрать →</span>
+          </button>
+        );
+      })}
+    </div>
+
+    <!-- Условия договора бронирования -->
+    <ul class="mt-3.5 space-y-1.5 text-[13px] leading-[1.4] text-body-muted">
       <li class="flex items-start gap-2">
         <Icon name="bi:check2-circle" class="bi bi-check2-circle mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-        <span>Пришлём точные даты и раннюю цену первыми до старта продаж</span>
+        <span>Договор на {DEPOSIT_LETO_2027} фиксирует цену {PRICE_LETO_2027} и место</span>
       </li>
       <li class="flex items-start gap-2">
         <Icon name="bi:check2-circle" class="bi bi-check2-circle mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-        <span>Приоритетный выбор смены, трека и группы по возрасту</span>
+        <span>Остаток — за 3 недели до заезда (после уточнения дат)</span>
       </li>
       <li class="flex items-start gap-2">
         <Icon name="bi:check2-circle" class="bi bi-check2-circle mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-        <span>Без предоплаты и обязательств</span>
+        <span>100% возврат депозита в любой момент до основной оплаты (за 10 раб. дней)</span>
       </li>
     </ul>
 
     <!-- CTA снизу -->
-    <div class="mt-5 flex-1 flex flex-col justify-end gap-2.5">
+    <div class="mt-4 flex-1 flex flex-col justify-end gap-2">
       <button
         type="button"
         data-shift-book={`summer-${year}`}
         data-shift-mode="preregister"
-        data-shift-book-name={`Лето ${year} · Предзапись`}
+        data-shift-book-name={`Ранняя бронь · Лето ${year}`}
         data-shift-book-dates={monthsLine}
         data-shift-book-duration={summaryLine}
-        data-shift-book-price=""
+        data-shift-book-price={PRICE_LETO_2027}
         class="group/cta flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-3 text-base font-bold text-[#0d1a2b] transition-colors min-h-[48px] hover:bg-primary-hover"
       >
-        Записаться в предзапись
+        Забронировать за {DEPOSIT_LETO_2027}
         <Icon name="bi:arrow-right" class="bi bi-arrow-right text-base transition-transform group-hover/cta:translate-x-1" aria-hidden="true" />
       </button>
 
       <a
         href="/lager-na-leto/"
-        class="inline-flex min-h-[40px] items-center justify-center gap-1 text-[14px] font-semibold text-body-muted hover:text-primary transition-colors no-underline"
+        class="inline-flex min-h-[38px] items-center justify-center gap-1 text-[13px] font-semibold text-body-muted hover:text-primary transition-colors no-underline"
       >
-        Лагерь на лето {year}: расписание смен
+        Все смены лета {year} и условия договора
         <Icon name="bi:arrow-right" class="bi bi-arrow-right text-[12px]" aria-hidden="true" />
       </a>
     </div>
