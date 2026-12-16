@@ -34,6 +34,7 @@ export function initShiftBookModal() {
   const consentPolicy = modal.querySelector<HTMLInputElement>('[data-book-consent-policy]');
   const submit = modal.querySelector<HTMLButtonElement>('[data-book-submit]');
   const nameEl = modal.querySelector<HTMLElement>('[data-book-shift-name]');
+  const datesEl = modal.querySelector<HTMLElement>('[data-book-shift-dates]');
   const priceEl = modal.querySelector<HTMLElement>('[data-book-shift-price]');
   const errEl = modal.querySelector<HTMLElement>('[data-book-error]');
   const hintAge = modal.querySelector<HTMLElement>('[data-book-hint-age]');
@@ -45,6 +46,12 @@ export function initShiftBookModal() {
   const preregSuccess = modal.querySelector<HTMLElement>('[data-book-preregister-success]');
   const preregSummary = modal.querySelector<HTMLElement>('[data-book-preregister-summary]');
   const monthBtns = modal.querySelectorAll<HTMLButtonElement>('[data-book-month]');
+  const monthPickedBar = modal.querySelector<HTMLElement>('[data-book-month-picked-bar]');
+  const monthPickedLabel = modal.querySelector<HTMLElement>('[data-book-month-picked-label]');
+  const monthChangeBtn = modal.querySelector<HTMLButtonElement>('[data-book-month-change]');
+  const monthChooser = modal.querySelector<HTMLElement>('[data-book-month-chooser]');
+  const promoWrap = modal.querySelector<HTMLElement>('[data-book-promo-wrap]');
+  const preregPromoNote = modal.querySelector<HTMLElement>('[data-book-preregister-promo-note]');
 
   let selectedAge = '';
   let selectedMonth = 'Пока не определились';
@@ -58,6 +65,11 @@ export function initShiftBookModal() {
 
   function applyMonthUi(val: string) {
     selectedMonth = val;
+    if (monthPickedLabel) monthPickedLabel.textContent = val;
+    if (isPreregister() && datesEl) {
+      const m = val.match(/\(([^)]+)\)$/);
+      datesEl.textContent = m ? m[1] : 'Июнь · Июль · Август';
+    }
     monthBtns.forEach((b) => {
       const active = b.dataset.bookMonth === val;
       b.classList.toggle('bg-primary', active);
@@ -74,9 +86,18 @@ export function initShiftBookModal() {
     btn.addEventListener('click', () => applyMonthUi(btn.dataset.bookMonth || 'Пока не определились'));
   });
 
+  monthChangeBtn?.addEventListener('click', () => {
+    monthPickedBar?.classList.add('hidden');
+    monthChooser?.classList.remove('hidden');
+  });
+
   function resetForm() {
     selectedAge = '';
-    applyMonthUi(bookModal.dataset.pickedShift || 'Пока не определились');
+    const picked = bookModal.dataset.pickedShift || '';
+    applyMonthUi(picked || 'Пока не определились');
+    const hasPicked = Boolean(picked);
+    monthPickedBar?.classList.toggle('hidden', !hasPicked);
+    monthChooser?.classList.toggle('hidden', hasPicked);
     ageBtns.forEach((b) => {
       b.classList.remove('bg-primary', 'text-[#0d1a2b]', 'font-semibold');
       b.classList.add('border', 'border-slate-200', 'text-slate-700', 'font-medium');
@@ -87,8 +108,11 @@ export function initShiftBookModal() {
     errEl?.classList.add('hidden');
     formBody?.classList.remove('hidden');
     preregSuccess?.classList.add('hidden');
+    const prereg = isPreregister();
     waitlistBlock?.classList.toggle('hidden', !isWaitlist());
-    preregBlock?.classList.toggle('hidden', !isPreregister());
+    preregBlock?.classList.toggle('hidden', !prereg);
+    promoWrap?.classList.toggle('hidden', prereg);
+    preregPromoNote?.classList.toggle('hidden', !prereg);
     if (submit) submit.textContent = submitLabel();
     // Сброс CallTimeSelector (чипы + closure-переменные)
     bookModal.querySelector('.call-time-selector')?.dispatchEvent(new CustomEvent('call-time:reset'));
@@ -153,7 +177,7 @@ export function initShiftBookModal() {
     function showPreregisterDone() {
       if (preregSummary) {
         const shiftPart = selectedMonth && selectedMonth !== 'Пока не определились' ? `${selectedMonth}, ` : '';
-        preregSummary.textContent = `Зафиксировали заявку (${shiftPart}возраст: ${selectedAge} лет). Менеджер оформит в CRM договор предварительного бронирования на 1 000 ₽ с фиксацией цены 99 000 ₽ и пришлёт ссылку на оплату.`;
+        preregSummary.textContent = `Зафиксировали заявку (${shiftPart}возраст: ${selectedAge} лет). Менеджер подготовит официальный договор предварительного бронирования на 1 000 ₽ с фиксацией цены 99 000 ₽ и пришлёт ссылку на оплату в мессенджер или SMS.`;
       }
       preregBlock?.classList.add('hidden');
       formBody?.classList.add('hidden');
@@ -189,8 +213,8 @@ export function initShiftBookModal() {
         source: prereg ? 'prezapis' : undefined,
         form: prereg ? 'prezapis-leto-2027' : isWaitlist() ? 'shifts_book_waitlist' : 'shifts_book',
         call_time: callTimeInput?.value || '',
-        promo: getStoredPromoCode(),
-        note_extra: promoNoteForLead(Number.isFinite(priceRub) ? priceRub : undefined),
+        promo: prereg ? '' : getStoredPromoCode(),
+        note_extra: prereg ? '' : promoNoteForLead(Number.isFinite(priceRub) ? priceRub : undefined),
       });
       if (!ok) throw new Error('lead was not accepted');
       markSent(dedupKey);
