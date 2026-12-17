@@ -1,0 +1,178 @@
+---
+import { Icon } from 'astro-icon/components';
+import { PLATFORM_MODULES } from '../../data/partnersPortal';
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<section id="platform-modules" class="py-12 md:py-16 bg-white" data-platform-showcase>
+  <div class="mx-auto max-w-[1312px] px-4">
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-[760px]">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-navy-50 border border-navy-200 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-navy-800">
+          <Icon name="bi:layers" class="bi bi-layers text-[13px]" aria-hidden="true" />
+          <span>Цифровая операционная система лагеря</span>
+        </span>
+        <h2 class="mt-3 text-[26px] md:text-[36px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">
+          6 боевых модулей управления сменой, которые уже работают на наших заездах
+        </h2>
+        <p class="mt-3 text-[16px] leading-[1.65] text-slate-700">
+          Собственная веб-платформа АйДаКемп закрывает хаос полевой работы: от поэтажной приёмки комнат и чек-листов вожатых до внутренней экономики мерча, фотопотока для родителей и CRM.
+        </p>
+      </div>
+      {compact && (
+        <a
+          href="/partners/it-smena-i-platforma/"
+          class="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[14px] border-[1.5px] border-primary bg-white px-5 py-2.5 text-[14px] font-semibold text-slate-900 transition-colors hover:bg-primary/10"
+        >
+          <span>Подробнее о совместной IT-смене и ПО</span>
+          <Icon name="bi:arrow-right" class="bi bi-arrow-right" aria-hidden="true" />
+        </a>
+      )}
+    </div>
+
+    <!-- Вкладки модулей -->
+    <div class="mt-7 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Модули цифровой платформы лагеря">
+      {PLATFORM_MODULES.map((mod, idx) => (
+        <button
+          type="button"
+          role="tab"
+          id={`ptab-${mod.id}`}
+          aria-controls={`ppanel-${mod.id}`}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          data-platform-tab={mod.id}
+          class:list={[
+            'inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-[12px] border px-4 py-2.5 text-[14px] font-semibold transition-all',
+            idx === 0
+              ? 'border-navy-950 bg-navy-950 text-white'
+              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white',
+          ]}
+        >
+          <Icon name={mod.icon} class:list={['bi text-[16px]', idx === 0 ? 'text-primary' : 'text-slate-500']} data-tab-icon aria-hidden="true" />
+          <span>{mod.badge}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Панели с живым превью интерфейса каждого модуля -->
+    <div class="mt-5">
+      {PLATFORM_MODULES.map((mod, idx) => (
+        <div
+          id={`ppanel-${mod.id}`}
+          role="tabpanel"
+          aria-labelledby={`ptab-${mod.id}`}
+          data-platform-panel={mod.id}
+          class:list={[
+            'grid gap-6 lg:grid-cols-12 lg:items-center rounded-[20px] border border-slate-200 bg-slate-50 p-5 md:p-8',
+            idx === 0 ? '' : 'hidden',
+          ]}
+        >
+          <div class="lg:col-span-5">
+            <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8c540c]">{mod.badge}</span>
+            <h3 class="mt-2 text-[22px] md:text-[26px] font-bold leading-[1.2] text-slate-900">
+              {mod.title}
+            </h3>
+            <p class="mt-3 text-[16px] leading-[1.65] text-slate-700">
+              {mod.description}
+            </p>
+            <div class="mt-4 rounded-[14px] border border-[#f5d4a4] bg-[#fdf6ec] p-4">
+              <p class="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#8c540c]">Какую проблему владельца снимает</p>
+              <p class="mt-1 text-[15px] leading-[1.55] text-slate-800">{mod.painSolved}</p>
+            </div>
+            <ul class="mt-5 space-y-2.5">
+              {mod.metrics.map((m) => (
+                <li class="flex items-start gap-2.5 text-[15px] text-slate-800">
+                  <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill mt-0.5 text-[16px] text-[#2fa768] shrink-0" aria-hidden="true" />
+                  <span>{m}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <!-- Реалистичный экран рабочего интерфейса портала смены -->
+          <div class="lg:col-span-7">
+            <div class="overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-navy-950 px-5 py-3.5 text-white">
+                <div class="flex items-center gap-2.5">
+                  <span class="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-white/12 text-primary">
+                    <Icon name={mod.icon} class="bi text-[15px]" aria-hidden="true" />
+                  </span>
+                  <span class="text-[15px] font-semibold">{mod.mockHeader}</span>
+                </div>
+                <span class="rounded-full bg-white/12 px-3 py-1 text-[13px] font-medium text-white/90">
+                  {mod.mockStatus}
+                </span>
+              </div>
+
+              <div class="divide-y divide-slate-100 p-4 md:p-5">
+                {mod.mockRows.map((row) => (
+                  <div class="flex flex-col gap-2 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                      <p class="text-[15px] font-semibold text-slate-900">{row.label}</p>
+                      <p class="mt-0.5 text-[14px] text-slate-600">{row.meta}</p>
+                    </div>
+                    <span
+                      class:list={[
+                        'inline-flex shrink-0 self-start sm:self-center items-center rounded-full px-3 py-1 text-[13px] font-semibold',
+                        row.pillTone === 'green'
+                          ? 'bg-[#e9f8ef] text-[#18683c]'
+                          : row.pillTone === 'orange'
+                          ? 'bg-[#fdf6ec] text-[#8c540c] border border-[#f5d4a4]'
+                          : 'bg-navy-50 text-navy-800 border border-navy-100',
+                      ]}
+                    >
+                      {row.pill}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  function initPlatformShowcases() {
+    document.querySelectorAll<HTMLElement>('[data-platform-showcase]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const tabs = root.querySelectorAll<HTMLButtonElement>('[data-platform-tab]');
+      const panels = root.querySelectorAll<HTMLElement>('[data-platform-panel]');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.platformTab;
+          tabs.forEach((t) => {
+            const active = t.dataset.platformTab === target;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('border-navy-950', active);
+            t.classList.toggle('bg-navy-950', active);
+            t.classList.toggle('text-white', active);
+            t.classList.toggle('border-slate-200', !active);
+            t.classList.toggle('bg-slate-50', !active);
+            t.classList.toggle('text-slate-700', !active);
+            const icon = t.querySelector('[data-tab-icon]');
+            if (icon) {
+              icon.classList.toggle('text-primary', active);
+              icon.classList.toggle('text-slate-500', !active);
+            }
+          });
+          panels.forEach((p) => {
+            p.classList.toggle('hidden', p.dataset.platformPanel !== target);
+          });
+        });
+      });
+    });
+  }
+
+  initPlatformShowcases();
+  document.addEventListener('astro:page-load', initPlatformShowcases);
+</script>
