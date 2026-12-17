@@ -26,13 +26,25 @@ interface Props {
   stats?: StatTile[];
 }
 
+function pluralRu(n: number, one: string, few: string, many: string): string {
+  const abs = Math.abs(n) % 100;
+  const n1 = abs % 10;
+  if (abs > 10 && abs < 20) return many;
+  if (n1 > 1 && n1 < 5) return few;
+  if (n1 === 1) return one;
+  return many;
+}
+
+const yearsNum = Number(PARTNER_LEGAL_FACTS.yearsActive) || 4;
+const seasonsWord = pluralRu(yearsNum, 'сезон', 'сезона', 'сезонов');
+
 const {
   activePath,
   badge,
   h1,
   subtitle,
   subBreadcrumb,
-  primaryCtaLabel = 'Предложить площадку или ДОЛ',
+  primaryCtaLabel = 'Предложить площадку',
   primaryCtaHref = '#partner-form',
   secondaryCtaLabel = 'Рассчитать выручку базы',
   secondaryCtaHref = '#economics-calc',
@@ -41,7 +53,7 @@ const {
   heroCaptionTitle = 'Сезон 2027 и круглогодичное партнёрство',
   heroCaptionText = 'Прямой безналичный договор с ООО «ВОИП КОННЕКТ» · без посредников и агентских удержаний',
   stats = [
-    { value: `С ${PARTNER_LEGAL_FACTS.foundedYear} года`, label: `${PARTNER_LEGAL_FACTS.yearsActive} сезонов выездных IT-смен` },
+    { value: `С ${PARTNER_LEGAL_FACTS.foundedYear} года`, label: `${yearsNum} ${seasonsWord} выездных IT-смен` },
     { value: PARTNER_LEGAL_FACTS.graduates, label: 'выпускников лагеря и школы' },
     { value: '35–55 мест', label: 'базовый модуль группы с наставниками' },
     { value: `РТО ${PARTNER_LEGAL_FACTS.rto}`, label: 'реестр туроператоров + лицензия' },
@@ -175,8 +187,8 @@ const breadcrumbJsonLd = {
 
 <!-- Навигационная оболочка коммерческого B2B-портала -->
 <div class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
-  <div class="mx-auto flex max-w-[1312px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0" role="navigation" aria-label="Разделы коммерческого портала для владельцев лагерей">
+  <div class="mx-auto flex max-w-[1312px] items-center justify-between gap-3 px-4 py-2">
+    <div class="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0" role="navigation" aria-label="Разделы коммерческого портала для владельцев лагерей">
       {PARTNER_NAV_LINKS.map((item) => {
         const isActive = normalizedActive === item.href;
         return (
@@ -184,35 +196,35 @@ const breadcrumbJsonLd = {
             href={item.href}
             aria-current={isActive ? 'page' : undefined}
             class:list={[
-              'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[12px] px-3.5 py-2 text-[14px] font-semibold transition-colors',
+              'inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[12px] px-3 py-2 text-[14px] font-semibold transition-colors',
               isActive
                 ? 'bg-navy-950 text-white'
                 : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
             ]}
           >
             <Icon name={item.icon} class:list={['bi text-[15px]', isActive ? 'text-primary' : 'text-slate-500']} aria-hidden="true" />
-            <span class="hidden sm:inline">{item.label}</span>
-            <span class="sm:hidden">{item.shortLabel}</span>
+            <span class="hidden md:inline">{item.label}</span>
+            <span class="md:hidden">{item.shortLabel}</span>
           </a>
         );
       })}
     </div>
 
-    <div class="hidden xl:flex items-center gap-4">
+    <div class="hidden lg:flex shrink-0 items-center gap-3">
       <a
         href={PARTNER_LEGAL_FACTS.phoneMainHref}
         data-analytics-goal="phone_click"
         data-analytics-label="partners_subnav"
-        class="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-slate-900 hover:text-[#8c540c] transition-colors"
+        class="hidden xl:inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-slate-900 hover:text-[#8c540c] transition-colors"
       >
         <Icon name="bi:telephone-fill" class="bi bi-telephone-fill text-primary" aria-hidden="true" />
         <span>{PARTNER_LEGAL_FACTS.phoneMain}</span>
       </a>
       <a
         href="#partner-form"
-        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border-[1.5px] border-primary bg-white px-4 py-2 text-[14px] font-semibold text-slate-900 transition-colors hover:bg-primary/10"
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border-[1.5px] border-primary bg-white px-3.5 py-2 text-[14px] font-semibold text-slate-900 transition-colors hover:bg-primary/10"
       >
-        <span>Оставить параметры объекта</span>
+        <span>Оставить заявку</span>
       </a>
     </div>
   </div>

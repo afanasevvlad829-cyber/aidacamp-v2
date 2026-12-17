@@ -280,7 +280,8 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 
   if (url.pathname === '/api/lead' || url.pathname === '/api/contact-send') {
     const ip = getClientIp(request);
-    if (checkRateLimit(ip, 'form', 5)) {
+    const isReadInit = request.method === 'GET' || request.method === 'HEAD';
+    if (checkRateLimit(ip, isReadInit ? 'form_init' : 'form', isReadInit ? 30 : 5)) {
       return new Response(
         JSON.stringify({ error: 'Слишком много запросов. Подождите минуту.' }),
         { status: 429, headers: { 'Content-Type': 'application/json' } }

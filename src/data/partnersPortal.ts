@@ -34,19 +34,19 @@ export const PARTNER_NAV_LINKS: PartnerNavLink[] = [
   },
   {
     href: '/partners/arenda-bazy/',
-    label: 'Аренда корпуса и межсезонье',
+    label: 'Аренда корпуса и базы',
     shortLabel: 'Аренда базы',
     icon: 'bi:building-check',
   },
   {
     href: '/partners/it-smena-i-platforma/',
-    label: 'IT-смена и платформа для ДОЛ',
+    label: 'IT-смена и ПО для ДОЛ',
     shortLabel: 'IT-смена и ПО',
     icon: 'bi:cpu',
   },
   {
     href: '/partners/trebovaniya-i-dokumenty/',
-    label: 'Требования, реестр и документы',
+    label: 'Требования и документы',
     shortLabel: 'Документы и СЭЗ',
     icon: 'bi:file-earmark-check',
   },
