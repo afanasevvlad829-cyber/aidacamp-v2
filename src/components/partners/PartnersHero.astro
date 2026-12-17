@@ -1,0 +1,219 @@
+---
+import { Icon } from 'astro-icon/components';
+import { PARTNER_LEGAL_FACTS, PARTNER_NAV_LINKS } from '../../data/partnersPortal';
+import { ensureTrailingSlash } from '../../utils/canonical';
+
+interface StatTile {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  activePath: string;
+  badge: string;
+  h1: string;
+  subtitle: string;
+  /** Для /partners/ — один уровень ("Владельцам лагерей и баз"); для подстраниц — текст 3-го звена */
+  subBreadcrumb?: string;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+  heroImage?: string;
+  heroImageAlt?: string;
+  heroCaptionTitle?: string;
+  heroCaptionText?: string;
+  stats?: StatTile[];
+}
+
+const {
+  activePath,
+  badge,
+  h1,
+  subtitle,
+  subBreadcrumb,
+  primaryCtaLabel = 'Предложить площадку или ДОЛ',
+  primaryCtaHref = '#partner-form',
+  secondaryCtaLabel = 'Рассчитать выручку базы',
+  secondaryCtaHref = '#economics-calc',
+  heroImage = '/images/gallery/territory-korpus.avif',
+  heroImageAlt = 'Жилой корпус и зелёная территория партнёрской базы АйДаКемп',
+  heroCaptionTitle = 'Сезон 2027 и круглогодичное партнёрство',
+  heroCaptionText = 'Прямой безналичный договор с ООО «ВОИП КОННЕКТ» · без посредников и агентских удержаний',
+  stats = [
+    { value: `С ${PARTNER_LEGAL_FACTS.foundedYear} года`, label: `${PARTNER_LEGAL_FACTS.yearsActive} сезонов выездных IT-смен` },
+    { value: PARTNER_LEGAL_FACTS.graduates, label: 'выпускников лагеря и школы' },
+    { value: '35–55 мест', label: 'базовый модуль группы с наставниками' },
+    { value: `РТО ${PARTNER_LEGAL_FACTS.rto}`, label: 'реестр туроператоров + лицензия' },
+  ],
+} = Astro.props;
+
+const normalizedActive = ensureTrailingSlash(`https://aidacamp.ru${activePath}`).replace('https://aidacamp.ru', '');
+
+const breadcrumbItems = subBreadcrumb
+  ? [
+      { '@type': 'ListItem', position: 1, name: 'Главная', item: 'https://aidacamp.ru/' },
+      { '@type': 'ListItem', position: 2, name: 'Владельцам лагерей и баз', item: 'https://aidacamp.ru/partners/' },
+      { '@type': 'ListItem', position: 3, name: subBreadcrumb, item: ensureTrailingSlash(`https://aidacamp.ru${activePath}`) },
+    ]
+  : [
+      { '@type': 'ListItem', position: 1, name: 'Главная', item: 'https://aidacamp.ru/' },
+      { '@type': 'ListItem', position: 2, name: 'Владельцам лагерей и баз', item: 'https://aidacamp.ru/partners/' },
+    ];
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbItems,
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
+
+<section class="relative overflow-hidden bg-navy-950 pt-24 pb-10 md:pt-28 md:pb-14 border-b border-white/10" data-pagefind-body>
+  <div class="mx-auto max-w-[1312px] px-4">
+    <!-- Хлебные крошки (строго синхронны с BreadcrumbList JSON-LD) -->
+    <nav aria-label="Хлебные крошки" class="mb-6 flex flex-wrap items-center gap-2 text-[14px] text-white/75 print:hidden">
+      <a href="/" class="hover:text-white transition-colors">Главная</a>
+      <span aria-hidden="true" class="text-white/60">/</span>
+      {subBreadcrumb ? (
+        <>
+          <a href="/partners/" class="hover:text-white transition-colors">Владельцам лагерей и баз</a>
+          <span aria-hidden="true" class="text-white/60">/</span>
+          <span class="text-white font-medium">{subBreadcrumb}</span>
+        </>
+      ) : (
+        <span class="text-white font-medium">Владельцам лагерей и баз</span>
+      )}
+    </nav>
+
+    <!-- Двухколоночный B2B Hero: текст рядом с фото, никогда поверх -->
+    <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
+      <div class="lg:col-span-7">
+        <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#ffd1a3]">
+          <Icon name="bi:briefcase" class="bi bi-briefcase text-[14px]" aria-hidden="true" />
+          <span>{badge}</span>
+        </div>
+
+        <h1 class="mt-4 text-[30px] md:text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em] text-white">
+          {h1}
+        </h1>
+
+        <p class="mt-4 max-w-[680px] text-[17px] md:text-[18px] leading-[1.55] text-white/85">
+          {subtitle}
+        </p>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3 print:hidden">
+          <a
+            href={primaryCtaHref}
+            data-analytics-goal="partner_hero_primary_cta"
+            data-analytics-label={normalizedActive}
+            class="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] bg-primary px-6 py-3.5 text-[15px] font-semibold text-[#1e2430] transition-all duration-200 hover:bg-primary-light hover:-translate-y-[1px] hover:shadow-[0_4px_16px_rgba(236,155,68,0.35)] active:translate-y-0"
+          >
+            <span>{primaryCtaLabel}</span>
+            <Icon name="bi:arrow-right" class="bi bi-arrow-right text-[16px]" aria-hidden="true" />
+          </a>
+
+          <a
+            href={secondaryCtaHref}
+            data-analytics-goal="partner_hero_secondary_cta"
+            data-analytics-label={normalizedActive}
+            class="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] border border-white/25 bg-white/5 px-6 py-3.5 text-[15px] font-medium text-white transition-colors hover:bg-white/12"
+          >
+            <span>{secondaryCtaLabel}</span>
+          </a>
+        </div>
+
+        <!-- Верифицированная юридическая строка доверия -->
+        <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/12 pt-5 text-[14px] text-white/75">
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="bi:building" class="bi bi-building text-primary" aria-hidden="true" />
+            <span>{PARTNER_LEGAL_FACTS.legalEntity} · ИНН {PARTNER_LEGAL_FACTS.inn}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="bi:patch-check" class="bi bi-patch-check text-primary" aria-hidden="true" />
+            <span>Лицензия {PARTNER_LEGAL_FACTS.license}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="bi:shield-check" class="bi bi-shield-check text-primary" aria-hidden="true" />
+            <span>Туроператор РТО {PARTNER_LEGAL_FACTS.rto}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="overflow-hidden rounded-[20px] border border-white/12 bg-navy-900 shadow-[0_16px_40px_rgba(2,8,20,0.45)]">
+          <div class="aspect-[16/10] w-full overflow-hidden bg-navy-900">
+            <img
+              src={heroImage}
+              alt={heroImageAlt}
+              width="640"
+              height="400"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+              class="h-full w-full object-cover"
+            />
+          </div>
+          <div class="p-5">
+            <p class="text-[15px] font-semibold text-white">{heroCaptionTitle}</p>
+            <p class="mt-1 text-[14px] leading-[1.5] text-white/75">{heroCaptionText}</p>
+            <div class="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+              {stats.map((tile) => (
+                <div>
+                  <p class="text-[18px] md:text-[20px] font-bold text-white">{tile.value}</p>
+                  <p class="mt-0.5 text-[13px] leading-[1.4] text-white/70">{tile.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Навигационная оболочка коммерческого B2B-портала -->
+<div class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
+  <div class="mx-auto flex max-w-[1312px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0" role="navigation" aria-label="Разделы коммерческого портала для владельцев лагерей">
+      {PARTNER_NAV_LINKS.map((item) => {
+        const isActive = normalizedActive === item.href;
+        return (
+          <a
+            href={item.href}
+            aria-current={isActive ? 'page' : undefined}
+            class:list={[
+              'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[12px] px-3.5 py-2 text-[14px] font-semibold transition-colors',
+              isActive
+                ? 'bg-navy-950 text-white'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+            ]}
+          >
+            <Icon name={item.icon} class:list={['bi text-[15px]', isActive ? 'text-primary' : 'text-slate-500']} aria-hidden="true" />
+            <span class="hidden sm:inline">{item.label}</span>
+            <span class="sm:hidden">{item.shortLabel}</span>
+          </a>
+        );
+      })}
+    </div>
+
+    <div class="hidden xl:flex items-center gap-4">
+      <a
+        href={PARTNER_LEGAL_FACTS.phoneMainHref}
+        data-analytics-goal="phone_click"
+        data-analytics-label="partners_subnav"
+        class="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-slate-900 hover:text-[#8c540c] transition-colors"
+      >
+        <Icon name="bi:telephone-fill" class="bi bi-telephone-fill text-primary" aria-hidden="true" />
+        <span>{PARTNER_LEGAL_FACTS.phoneMain}</span>
+      </a>
+      <a
+        href="#partner-form"
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border-[1.5px] border-primary bg-white px-4 py-2 text-[14px] font-semibold text-slate-900 transition-colors hover:bg-primary/10"
+      >
+        <span>Оставить параметры объекта</span>
+      </a>
+    </div>
+  </div>
+</div>

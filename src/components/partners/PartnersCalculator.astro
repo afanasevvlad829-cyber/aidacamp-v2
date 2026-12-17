@@ -1,0 +1,433 @@
+---
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  defaultMode?: 'rent' | 'joint';
+  heading?: string;
+  subheading?: string;
+}
+
+const {
+  defaultMode = 'rent',
+  heading = 'Калькулятор выручки и загрузки площадки на 2027 год',
+  subheading = 'Подставьте вместимость вашего корпуса, суточную ставку с питанием и свободные окна. Все ориентиры ставок (2 400–4 500 ₽/сут) взяты из действующих предложений баз и ДОЛ Подмосковья и соседних областей.',
+} = Astro.props;
+---
+
+<section id="economics-calc" class="py-12 md:py-16 bg-slate-50 border-y border-slate-200 print:hidden" data-partner-calc data-default-mode={defaultMode}>
+  <div class="mx-auto max-w-[1312px] px-4">
+    <div class="max-w-[780px]">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-[#fdf6ec] border border-[#f5d4a4] px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8c540c]">
+        <Icon name="bi:calculator" class="bi bi-calculator text-[13px]" aria-hidden="true" />
+        <span>Экономика собственника</span>
+      </span>
+      <h2 class="mt-3 text-[26px] md:text-[36px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">
+        {heading}
+      </h2>
+      <p class="mt-3 text-[16px] leading-[1.65] text-slate-700">
+        {subheading}
+      </p>
+    </div>
+
+    <!-- Быстрые сценарии из реальной практики переговоров -->
+    <div class="mt-6 flex flex-wrap items-center gap-2.5" role="group" aria-label="Типовые сценарии загрузки">
+      <span class="text-[14px] font-medium text-slate-600 mr-1">Быстрый сценарий:</span>
+      <button
+        type="button"
+        data-calc-preset="full-season"
+        class="min-h-[44px] rounded-[12px] border border-slate-300 bg-white px-4 py-2 text-[14px] font-semibold text-slate-800 transition-colors hover:border-primary hover:bg-[#fdf6ec]"
+      >
+        Корпус на лето + каникулы (50 мест)
+      </button>
+      <button
+        type="button"
+        data-calc-preset="offseason-only"
+        class="min-h-[44px] rounded-[12px] border border-slate-300 bg-white px-4 py-2 text-[14px] font-semibold text-slate-800 transition-colors hover:border-primary hover:bg-[#fdf6ec]"
+      >
+        Только межсезонье (осень–весна)
+      </button>
+      <button
+        type="button"
+        data-calc-preset="joint-dol"
+        class="min-h-[44px] rounded-[12px] border border-slate-300 bg-white px-4 py-2 text-[14px] font-semibold text-slate-800 transition-colors hover:border-primary hover:bg-[#fdf6ec]"
+      >
+        Совместная IT-смена в своём ДОЛ
+      </button>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:items-start">
+      <!-- Панель параметров -->
+      <div class="lg:col-span-7 card-shadow rounded-[20px] border border-slate-200 bg-white p-5 md:p-7">
+        <!-- Переключатель модели -->
+        <fieldset>
+          <legend class="text-[15px] font-semibold text-slate-900">1. Модель сотрудничества</legend>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <label class="relative flex min-h-[56px] cursor-pointer items-start gap-3 rounded-[14px] border border-slate-200 p-3.5 transition-colors has-[:checked]:border-navy-950 has-[:checked]:bg-slate-50">
+              <input
+                type="radio"
+                name="calc_mode"
+                value="rent"
+                checked={defaultMode === 'rent'}
+                class="mt-1 h-4 w-4 accent-[#0d1a2b]"
+              />
+              <div>
+                <span class="block text-[15px] font-bold text-slate-900">Аренда корпуса / базы</span>
+                <span class="mt-0.5 block text-[13px] leading-[1.4] text-slate-600">Выкуп мест с питанием под смены АйДаКемп со своими вожатыми</span>
+              </div>
+            </label>
+
+            <label class="relative flex min-h-[56px] cursor-pointer items-start gap-3 rounded-[14px] border border-slate-200 p-3.5 transition-colors has-[:checked]:border-navy-950 has-[:checked]:bg-slate-50">
+              <input
+                type="radio"
+                name="calc_mode"
+                value="joint"
+                checked={defaultMode === 'joint'}
+                class="mt-1 h-4 w-4 accent-[#0d1a2b]"
+              />
+              <div>
+                <span class="block text-[15px] font-bold text-slate-900">Совместная IT-смена в ДОЛ</span>
+                <span class="mt-0.5 block text-[13px] leading-[1.4] text-slate-600">Ваш ДОЛ и путёвки + наш IT-трек, наставники, техника и платформа</span>
+              </div>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="mt-6 space-y-5">
+          <!-- Вместимость -->
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <label for="calc-seats" class="text-[15px] font-semibold text-slate-900">
+                2. Выделенный объём мест в заезд
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="calc-seats-num"
+                  type="number"
+                  min="20"
+                  max="150"
+                  step="5"
+                  value="50"
+                  aria-label="Число мест числом"
+                  class="min-h-[44px] w-24 rounded-[10px] border border-slate-300 bg-white px-3 py-1.5 text-right text-[16px] font-bold text-slate-900 focus:border-navy-950 focus:outline-none"
+                />
+                <span class="text-[14px] text-slate-600">мест</span>
+              </div>
+            </div>
+            <input
+              id="calc-seats"
+              type="range"
+              min="20"
+              max="150"
+              step="5"
+              value="50"
+              class="mt-2.5 h-2 w-full cursor-pointer accent-[#0d1a2b]"
+            />
+            <div class="mt-1 flex justify-between text-[13px] text-slate-500">
+              <span>20 мест (малый коттедж/отряд)</span>
+              <span>50 мест (базовый корпус)</span>
+              <span>150 мест</span>
+            </div>
+          </div>
+
+          <!-- Ставка ₽/чел/сутки -->
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <label for="calc-rate" class="text-[15px] font-semibold text-slate-900" data-calc-rate-label>
+                3. Ставка размещения с питанием и залами
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="calc-rate-num"
+                  type="number"
+                  min="2200"
+                  max="5500"
+                  step="100"
+                  value="3600"
+                  aria-label="Ставка за человека в сутки в рублях"
+                  class="min-h-[44px] w-28 rounded-[10px] border border-slate-300 bg-white px-3 py-1.5 text-right text-[16px] font-bold text-slate-900 focus:border-navy-950 focus:outline-none"
+                />
+                <span class="text-[14px] text-slate-600">₽/сут</span>
+              </div>
+            </div>
+            <input
+              id="calc-rate"
+              type="range"
+              min="2200"
+              max="5500"
+              step="100"
+              value="3600"
+              class="mt-2.5 h-2 w-full cursor-pointer accent-[#0d1a2b]"
+            />
+            <div class="mt-1 flex justify-between text-[13px] text-slate-500">
+              <span>2 400 ₽ (базовый ДОЛ)</span>
+              <span>3 400–3 800 ₽ (медиана МО)</span>
+              <span>4 500+ ₽ (парк-отель)</span>
+            </div>
+          </div>
+
+          <!-- Сетка заездов: лето + межсезонье -->
+          <div class="grid gap-5 sm:grid-cols-2 pt-1">
+            <div class="rounded-[14px] border border-slate-200 bg-slate-50 p-4">
+              <div class="flex items-center justify-between gap-2">
+                <label for="calc-summer" class="text-[15px] font-semibold text-slate-900">
+                  Летние заезды (по 14 дн.)
+                </label>
+                <span id="calc-summer-val" class="rounded-[8px] bg-white px-2.5 py-1 text-[15px] font-bold text-slate-900 border border-slate-200">4</span>
+              </div>
+              <input
+                id="calc-summer"
+                type="range"
+                min="0"
+                max="6"
+                step="1"
+                value="4"
+                class="mt-3 h-2 w-full cursor-pointer accent-[#0d1a2b]"
+              />
+              <p class="mt-1.5 text-[13px] text-slate-600">0 — если лето занято; 5–6 — весь летний сезон (по 13 ночей)</p>
+            </div>
+
+            <div class="rounded-[14px] border border-slate-200 bg-slate-50 p-4">
+              <div class="flex items-center justify-between gap-2">
+                <label for="calc-offseason" class="text-[15px] font-semibold text-slate-900">
+                  Межсезонье (по 7 дн.)
+                </label>
+                <span id="calc-offseason-val" class="rounded-[8px] bg-white px-2.5 py-1 text-[15px] font-bold text-slate-900 border border-slate-200">2</span>
+              </div>
+              <input
+                id="calc-offseason"
+                type="range"
+                min="0"
+                max="6"
+                step="1"
+                value="2"
+                class="mt-3 h-2 w-full cursor-pointer accent-[#0d1a2b]"
+              />
+              <p class="mt-1.5 text-[13px] text-slate-600">Каникулы осени, зимы и весны (по 6 расчётных ночей)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Итоговая карточка расчёта -->
+      <div class="lg:col-span-5 rounded-[20px] bg-navy-950 p-6 md:p-7 text-white shadow-[0_12px_32px_rgba(13,26,43,0.22)]">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#ffd1a3]" id="calc-result-badge">
+            Прямой контракт на размещение
+          </span>
+          <span class="rounded-full bg-white/10 px-3 py-1 text-[13px] font-medium text-white/85" id="calc-bednights">
+            3 200 койко-суток
+          </span>
+        </div>
+
+        <p class="mt-4 text-[14px] text-white/75" id="calc-total-caption">
+          Ориентир валовой выручки площадки за выбранные окна:
+        </p>
+        <p class="mt-1 text-[34px] md:text-[42px] font-extrabold leading-[1.08] tracking-[-0.03em] text-white" id="calc-total-rub">
+          11 520 000 ₽
+        </p>
+
+        <div class="mt-5 space-y-3 border-t border-white/12 pt-5 text-[15px]">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-white/75" id="calc-summer-line-label">Летний сезон (4 заезда × 13 ночей)</span>
+            <span class="font-bold text-white" id="calc-summer-rub">9 360 000 ₽</span>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-white/75" id="calc-off-line-label">Межсезонье (2 заезда × 6 ночей)</span>
+            <span class="font-bold text-white" id="calc-off-rub">2 160 000 ₽</span>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-white/75" id="calc-extra-line-label">Комиссия агрегаторам и агентам</span>
+            <span class="font-bold text-[#45c97f]" id="calc-extra-val">0 ₽ (прямой безнал)</span>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-[14px] border border-white/12 bg-white/8 p-4 text-[14px] leading-[1.55] text-white/85" id="calc-note-box">
+          Набор участников, рекламу, вожатых, IT-преподавателей и учебные ноутбуки полностью берёт на себя ООО «ВОИП КОННЕКТ». Площадка получает прогнозируемую оптовую загрузку корпуса по договору.
+        </div>
+
+        <button
+          type="button"
+          data-calc-apply
+          data-analytics-goal="partner_calc_apply"
+          data-analytics-label="economics_calc"
+          class="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-primary px-6 py-3.5 text-[15px] font-semibold text-[#1e2430] transition-all duration-200 hover:bg-primary-light hover:-translate-y-[1px] hover:shadow-[0_4px_16px_rgba(236,155,68,0.35)] active:translate-y-0"
+        >
+          <span>Перенести расчёт в заявку</span>
+          <Icon name="bi:arrow-down-circle" class="bi bi-arrow-down-circle text-[17px]" aria-hidden="true" />
+        </button>
+
+        <p class="mt-3 text-[13px] leading-[1.45] text-white/65">
+          Расчёт носит ориентировочный характер для подготовки КП. Итоговая ставка, квота сопровождающих и график авансирования фиксируются после сверки дат и осмотра корпуса.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  function initPartnerCalculators() {
+    const fmt = new Intl.NumberFormat('ru-RU');
+    document.querySelectorAll<HTMLElement>('[data-partner-calc]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const modeRadios = root.querySelectorAll<HTMLInputElement>('input[name="calc_mode"]');
+      const seatsRange = root.querySelector<HTMLInputElement>('#calc-seats');
+      const seatsNum = root.querySelector<HTMLInputElement>('#calc-seats-num');
+      const rateRange = root.querySelector<HTMLInputElement>('#calc-rate');
+      const rateNum = root.querySelector<HTMLInputElement>('#calc-rate-num');
+      const summerRange = root.querySelector<HTMLInputElement>('#calc-summer');
+      const summerVal = root.querySelector<HTMLElement>('#calc-summer-val');
+      const offRange = root.querySelector<HTMLInputElement>('#calc-offseason');
+      const offVal = root.querySelector<HTMLElement>('#calc-offseason-val');
+
+      const rateLabel = root.querySelector<HTMLElement>('[data-calc-rate-label]');
+      const badgeEl = root.querySelector<HTMLElement>('#calc-result-badge');
+      const bednightsEl = root.querySelector<HTMLElement>('#calc-bednights');
+      const captionEl = root.querySelector<HTMLElement>('#calc-total-caption');
+      const totalRubEl = root.querySelector<HTMLElement>('#calc-total-rub');
+      const summerLabelEl = root.querySelector<HTMLElement>('#calc-summer-line-label');
+      const summerRubEl = root.querySelector<HTMLElement>('#calc-summer-rub');
+      const offLabelEl = root.querySelector<HTMLElement>('#calc-off-line-label');
+      const offRubEl = root.querySelector<HTMLElement>('#calc-off-rub');
+      const extraLabelEl = root.querySelector<HTMLElement>('#calc-extra-line-label');
+      const extraValEl = root.querySelector<HTMLElement>('#calc-extra-val');
+      const noteBoxEl = root.querySelector<HTMLElement>('#calc-note-box');
+      const applyBtn = root.querySelector<HTMLButtonElement>('[data-calc-apply]');
+
+      if (!seatsRange || !seatsNum || !rateRange || !rateNum || !summerRange || !offRange) return;
+
+      const getMode = (): 'rent' | 'joint' => {
+        let m: 'rent' | 'joint' = (root.dataset.defaultMode as 'rent' | 'joint') || 'rent';
+        modeRadios.forEach((r) => {
+          if (r.checked) m = r.value === 'joint' ? 'joint' : 'rent';
+        });
+        return m;
+      };
+
+      let currentSummary = '';
+
+      const recalc = () => {
+        const mode = getMode();
+        const seats = Math.min(150, Math.max(20, Number(seatsNum.value) || 50));
+        const rate = Math.min(5500, Math.max(2200, Number(rateNum.value) || 3600));
+        const summerShifts = Math.min(6, Math.max(0, Number(summerRange.value) || 0));
+        const offShifts = Math.min(6, Math.max(0, Number(offRange.value) || 0));
+
+        seatsRange.value = String(seats);
+        rateRange.value = String(rate);
+        if (summerVal) summerVal.textContent = String(summerShifts);
+        if (offVal) offVal.textContent = String(offShifts);
+
+        const summerNights = summerShifts * 13;
+        const offNights = offShifts * 6;
+        const totalBedNights = seats * (summerNights + offNights);
+
+        const summerBaseRub = seats * summerNights * rate;
+        const offBaseRub = seats * offNights * rate;
+
+        if (mode === 'rent') {
+          const totalRub = summerBaseRub + offBaseRub;
+          if (rateLabel) rateLabel.textContent = '3. Ставка размещения с питанием и залами';
+          if (badgeEl) badgeEl.textContent = 'Прямой контракт на размещение';
+          if (bednightsEl) bednightsEl.textContent = `${fmt.format(totalBedNights)} койко-суток`;
+          if (captionEl) captionEl.textContent = 'Ориентир валовой выручки площадки за выбранные окна:';
+          if (totalRubEl) totalRubEl.textContent = `${fmt.format(totalRub)} ₽`;
+          if (summerLabelEl) summerLabelEl.textContent = `Летний сезон (${summerShifts} × 13 ночей)`;
+          if (summerRubEl) summerRubEl.textContent = `${fmt.format(summerBaseRub)} ₽`;
+          if (offLabelEl) offLabelEl.textContent = `Межсезонье (${offShifts} × 6 ночей)`;
+          if (offRubEl) offRubEl.textContent = `${fmt.format(offBaseRub)} ₽`;
+          if (extraLabelEl) extraLabelEl.textContent = 'Комиссия агрегаторам и агентам';
+          if (extraValEl) extraValEl.textContent = '0 ₽ (прямой безнал)';
+          if (noteBoxEl) {
+            noteBoxEl.textContent =
+              'Набор участников, рекламу, вожатых, IT-преподавателей и учебные ноутбуки полностью берёт на себя ООО «ВОИП КОННЕКТ». Площадка получает прогнозируемую оптовую загрузку корпуса по договору.';
+          }
+          currentSummary = `Расчёт калькулятора (Аренда корпуса): ${seats} мест, ставка ${fmt.format(rate)} ₽/сут, лето ${summerShifts} заезд(ов), межсезонье ${offShifts} заезд(ов), объём ${fmt.format(totalBedNights)} койко-суток, ориентир выручки базы ${fmt.format(totalRub)} ₽.`;
+        } else {
+          // В совместной IT-смене ДОЛ получает базовое размещение + чистую премию к чеку путёвки (~900 ₽/сут за IT-статус за вычетом образовательного блока)
+          const itMarginPerNight = 950;
+          const jointBonusRub = totalBedNights * itMarginPerNight;
+          const totalDolRub = summerBaseRub + offBaseRub + jointBonusRub;
+          if (rateLabel) rateLabel.textContent = '3. Базовая себестоимость/тариф размещения вашего ДОЛ';
+          if (badgeEl) badgeEl.textContent = 'Совместный IT-трек внутри вашего ДОЛ';
+          if (bednightsEl) bednightsEl.textContent = `${fmt.format(totalBedNights)} чел.-суток`;
+          if (captionEl) captionEl.textContent = 'Базовый оборот размещения + премия ДОЛ от IT-трека:';
+          if (totalRubEl) totalRubEl.textContent = `${fmt.format(totalDolRub)} ₽`;
+          if (summerLabelEl) summerLabelEl.textContent = `База размещения (лето + каникулы)`;
+          if (summerRubEl) summerRubEl.textContent = `${fmt.format(summerBaseRub + offBaseRub)} ₽`;
+          if (offLabelEl) offLabelEl.textContent = `Доп. маржа ДОЛ на премии IT-путёвки`;
+          if (offRubEl) offRubEl.textContent = `+${fmt.format(jointBonusRub)} ₽`;
+          if (extraLabelEl) extraLabelEl.textContent = 'Затраты ДОЛ на IT-методистов и ноутбуки';
+          if (extraValEl) extraValEl.textContent = '0 ₽ (в контуре АйДаКемп)';
+          if (noteBoxEl) {
+            noteBoxEl.textContent =
+              'Лагерь сохраняет свой бренд, реестр и медицину, а АйДаКемп завозит IT-программу по образовательной лицензии (с вычетом 13% для родителей), наставников, технику и цифровую платформу смены.';
+          }
+          currentSummary = `Расчёт калькулятора (Совместная IT-смена в ДОЛ): квота ${seats} мест, базовый тариф ДОЛ ${fmt.format(rate)} ₽/сут, лето ${summerShifts} заезд(ов), межсезонье ${offShifts} заезд(ов), оборот с премией IT-трека ${fmt.format(totalDolRub)} ₽.`;
+        }
+      };
+
+      seatsRange.addEventListener('input', () => {
+        seatsNum.value = seatsRange.value;
+        recalc();
+      });
+      seatsNum.addEventListener('input', recalc);
+      rateRange.addEventListener('input', () => {
+        rateNum.value = rateRange.value;
+        recalc();
+      });
+      rateNum.addEventListener('input', recalc);
+      summerRange.addEventListener('input', recalc);
+      offRange.addEventListener('input', recalc);
+      modeRadios.forEach((r) => r.addEventListener('change', recalc));
+
+      root.querySelectorAll<HTMLButtonElement>('[data-calc-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.calcPreset;
+          if (p === 'full-season') {
+            modeRadios.forEach((r) => (r.checked = r.value === 'rent'));
+            seatsNum.value = '50';
+            rateNum.value = '3600';
+            summerRange.value = '5';
+            offRange.value = '3';
+          } else if (p === 'offseason-only') {
+            modeRadios.forEach((r) => (r.checked = r.value === 'rent'));
+            seatsNum.value = '45';
+            rateNum.value = '3400';
+            summerRange.value = '0';
+            offRange.value = '4';
+          } else if (p === 'joint-dol') {
+            modeRadios.forEach((r) => (r.checked = r.value === 'joint'));
+            seatsNum.value = '40';
+            rateNum.value = '3500';
+            summerRange.value = '4';
+            offRange.value = '1';
+          }
+          recalc();
+        });
+      });
+
+      applyBtn?.addEventListener('click', () => {
+        recalc();
+        const mode = getMode();
+        window.dispatchEvent(
+          new CustomEvent('partner:attach-context', {
+            detail: {
+              summary: currentSummary,
+              track: mode === 'joint' ? 'Совместная IT-смена / платформа ДОЛ' : 'Аренда корпуса / загрузка базы',
+              capacity: `${seatsNum.value} мест`,
+            },
+          }),
+        );
+        const formEl = document.getElementById('partner-form');
+        formEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      recalc();
+    });
+  }
+
+  initPartnerCalculators();
+  document.addEventListener('astro:page-load', initPartnerCalculators);
+</script>

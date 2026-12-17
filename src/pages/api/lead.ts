@@ -229,11 +229,13 @@ function buildTgText(body: Record<string, string>, crmId?: number | null, spamWa
 
   const isReferral = source === 'refer';
   const isWaitlist = body.form_id === 'shifts_book_waitlist';
+  const isPartnerB2B = source === 'partners_b2b';
   const lines: string[] = [];
 
   // Заголовок
   lines.push(
-    isWaitlist ? '⏳ <b>Заявка в лист ожидания!</b>'
+    isPartnerB2B ? '🤝 <b>Партнёрская заявка: база / ДОЛ (B2B)</b>'
+      : isWaitlist ? '⏳ <b>Заявка в лист ожидания!</b>'
       : isReferral ? '🎁 <b>Реферальная заявка!</b>'
       : '🎯 <b>Новая заявка АйДаКемп</b>'
   );
@@ -243,8 +245,17 @@ function buildTgText(body: Record<string, string>, crmId?: number | null, spamWa
   lines.push('');
 
   // Контакт
-  if (body.name) lines.push(`🙋 <b>${esc(body.name)}</b>`);
-  lines.push(`📞 <b>${esc(phone)}</b>  |  👶 ${esc(age) || '—'}  |  🏕 ${esc(shift) || '—'}`);
+  if (isPartnerB2B) {
+    if (body.contact_person || body.name) lines.push(`👤 <b>${esc(body.contact_person || body.name)}</b>`);
+    if (body.venue_name) lines.push(`🏛 Объект: <b>${esc(body.venue_name)}</b>`);
+    if (body.venue_capacity) lines.push(`📍 Параметры: ${esc(body.venue_capacity)}`);
+    if (body.partner_track || shift) lines.push(`🧭 Контур: <b>${esc(body.partner_track || shift)}</b>`);
+    lines.push(`📞 <b>${esc(phone)}</b>${body.email ? `  |  ✉️ <code>${esc(body.email)}</code>` : ''}`);
+    if (body.partner_notes) lines.push(`💬 ${esc(String(body.partner_notes).slice(0, 400))}`);
+  } else {
+    if (body.name) lines.push(`🙋 <b>${esc(body.name)}</b>`);
+    lines.push(`📞 <b>${esc(phone)}</b>  |  👶 ${esc(age) || '—'}  |  🏕 ${esc(shift) || '—'}`);
+  }
   if (body.call_time) lines.push(`⏰ Позвонить: <b>${esc(body.call_time)}</b>`);
   // Промокод виден менеджеру сразу в шапке: по нему считается скидка и трансфер,
   // а не только в примечании CRM.
@@ -445,8 +456,9 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    // Andata — событие order_new. Для подозрительных заявок не отравляем конверсии.
-    if (crmId && !isSuspicious) {
+    // Andata — событие order_new (только розничные семейные заявки, не B2B партнёры).
+    // Для подозрительных заявок не отравляем конверсии.
+    if (crmId && !isSuspicious && source !== 'partners_b2b') {
       void sendAndataEvent({
         eventName: 'order_new',
         source: 'aidacamp-site',

@@ -1,0 +1,184 @@
+---
+import { Icon } from 'astro-icon/components';
+import { VENUE_READINESS_CRITERIA } from '../../data/partnersPortal';
+---
+
+<section id="readiness-checklist" class="py-12 md:py-16 bg-slate-50 border-y border-slate-200" data-readiness-widget>
+  <div class="mx-auto max-w-[1312px] px-4">
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-[760px]">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#fdf6ec] border border-[#f5d4a4] px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8c540c]">
+          <Icon name="bi:clipboard2-check" class="bi bi-clipboard2-check text-[13px]" aria-hidden="true" />
+          <span>Интерактивный бриф площадки</span>
+        </span>
+        <h2 class="mt-3 text-[26px] md:text-[36px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">
+          Чек-лист готовности объекта из 7 пунктов и подбор модели договора
+        </h2>
+        <p class="mt-3 text-[16px] leading-[1.65] text-slate-700">
+          Отметьте параметры вашей базы отдыха, пансионата или детского лагеря — виджет покажет подходящий юридический контур и позволит в один клик приложить бриф к заявке или распечатать на A4 для собственника.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        data-print-brief
+        class="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border border-slate-300 bg-white px-5 py-2.5 text-[14px] font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-100 print:hidden"
+      >
+        <Icon name="bi:printer" class="bi bi-printer text-[16px] text-slate-700" aria-hidden="true" />
+        <span>Версия брифа для печати / PDF</span>
+      </button>
+    </div>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start">
+      <div class="lg:col-span-8 space-y-3.5">
+        {VENUE_READINESS_CRITERIA.map((item) => (
+          <label
+            class="card-shadow flex cursor-pointer items-start gap-4 rounded-[16px] border border-slate-200 bg-white p-4 md:p-5 transition-colors has-[:checked]:border-[#2fa768] has-[:checked]:bg-[#f7fcf9]"
+          >
+            <input
+              type="checkbox"
+              value={item.id}
+              data-crit-title={item.category}
+              checked
+              class="mt-1.5 h-5 w-5 shrink-0 cursor-pointer accent-[#2fa768]"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-[8px] bg-slate-100 px-2.5 py-0.5 text-[12px] font-semibold text-slate-700">
+                  <Icon name={item.icon} class="bi text-[13px] text-primary" aria-hidden="true" />
+                  <span>{item.category}</span>
+                </span>
+                <span class="text-[12px] font-medium text-slate-500">
+                  {item.weight === 'must' ? 'Базовый стандарт смены' : 'Выбор правового режима'}
+                </span>
+              </div>
+              <h3 class="mt-2 text-[17px] md:text-[18px] font-bold leading-[1.3] text-slate-900">
+                {item.title}
+              </h3>
+              <p class="mt-1.5 text-[15px] leading-[1.6] text-slate-700">
+                {item.standard}
+              </p>
+              <p class="mt-2 text-[14px] leading-[1.5] text-slate-600 border-t border-slate-100 pt-2">
+                <strong class="font-semibold text-slate-800">В договоре:</strong> {item.contractClause}
+              </p>
+            </div>
+          </label>
+        ))}
+      </div>
+
+      <!-- Сводное заключение по отмеченным пунктам -->
+      <div class="lg:col-span-4 lg:sticky lg:top-20 rounded-[20px] bg-navy-950 p-6 text-white shadow-[0_12px_32px_rgba(13,26,43,0.2)]">
+        <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#ffd1a3]">Диагностика объекта</span>
+        <p class="mt-2 text-[28px] font-extrabold leading-[1.1] text-white" id="chk-score-title">
+          7 из 7 пунктов
+        </p>
+        <p class="mt-2 text-[15px] leading-[1.55] text-white/85" id="chk-recommendation">
+          Объект полностью подходит под летний сезон 2027 (прямая аренда корпуса либо совместная IT-смена) и круглогодичные каникулярные заезды.
+        </p>
+
+        <div class="mt-5 rounded-[14px] border border-white/12 bg-white/8 p-4">
+          <p class="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#ffd1a3]">Рекомендуемая модель договора</p>
+          <p class="mt-1 text-[15px] font-bold text-white" id="chk-contract-model">
+            Модель А или Б: Реестровый ДОЛ — прямой выкуп корпуса на сезон или совместный IT-трек
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-chk-apply
+          class="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-primary px-5 py-3.5 text-[15px] font-semibold text-[#1e2430] transition-all duration-200 hover:bg-primary-light print:hidden"
+        >
+          <span>Прикрепить чек-лист к заявке</span>
+          <Icon name="bi:arrow-down-circle" class="bi bi-arrow-down-circle text-[17px]" aria-hidden="true" />
+        </button>
+
+        <p class="mt-3 text-[13px] leading-[1.45] text-white/70">
+          Даже если 1–2 пункта пока под вопросом (например, скорость Wi-Fi в корпусе или статус в реестре), отметьте фактическую картину — мы предложим рабочее техническое или межсезонное решение.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  function initReadinessChecklist() {
+    document.querySelectorAll<HTMLElement>('[data-readiness-widget]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const boxes = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+      const scoreEl = root.querySelector<HTMLElement>('#chk-score-title');
+      const recEl = root.querySelector<HTMLElement>('#chk-recommendation');
+      const modelEl = root.querySelector<HTMLElement>('#chk-contract-model');
+      const applyBtn = root.querySelector<HTMLButtonElement>('[data-chk-apply]');
+      const printBtn = root.querySelector<HTMLButtonElement>('[data-print-brief]');
+
+      let summaryText = '';
+
+      const update = () => {
+        const checked = boxes.filter((b) => b.checked);
+        const unchecked = boxes.filter((b) => !b.checked);
+        const hasRegistry = boxes.find((b) => b.value === 'registry')?.checked ?? false;
+        const count = checked.length;
+
+        if (scoreEl) scoreEl.textContent = `${count} из ${boxes.length} пунктов`;
+
+        if (count >= 6 && hasRegistry) {
+          if (recEl) {
+            recEl.textContent =
+              'Объект подходит под летний сезон 2027 (прямая аренда корпуса либо совместная IT-смена) и круглогодичные каникулярные заезды.';
+          }
+          if (modelEl) {
+            modelEl.textContent =
+              'Модель А / Б: Реестровый объект — прямой договор размещения или совместная IT-смена';
+          }
+        } else if (!hasRegistry && count >= 4) {
+          if (recEl) {
+            recEl.textContent =
+              'Инфраструктура подходит для каникулярных выездов в межсезонье (осень, зима, весна) и семейных программ. Для лета обсудим дорожную карту включения в реестр.';
+          }
+          if (modelEl) {
+            modelEl.textContent =
+              'Модель В: Загородный отель / база вне реестра — межсезонье + рамочный план на сезон';
+          }
+        } else {
+          if (recEl) {
+            recEl.textContent =
+              'Нужна индивидуальная сверка на 15-минутном созвоне: проверим, какие пункты можно закрыть нашим оборудованием (роутеры, техника) или форматом коротких интенсивов.';
+          }
+          if (modelEl) {
+            modelEl.textContent = 'Индивидуальный разбор объекта и подключение цифровой платформы';
+          }
+        }
+
+        const checkedNames = checked.map((b) => b.dataset.critTitle).join(', ');
+        const missingNames = unchecked.map((b) => b.dataset.critTitle).join(', ');
+        summaryText = `Чек-лист площадки (${count}/${boxes.length}): есть [${checkedNames || '—'}]${
+          missingNames ? `; уточнить [${missingNames}]` : ''
+        }.`;
+      };
+
+      boxes.forEach((b) => b.addEventListener('change', update));
+      printBtn?.addEventListener('click', () => window.print());
+
+      applyBtn?.addEventListener('click', () => {
+        update();
+        const hasRegistry = boxes.find((b) => b.value === 'registry')?.checked ?? false;
+        window.dispatchEvent(
+          new CustomEvent('partner:attach-context', {
+            detail: {
+              summary: summaryText,
+              track: hasRegistry ? 'Аренда корпуса / загрузка базы' : 'Загрузка межсезонья (отель / база)',
+            },
+          }),
+        );
+        document.getElementById('partner-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      update();
+    });
+  }
+
+  initReadinessChecklist();
+  document.addEventListener('astro:page-load', initReadinessChecklist);
+</script>
