@@ -105,3 +105,27 @@ describe('POST /api/lead — партнёрский портал владель�
     expect(sendAndataEvent).not.toHaveBeenCalled();
   });
 });
+
+describe('/partners/* — изоляция от розничных клиентов, поиска по сайту и индексации', () => {
+  it('не содержит ссылок на /partners/ в Header, Footer и /legal/, закрыт через noindex/nofollow, sitemap и pagefind', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const repoRoot = path.resolve(import.meta.dirname, '../..');
+
+    for (const rel of ['src/components/Header.astro', 'src/components/Footer.astro', 'src/pages/legal.astro']) {
+      const content = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      expect(content, `${rel} не должен ссылаться на /partners/`).not.toMatch(/href=["']\/partners\//);
+    }
+
+    for (const page of ['index.astro', 'arenda-bazy.astro', 'it-smena-i-platforma.astro', 'trebovaniya-i-dokumenty.astro']) {
+      const content = fs.readFileSync(path.join(repoRoot, 'src/pages/partners', page), 'utf8');
+      expect(content, `${page} должен иметь noindex={true}`).toContain('noindex={true}');
+      expect(content, `${page} должен иметь nofollow={true}`).toContain('nofollow={true}');
+      expect(content, `${page} должен быть исключён из Pagefind`).toContain('excludeFromSearch={true}');
+      expect(content, `${page} main должен иметь data-pagefind-ignore`).toContain('data-pagefind-ignore="all"');
+    }
+
+    const astroCfg = fs.readFileSync(path.join(repoRoot, 'astro.config.mjs'), 'utf8');
+    expect(astroCfg).toContain("!page.includes('/partners/')");
+  });
+});
