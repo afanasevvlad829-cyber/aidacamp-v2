@@ -129,4 +129,32 @@ describe('POST /api/lead — устойчивость критического �
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false });
   });
+
+  it('показывает блок мессенджеров и тихо помечает пустой номер как вероятного бота', async () => {
+    fetchWithTimeout.mockImplementation(async (url: string) => {
+      if (url.includes('crm.test')) {
+        return okResponse({
+          id: 54321,
+          presence: { whatsapp: 'no', telegram: 'no', max: 'unknown', telegram_username: null },
+          antibot: { suspicious: false, spam_reason: null, empty_presence: true },
+        });
+      }
+      return okResponse();
+    });
+    const res = await POST({
+      request: request({
+        phone: '+79779702819',
+        shift: '1 смена',
+        utm_source: 'yandex',
+      }),
+    } as never);
+    expect(res.status).toBe(200);
+    const tgCall = fetchWithTimeout.mock.calls.find(([u]) => String(u).includes('api.telegram.org'));
+    expect(tgCall).toBeTruthy();
+    const tgPayload = JSON.parse(String((tgCall?.[1] as RequestInit).body));
+    expect(tgPayload.disable_notification).toBe(true);
+    expect(tgPayload.text).toContain('Мессенджеры:');
+    expect(tgPayload.text).toContain('<s>WhatsApp</s>');
+    expect(tgPayload.text).toContain('высокая вероятность бота');
+  });
 });

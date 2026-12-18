@@ -118,15 +118,37 @@ export async function saveLeadToPg(
  * ночного моста AlfaCRM→aidaplus. Best-effort: секрет/сеть недоступны — не блокируем
  * заявку, она всё равно есть в AlfaCRM/Telegram/ФС/PG.
  */
-export async function sendToAidaplus(
+export type PresenceState = 'yes' | 'no' | 'unknown';
+
+export interface LeadPresence {
+  whatsapp?: PresenceState | null;
+  telegram?: PresenceState | null;
+  max?: PresenceState | null;
+  telegram_username?: string | null;
+  max_username?: string | null;
+}
+
+export interface LeadAntibot {
+  suspicious?: boolean;
+  spam_reason?: string | null;
+  empty_presence?: boolean;
+}
+
+export interface AidaplusLeadResult {
+  crmId: number | null;
+  presence: LeadPresence | null;
+  antibot: LeadAntibot | null;
+}
+
+export async function sendToAidaplusWithPresence(
   body: Record<string, unknown>,
   crmId: number | null,
-): Promise<number | null> {
+): Promise<AidaplusLeadResult> {
   const secret = process.env.AIDAPLUS_LEADS_WEBHOOK_SECRET;
   const url = process.env.AIDAPLUS_LEADS_WEBHOOK_URL || 'https://aidaplus.ru/api/leads/webhook';
   if (!secret) {
     console.error('[lead] AIDAPLUS_LEADS_WEBHOOK_SECRET is not configured');
-    return null;
+    return { crmId: null, presence: null, antibot: null };
   }
   try {
     const response = await fetchWithTimeout(url, {
@@ -136,18 +158,34 @@ export async function sendToAidaplus(
       // под этим id, чтобы ночной мост AlfaCRM→aidaplus её обновил, а не задвоил.
       body: JSON.stringify({ site: 'aidacamp', crm_id: crmId ?? undefined, ...body }),
     }, AIDAPLUS_WEBHOOK_TIMEOUT_MS);
-    const data = await response.json().catch(() => null) as { id?: number | string; error?: string } | null;
+    const data = await response.json().catch(() => null) as {
+      id?: number | string;
+      presence?: LeadPresence | null;
+      antibot?: LeadAntibot | null;
+      error?: string;
+    } | null;
     const id = typeof data?.id === 'number' ? data.id
       : typeof data?.id === 'string' && data.id ? Number(data.id) : null;
     if (!response.ok || !Number.isInteger(id) || id! <= 0) {
       console.error(`[lead] AidaPlus webhook failed: HTTP ${response.status}, id missing`);
-      return null;
+      return { crmId: null, presence: null, antibot: null };
     }
-    return id;
+    return {
+      crmId: id,
+      presence: data?.presence ?? null,
+      antibot: data?.antibot ?? null,
+    };
   } catch (error) {
     console.error('[lead] AidaPlus webhook request failed:', error instanceof Error ? error.message : String(error));
-    return null;
+    return { crmId: null, presence: null, antibot: null };
   }
+}
+
+export async function sendToAidaplus(
+  body: Record<string, unknown>,
+  crmId: number | null,
+): Promise<number | null> {
+  return (await sendToAidaplusWithPresence(body, crmId)).crmId;
 }
 
 /**
@@ -216,7 +254,66 @@ function esc(s: unknown): string {
     .replace(/>/g, '&gt;');
 }
 
-function buildTgText(body: Record<string, string>, crmId?: number | null, spamWarning?: string): string {
+function phoneDigits(phone: string): string {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('8')) d = '7' + d.slice(1);
+  if (d.length === 10) d = '7' + d;
+  return d;
+}
+
+function isEmptyPresence(presence: LeadPresence | null | undefined): boolean {
+  return Boolean(
+    presence
+    && presence.whatsapp === 'no'
+    && presence.telegram !== 'yes'
+    && presence.max !== 'yes',
+  );
+}
+
+function messengerLine(
+  label: string,
+  state: PresenceState | null | undefined,
+  link?: { href: string; text: string } | null,
+  note?: string,
+): string {
+  if (state === 'yes') {
+    const tail = link ? ` <a href="${link.href}">${esc(link.text)}</a>` : note ? ` ${esc(note)}` : '';
+    return `${label} ✅${tail}`;
+  }
+  if (state === 'no') return `<s>${label}</s>`;
+  return `${label} ?`;
+}
+
+function renderMessengerLines(presence: LeadPresence | null | undefined, phone: string): string[] {
+  if (!presence) return [];
+  const digits = phoneDigits(phone);
+  const tgUser = (presence.telegram_username || '').replace(/^@/, '');
+  const tgLink = tgUser
+    ? { href: `https://t.me/${tgUser}`, text: `@${tgUser}` }
+    : digits ? { href: `https://t.me/+${digits}`, text: `t.me/+${digits}` } : null;
+  const waLink = digits ? { href: `https://wa.me/${digits}`, text: `wa.me/${digits}` } : null;
+  const maxUser = (presence.max_username || '').replace(/^@/, '');
+  const maxLink = maxUser ? { href: `https://max.ru/${maxUser}`, text: `max.ru/${maxUser}` } : null;
+
+  const lines = [
+    '<b>📱 Мессенджеры:</b>',
+    messengerLine('Telegram', presence.telegram, tgLink),
+    messengerLine('WhatsApp', presence.whatsapp, waLink),
+    messengerLine('MAX', presence.max, maxLink, 'есть в контактах'),
+  ];
+  if (isEmptyPresence(presence)) {
+    lines.push('⚠️ Номер не найден ни в WA, ни в TG/MAX — высокая вероятность бота');
+  }
+  return lines;
+}
+
+function buildTgText(
+  body: Record<string, string>,
+  crmId?: number | null,
+  spamWarning?: string,
+  presence?: LeadPresence | null,
+  antibot?: LeadAntibot | null,
+): string {
   const {
     phone, age, shift, source,
     utm_source, utm_medium, utm_campaign, utm_content, utm_term,
@@ -239,8 +336,9 @@ function buildTgText(body: Record<string, string>, crmId?: number | null, spamWa
       : isReferral ? '🎁 <b>Реферальная заявка!</b>'
       : '🎯 <b>Новая заявка АйДаКемп</b>'
   );
-  if (spamWarning) {
-    lines.push(`🤖 <b>${esc(spamWarning)}</b>`);
+  const warningText = spamWarning || (antibot?.suspicious && antibot.spam_reason ? antibot.spam_reason : '');
+  if (warningText) {
+    lines.push(`🤖 <b>${esc(warningText)}</b>`);
   }
   lines.push('');
 
@@ -262,6 +360,13 @@ function buildTgText(body: Record<string, string>, crmId?: number | null, spamWa
   if (body.promo) lines.push(`🎫 Промокод: <b>${esc(body.promo)}</b>`);
   if (isReferral) lines.push('→ Отправить мерч тому кто поделился!');
   lines.push('');
+
+  const messengerLines = renderMessengerLines(presence, phone || '');
+  if (messengerLines.length > 0) {
+    lines.push(...messengerLines, '');
+  } else if (antibot?.empty_presence) {
+    lines.push('⚠️ Номер не найден ни в WA, ни в TG/MAX — высокая вероятность бота', '');
+  }
 
   // Источник
   const hasSource = utm_source || utm_medium || utm_campaign || utm_term || yclid || ysclid || gclid || referrer;
@@ -442,9 +547,12 @@ export const POST: APIRoute = async ({ request }) => {
     // suspicious + spam_reason (CRM ставит метку «Спам?» и не шлёт автоприветствие).
     const crmPayload: Record<string, unknown> = {
       ...body,
+      ...(ip ? { ip } : {}),
       ...(isSuspicious ? { suspicious: true, spam_reason: spamReason } : {}),
     };
-    const crmId = isTestLead ? null : await sendToAidaplus(crmPayload, null);
+    const { crmId, presence, antibot } = isTestLead
+      ? { crmId: null, presence: null, antibot: null }
+      : await sendToAidaplusWithPresence(crmPayload, null);
 
     // PG лог (best-effort)
     await saveLeadToPg(body, { ip, userAgent, crmId, visitorId });
@@ -486,7 +594,8 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ ok: true, tg: false, crm_id: crmId, verdict }), { status: 200 });
     }
 
-    const text = buildTgText(body, crmId, spamReason);
+    const text = buildTgText(body, crmId, spamReason, presence, antibot);
+    const isSilentTg = isSuspicious || Boolean(antibot?.empty_presence) || isEmptyPresence(presence);
 
     let tgData: any;
     try {
@@ -497,7 +606,7 @@ export const POST: APIRoute = async ({ request }) => {
           chat_id: chatId,
           text,
           parse_mode: 'HTML',
-          ...(isSuspicious ? { disable_notification: true } : {}),
+          ...(isSilentTg ? { disable_notification: true } : {}),
         }),
       }, TELEGRAM_TIMEOUT_MS);
       tgData = await res.json();
