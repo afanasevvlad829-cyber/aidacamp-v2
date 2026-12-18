@@ -289,6 +289,9 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
     }
   }
   const response = await next();
+  if ((path === '/partners' || path.startsWith('/partners/')) && !/\.(svg|png|jpe?g|webp|avif|ico)$/i.test(path)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

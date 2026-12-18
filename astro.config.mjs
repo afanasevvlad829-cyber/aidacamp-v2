@@ -128,6 +128,7 @@ export default defineConfig({
         !page.includes('/leto-dlya-sebya/') && // noindex={true}, лендинг только под РСЯ (глэмпинги/отели), не для органики
         !page.includes('/privacy-policy/') && // noindex, follow — политика конфиденциальности, не для органики
         !page.includes('/press/') && // noindex — страница для прессы, не для органики
+        !page.includes('/partners/') && // закрытый B2B-портал по прямой ссылке (noindex, nofollow)
         // noindex + лежала в sitemap = смешанный сигнал; внутренняя витрина призов за
         // лагерные рубли, ссылка только из портала. Labrika 07.08.2026 (sitemap-сироты).
         !page.includes('/vitrina/') &&

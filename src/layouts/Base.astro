@@ -41,6 +41,10 @@ interface Props {
   preloadFonts?: boolean;
   /** Запрет индексации страницы поисковиками (robots: noindex, follow) */
   noindex?: boolean;
+  /** Запрет обхода ссылок на странице (robots: ..., nofollow) */
+  nofollow?: boolean;
+  /** Полностью исключить страницу (включая title и body) из индекса Pagefind */
+  excludeFromSearch?: boolean;
   /** Переопределяет self-canonical. Если не задан — строится из Astro.url.pathname. */
   canonical?: string;
   /** Скрыть нижнюю AgeBar-плашку с летними сменами (сезонные лендинги: осень/зима/весна) */
@@ -73,6 +77,8 @@ const {
   heroPreloadDesktopSrcset,
   preloadFonts = true,
   noindex = false,
+  nofollow = false,
+  excludeFromSearch = false,
   canonical: canonicalProp,
   hideAgeBar = false,
   hideMarketingWidgets = false,
@@ -120,7 +126,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
       : heroPreloadDesktop && <link rel="preload" as="image" media="(min-width: 768px)" href={heroPreloadDesktop} type="image/avif" fetchpriority="high" />
     }
     <meta name="description" content={description} />
-    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
+    <meta name="robots" content={`${noindex ? 'noindex' : 'index'}, ${nofollow ? 'nofollow' : 'follow'}`} />
     <meta name="zen-verification" content="bGXeSELNzYWCrN3Ewdwmlygt2cmc8kFg2S9YKuZ5WxhhN92yXsX575rcs6E47eyL" />
     <!-- Mobile address bar / Android task switcher color (бренд orange) -->
     <meta name="theme-color" content="#ec9b44" media="(prefers-color-scheme: light)">
@@ -281,7 +287,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
       import '../scripts/dynamic-prices-client';
     </script>
   </head>
-  <body class="font-sans text-[var(--color-text)] bg-white antialiased">
+  <body class="font-sans text-[var(--color-text)] bg-white antialiased" data-pagefind-ignore={excludeFromSearch ? 'all' : undefined}>
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-white focus:font-semibold focus:shadow-lg">Перейти к содержимому</a>
     <slot />
     {/* Organization JSON-LD — на всех страницах, кроме главной: там уже есть более
