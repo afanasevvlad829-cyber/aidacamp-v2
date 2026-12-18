@@ -22,7 +22,7 @@ interface Row {
   remaining: number | null;
 }
 
-const rows =
+const activeRows =
   (await query<Row>(
     `SELECT c.name, c.description, c.category, c.img_url, c.qty,
             s.bongere_price AS price,
@@ -32,6 +32,36 @@ const rows =
       WHERE c.archived = FALSE
       ORDER BY s.bongere_price DESC NULLS LAST, c.name`,
   )) ?? [];
+
+// Между сменами (когда все призы прошлой смены убраны в архив, а новая закупка
+// ещё не заведена) показываем витрину последней смены как образец ассортимента,
+// не возвращая уже розданный склад в штабную админку /portal/prizes/.
+const isShowcase = activeRows.length === 0;
+let rows = activeRows;
+if (isShowcase) {
+  rows =
+    (await query<Row>(
+      `SELECT c.name, c.description, c.category, c.img_url, c.qty,
+              s.bongere_price AS price,
+              c.qty AS remaining
+         FROM portal_prize_custom c
+         LEFT JOIN portal_prize_state s ON s.prize_id = c.slug
+        WHERE c.slug LIKE 's3-%'
+        ORDER BY s.bongere_price DESC NULLS LAST, c.name`,
+    )) ?? [];
+  if (rows.length === 0) {
+    rows =
+      (await query<Row>(
+        `SELECT c.name, c.description, c.category, c.img_url, c.qty,
+                s.bongere_price AS price,
+                c.qty AS remaining
+           FROM portal_prize_custom c
+           LEFT JOIN portal_prize_state s ON s.prize_id = c.slug
+          WHERE COALESCE(c.is_base, FALSE) = TRUE AND c.qty > 0
+          ORDER BY s.bongere_price DESC NULLS LAST, c.name`,
+      )) ?? [];
+  }
+}
 
 const items = rows.map((r) => ({ ...r, qty: Number(r.qty), price: r.price == null ? null : Number(r.price), remaining: Number(r.remaining ?? 0) }));
 const fmt = (n: number) => new Intl.NumberFormat('ru-RU').format(n);
@@ -47,7 +77,9 @@ const totalLeft = items.reduce((s, i) => s + i.remaining, 0);
     <header class="v-head">
       <h1 class="v-title">Витрина призов</h1>
       <p class="v-sub">
-        Что можно купить за лагерные рубли. Осталось {totalLeft} {totalLeft % 10 === 1 && totalLeft % 100 !== 11 ? 'штука' : 'штук'} на {items.length} позиций.
+        {isShowcase
+          ? `Что можно купить за лагерные рубли — ассортимент смены (${items.length} позиций, ${totalLeft} шт.).`
+          : `Что можно купить за лагерные рубли. Осталось ${totalLeft} ${totalLeft % 10 === 1 && totalLeft % 100 !== 11 ? 'штука' : 'штук'} на ${items.length} позиций.`}
       </p>
     </header>
 
@@ -68,7 +100,7 @@ const totalLeft = items.reduce((s, i) => s + i.remaining, 0);
               {it.description && <p class="v-descr">{it.description}</p>}
               <div class="v-foot">
                 <span class="v-price">{it.price != null ? `${fmt(it.price)} ₽` : '—'}</span>
-                <span class="v-left">{it.remaining > 0 ? `осталось ${it.remaining}` : 'нет в наличии'}</span>
+                <span class="v-left">{isShowcase ? `${it.remaining} шт. в смене` : (it.remaining > 0 ? `осталось ${it.remaining}` : 'нет в наличии')}</span>
               </div>
             </div>
           </article>
