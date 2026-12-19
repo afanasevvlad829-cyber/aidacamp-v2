@@ -49,3 +49,11 @@ export const CAMP_PRICE_FROM = PRICE_MIN;
 // id смены, к которой относится CAMP_PRICE_FROM — используй для data-shift-link
 // у ссылок «от {CAMP_PRICE_FROM}», чтобы ссылка не отставала от смены при смене сезона.
 export const CAMP_PRICE_FROM_ID = PRICE_MIN_ID;
+export const STAT_GROUP_MAX = '8';
+export const STAT_TEACHER_RATIO = '1 преподаватель на 6–8 школьников';
+export const STAT_COUNSELOR_RATIO = 'не более 8–10 ребят на одного вожатого (вожатые работают парами)';
+export const STAT_LESSONS_PER_DAY = 'два IT-занятия в день по 90 минут';
+export const STAT_ROOMS_VOROBI = '2–3 человека';
+export const STAT_ROOMS_IZUMRUD = '2–4 человека';
+export const STAT_MEALS_PER_DAY = '5-разовое питание';
+export const STAT_MEDIC_24_7 = 'медработник круглосуточно';
