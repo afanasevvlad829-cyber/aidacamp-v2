@@ -8,8 +8,10 @@ import {
   PRICE_LETO_2027_FULL,
   PRICE_VESNA,
   PRICE_ZIMA,
+  SEATS_PER_SHIFT_2027,
   SPRING_2027,
   SUMMER_2027,
+  SUMMER_2027_PRELIMINARY,
   TRANSFER_POINT,
   TRANSFER_PRICE_FMT,
   VYCHET_LETO_2027,
@@ -17,17 +19,20 @@ import {
   VYCHET_ZIMA,
   allShiftsIncludingArchived,
   mainShifts,
-  SEATS_PER_SHIFT_2027,
   shiftDatesFull,
   shiftDatesShort,
   shiftYearLabel,
 } from '../data/shifts';
 import {
+  STAT_COUNSELOR_RATIO,
   STAT_DISTANCE,
   STAT_FOUNDED_YEAR,
+  STAT_GROUP_MAX,
   STAT_KIDS,
+  STAT_LESSONS_PER_DAY,
   STAT_LICENSE,
   STAT_RATING,
+  STAT_TEACHER_RATIO,
 } from '../data/contacts';
 import { VOROBI } from '../data/locations';
 import '../styles/global.css';
@@ -47,6 +52,7 @@ const SUMMER_DURATION = SUMMER_2027[0].duration;
 const SUMMER_COUNT = SUMMER_2027.length;
 const SUMMER_FIRST_DATES = shiftDatesShort(SUMMER_2027[0]);
 const SUMMER_LAST_DATES = shiftDatesShort(SUMMER_2027[SUMMER_COUNT - 1]);
+const SUMMER_PRELIM_TAG = SUMMER_2027_PRELIMINARY ? ' (предварительная сетка дат)' : '';
 const WINTER_SHIFT = allShiftsIncludingArchived.find((s) => s.id === 'shift-winter-1') ?? mainShifts[0];
 const WINTER_DATES = shiftDatesFull(WINTER_SHIFT);
 const WINTER_YEAR = shiftYearLabel(WINTER_SHIFT);
@@ -67,25 +73,25 @@ const formatRows = [
   {
     criterion: 'Длительность',
     weekendOnly: '2 дня (суббота и воскресенье) — у АйДаКемп такого формата нет.',
-    shortShift: `Зима (${DAYS_ZIMA}) и весна ${SPRING_YEAR} (ориентир ${DAYS_VESNA}) в «Воробьях»; летом ${SUMMER_YEAR} — ${SUMMER_COUNT} смены по ${SUMMER_DURATION} в «Изумруде».`,
+    shortShift: `Зима (${DAYS_ZIMA}, лист ожидания) и предварительная весна ${SPRING_YEAR} (${DAYS_VESNA}) в «Воробьях»; летом ${SUMMER_YEAR} — ${SUMMER_COUNT} смены по ${SUMMER_DURATION}${SUMMER_PRELIM_TAG} в «Изумруде», недельных смен летом нет.`,
     weekendSchool: 'Регулярные занятия 1 раз в неделю по субботам или воскресеньям в учебный год.',
   },
   {
     criterion: 'Что успевает участник',
-    weekendOnly: `Утро субботы уходит на дорогу (${STAT_DISTANCE} от МКАД, ~1 час от ${TRANSFER_POINT}), заселение и знакомство с отрядом, а уже в воскресенье вечером нужно уезжать — проектный цикл не помещается в уикенд.`,
-    shortShift: 'Полный цикл программы: два IT-занятия в день, командный хакатон в середине смены и финальная защита проекта.',
+    weekendOnly: `Утро субботы уходит на дорогу (до «Воробьёв» — ${VOROBI.distance}, ${VOROBI.driveTime}; летом до «Изумруда» — ${STAT_DISTANCE} от МКАД), заселение и знакомство с отрядом, а уже в воскресенье вечером нужно уезжать — проектный цикл не помещается в уикенд.`,
+    shortShift: `Полный цикл программы: ${STAT_LESSONS_PER_DAY}, командный хакатон в середине смены и финальная защита проекта.`,
     weekendSchool: 'Последовательное освоение Python, Roblox, Minecraft или 3D без выезда и ночёвки.',
   },
   {
     criterion: 'Гаджеты и режим',
     weekendOnly: 'За два дня не удаётся пройти полноценную проектную смену в режиме лагеря.',
     shortShift: 'Смартфоны сдаются в именной бокс (позвонить родителям можно в любой момент), живые игры, лес, бассейн летом и лагерные рубли.',
-    weekendSchool: 'Очный формат в Москве на 1,5–2 часа в выходной как дополнение к школьной неделе.',
+    weekendSchool: 'Очный формат в Москве на выходных как дополнение к школьной неделе.',
   },
   {
     criterion: 'Площадка и стоимость',
     weekendOnly: 'Не продаём фиктивные 2-дневные выезды и не вводим искусственный тариф выходного дня.',
-    shortShift: `Зима ${WINTER_YEAR} в «Воробьях» — ${PRICE_ZIMA} (${DAYS_ZIMA}, лист ожидания, вычет до ${VYCHET_ZIMA}); весна ${SPRING_YEAR} — ориентир ${PRICE_VESNA} (${DAYS_VESNA}, вычет до ${VYCHET_VESNA}); лето ${SUMMER_YEAR} — ранняя цена ${PRICE_LETO_2027} вместо ${PRICE_LETO_2027_FULL} за ${SUMMER_DURATION} (депозит ${DEPOSIT_LETO_2027}, вычет до ${VYCHET_LETO_2027}).`,
+    shortShift: `Зима ${WINTER_YEAR} в «Воробьях» — ${PRICE_ZIMA} (${DAYS_ZIMA}, лист ожидания, вычет до ${VYCHET_ZIMA}); весна ${SPRING_YEAR} — ориентир ${PRICE_VESNA} (${DAYS_VESNA}, вычет до ${VYCHET_VESNA}); лето ${SUMMER_YEAR}${SUMMER_PRELIM_TAG} — ранняя цена ${PRICE_LETO_2027} вместо ${PRICE_LETO_2027_FULL} за ${SUMMER_DURATION} (возвратный депозит ${DEPOSIT_LETO_2027}, вычет до ${VYCHET_LETO_2027}).`,
     weekendSchool: 'Учебные классы школы #АйДаКодить в Москве и онлайн-группы (условия на codims.ru).',
   },
 ];
@@ -102,12 +108,12 @@ const scenarios = [
     ],
   },
   {
-    badge: 'Сценарий 2 · Каникулярный выезд с проживанием',
-    title: `Вместо 2 дней — выезд на каникулы от ${DAYS_ZIMA}`,
+    badge: 'Сценарий 2 · Недельные смены на каникулах',
+    title: `Вместо 2 дней — недельный заезд зимой или весной (${DAYS_ZIMA})`,
     icon: 'calendar2-week',
-    text: `Если «лагерь выходного дня» искали как короткую пробу перед длинной сменой, для этого у нас есть отдельное направление — выездные каникулярные смены от ${DAYS_ZIMA} в пансионате «Воробьи» (${VOROBI.short}). На вожатого приходится не более 8–10 ребят (вожатые работают в парах), учебные группы до 8 человек (1 преподаватель на 6–8 школьников), круглосуточно дежурит медработник и организован трансфер от ${TRANSFER_POINT} (${TRANSFER_PRICE_FMT}).`,
+    text: `Если «лагерь выходного дня» искали как короткую выездную смену, в актуальном расписании недельный формат проходит в межсезонье в пансионате «Воробьи» (${VOROBI.distance}, ${VOROBI.driveTime}): зимняя смена в лист ожидания (${PRICE_ZIMA}) и предварительная весенняя неделя (ориентир ${PRICE_VESNA}); летом ${SUMMER_YEAR} в расписании только заезды по ${SUMMER_DURATION}${SUMMER_PRELIM_TAG}. В лагере ${STAT_COUNSELOR_RATIO}, учебные группы до ${STAT_GROUP_MAX} человек (${STAT_TEACHER_RATIO}), круглосуточный медработник и трансфер от ${TRANSFER_POINT} (${TRANSFER_PRICE_FMT}).`,
     links: [
-      { href: '/lager-na-nedelyu/', label: 'Подробный разбор недельного формата (7 дней)', external: false },
+      { href: '/lager-na-nedelyu/', label: 'Недельный формат (зима и весна)', external: false },
       { href: '/stati/adaptaciya-rebenka-v-lagere/', label: 'Как проходит адаптация в первые дни', external: false },
     ],
   },
@@ -116,15 +122,15 @@ const scenarios = [
 const faqItems = [
   {
     q: 'Есть ли у АйДаКемп лагерь выходного дня в Москве на субботу и воскресенье?',
-    a: `Нет. У АйДаКемп нет заездов только на 2 выходных дня (Сб–Вс), и мы не продаём путёвки на уикенд. Выездные программы проходят в каникулы: зимой (${DAYS_ZIMA}, ${WINTER_DATES}, сейчас открыт лист ожидания) и весной ${SPRING_YEAR} (ориентир ${DAYS_VESNA}) в пансионате «Воробьи», а летом ${SUMMER_YEAR} — ${SUMMER_COUNT} смены по ${SUMMER_DURATION} (с ${SUMMER_FIRST_DATES} по ${SUMMER_LAST_DATES}) в санатории «Изумруд» (${STAT_DISTANCE} от МКАД по Киевскому шоссе). Для регулярных занятий по выходным в Москве работает школа #АйДаКодить.`,
+    a: `Нет. У АйДаКемп нет заездов только на 2 выходных дня (Сб–Вс), и мы не продаём путёвки на уикенд. Недельные выездные смены проходят в межсезонье в пансионате «Воробьи» (${VOROBI.distance}, ${VOROBI.driveTime}): зимой (${DAYS_ZIMA}, ${WINTER_DATES}, сейчас лист ожидания) и весной ${SPRING_YEAR} (предварительно ${DAYS_VESNA}). Летом ${SUMMER_YEAR} в санатории «Изумруд» (${STAT_DISTANCE} от МКАД) запланированы ${SUMMER_COUNT} смены по ${SUMMER_DURATION} (предварительная сетка дат: с ${SUMMER_FIRST_DATES} по ${SUMMER_LAST_DATES}, недельных заездов летом нет). Для регулярных занятий по выходным в Москве работает школа #АйДаКодить.`,
   },
   {
     q: 'Почему вы не делаете короткие выезды на 2 дня?',
-    a: `Наша программа строится вокруг законченного IT-проекта: два занятия по 90 минут в день, командный хакатон в середине заезда и защита проекта перед отрядом. За субботу и воскресенье удаётся провести только дорогу, заселение и первые знакомства — за два дня команда не успевает сложить и защитить проект. Практика работы с ${STAT_FOUNDED_YEAR} года (${STAT_KIDS} ребят в лагере и школе #АйДаКодить) показывает, что минимальный рабочий цикл выездной программы начинается с ${DAYS_ZIMA}.`,
+    a: `Наша программа строится вокруг законченного IT-проекта: ${STAT_LESSONS_PER_DAY}, командный хакатон в середине заезда и защита проекта перед отрядом. За субботу и воскресенье удаётся провести только дорогу, заселение и первые знакомства — за два дня команда не успевает сложить и защитить проект. Практика работы с ${STAT_FOUNDED_YEAR} года (${STAT_KIDS} ребят в лагере и школе #АйДаКодить) показывает, что минимальный рабочий цикл выездной программы начинается с ${DAYS_ZIMA}.`,
   },
   {
     q: 'Чем заменить лагерь выходного дня, если ребёнок едет впервые или нужны занятия только на уикенд?',
-    a: `Выбор зависит от задачи семьи. Если нужна занятость только в субботу или воскресенье без ночёвки — подойдут очные IT-кружки в Москве в школе #АйДаКодить. Если хотите проверить выездной формат с проживанием на каникулах, выбирают недельную смену (<a href="/lager-na-nedelyu/">подробно о формате на неделю</a>): на вожатого приходится не более 8–10 ребят (вожатые работают в парах), группы по программированию до 8 человек, а родители ежедневно видят фото в закрытом Telegram-чате отряда.`,
+    a: `Выбор зависит от задачи семьи. Если нужна занятость только в субботу или воскресенье без ночёвки — подойдут очные IT-кружки в Москве в школе #АйДаКодить. Если хотите проверить выездной формат на неделю на ближайших каникулах — выбирают зимнюю смену в лист ожидания или предварительную весеннюю неделю в «Воробьях» (<a href="/lager-na-nedelyu/">подробно о недельном формате</a>): ${STAT_COUNSELOR_RATIO}, группы по программированию до ${STAT_GROUP_MAX} человек (${STAT_TEACHER_RATIO}), а родители ежедневно видят фото в закрытом Telegram-чате отряда.`,
   },
   {
     q: 'Можно ли приехать к ребёнку на выходных или заранее познакомиться с командой?',
@@ -132,7 +138,7 @@ const faqItems = [
   },
   {
     q: 'Сколько стоит самый короткий заезд и какие условия на лето?',
-    a: `Зимняя смена в пансионате «Воробьи» (${WINTER_DATES}) стоит ${PRICE_ZIMA} за ${DAYS_ZIMA} (открыт лист ожидания, вычет 13% — до ${VYCHET_ZIMA}). Весна ${SPRING_YEAR} — ориентир ${PRICE_VESNA} за ${DAYS_VESNA} (вычет до ${VYCHET_VESNA}). На лето ${SUMMER_YEAR} в «Изумруде» запланированы ${SUMMER_COUNT} смены по ${SUMMER_DURATION} (до ${SEATS_PER_SHIFT_2027} мест на смену): ранняя цена ${PRICE_LETO_2027} вместо ${PRICE_LETO_2027_FULL} при возвратном депозите ${DEPOSIT_LETO_2027}, налоговый вычет по лицензии ${STAT_LICENSE} — до ${VYCHET_LETO_2027}.`,
+    a: `Зимняя смена в пансионате «Воробьи» (${WINTER_DATES}) стоит ${PRICE_ZIMA} за ${DAYS_ZIMA} (открыт лист ожидания, вычет 13% — до ${VYCHET_ZIMA}). Весна ${SPRING_YEAR} — ориентир ${PRICE_VESNA} за ${DAYS_VESNA} (вычет до ${VYCHET_VESNA}). На лето ${SUMMER_YEAR} в «Изумруде» запланированы ${SUMMER_COUNT} смены по ${SUMMER_DURATION} (предварительные даты с ${SUMMER_FIRST_DATES} по ${SUMMER_LAST_DATES}, до ${SEATS_PER_SHIFT_2027} мест на смену): ранняя цена ${PRICE_LETO_2027} вместо ${PRICE_LETO_2027_FULL} при возвратном депозите ${DEPOSIT_LETO_2027}, налоговый вычет по лицензии ${STAT_LICENSE} — до ${VYCHET_LETO_2027}.`,
   },
 ];
 ---
@@ -140,7 +146,7 @@ const faqItems = [
 <LandingLayout
   heroImage="/images/hero/vorobi-osen.avif"
   title="Лагерь выходного дня в Москве и Подмосковье — есть ли заезд на Сб–Вс | АйДаКемп"
-  description={`Ищете лагерь выходного дня в Москве или Подмосковье на субботу и воскресенье? У АйДаКемп нет выездов только на Сб–Вс: объясняем почему и какие форматы подходят — каникулярные смены от ${DAYS_ZIMA} (${PRICE_ZIMA} зимой, весна ${SPRING_YEAR} ориентир ${PRICE_VESNA}, лето ${SUMMER_YEAR} по ${PRICE_LETO_2027}) или кружки по выходным в #АйДаКодить.`}
+  description={`Ищете лагерь выходного дня в Москве или Подмосковье на субботу и воскресенье? У АйДаКемп нет выездов только на Сб–Вс: объясняем почему и какие форматы подходят — недельные смены зимой (${PRICE_ZIMA}, лист ожидания) и весной ${SPRING_YEAR} (ориентир ${PRICE_VESNA}), лето ${SUMMER_YEAR} на ${SUMMER_DURATION} по ${PRICE_LETO_2027} (даты предварительные) или кружки по выходным в #АйДаКодить.`}
   h1="Лагерь выходного дня в Москве и Подмосковье: честный разбор формата"
   canonical="https://aidacamp.ru/lager-vyhodnogo-dnya/"
   breadcrumb="Лагерь выходного дня"
@@ -148,11 +154,11 @@ const faqItems = [
   <LandingHero
     slot="hero"
     h1="Лагерь выходного дня в Москве и Подмосковье: честный разбор формата"
-    subtitle={`Отвечаем прямо: выездных смен только на 2 дня (суббота и воскресенье) у АйДаКемп нет. Если нужны регулярные занятия по выходным в Москве — подойдут очные кружки школы #АйДаКодить; если ищете первый заезд с проживанием на каникулы — есть смены от ${DAYS_ZIMA} или летние программы ${SUMMER_YEAR} на ${SUMMER_DURATION}.`}
+    subtitle={`Отвечаем прямо: выездных смен только на 2 дня (суббота и воскресенье) у АйДаКемп нет. Если нужны регулярные занятия по выходным в Москве — подойдут очные кружки школы #АйДаКодить; если ищете выездную неделю на каникулы — зима в лист ожидания (${DAYS_ZIMA}) и весна ${SPRING_YEAR} в «Воробьях», а на лето ${SUMMER_YEAR} запланированы смены по ${SUMMER_DURATION}${SUMMER_PRELIM_TAG}.`}
     breadcrumb="Лагерь выходного дня"
     keywords={[
       'Выездов на 2 дня (Сб–Вс) нет — не имитируем лагерный цикл за уикенд',
-      `Зима ${PRICE_ZIMA} (${DAYS_ZIMA}), весна ${SPRING_YEAR} — ориентир ${PRICE_VESNA}, лето ${SUMMER_YEAR} — ${PRICE_LETO_2027} (${SUMMER_DURATION})`,
+      `Зима ${PRICE_ZIMA} (${DAYS_ZIMA}, лист ожидания), весна ${SPRING_YEAR} — ориентир ${PRICE_VESNA}, лето ${SUMMER_YEAR} — ${PRICE_LETO_2027} (${SUMMER_DURATION}${SUMMER_PRELIM_TAG})`,
       'Очные занятия по выходным в Москве — в школе #АйДаКодить',
     ]}
     image="/images/hero/vorobi-osen.avif"
@@ -175,7 +181,7 @@ const faqItems = [
         Почему 2 выходных дня не дают эффекта лагеря — честное сравнение
       </h2>
       <p class="mt-2 text-base leading-[1.65] text-slate-600">
-        Запрос «лагерь выходного дня» обычно закрывает одну из двух задач: регулярную занятость ребёнка по субботам и воскресеньям в Москве или осторожную пробу перед длинной выездной сменой. Для этих задач подходят разные решения.
+        Запрос «лагерь выходного дня» обычно закрывает одну из двух задач: регулярную занятость ребёнка по субботам и воскресеньям в Москве или короткую выездную смену на каникулах. Для этих задач подходят разные решения.
       </p>
     </div>
 
@@ -247,7 +253,7 @@ const faqItems = [
           Полезно перед выбором формата · рейтинг {STAT_RATING} на Яндекс.Картах
         </p>
         <p class="mt-1 text-base text-slate-600">
-          Сравните <a href="/lager-na-nedelyu/" class="text-primary underline underline-offset-2">каникулярную смену на неделю</a>, <a href="/pansionat-vorobi/" class="text-primary underline underline-offset-2">площадку {VOROBI.name}</a> и <a href="/otzyvy/" class="text-primary underline underline-offset-2">живые отзывы родителей</a>.
+          Сравните <a href="/lager-na-nedelyu/" class="text-primary underline underline-offset-2">недельные смены зимой и весной</a>, <a href="/pansionat-vorobi/" class="text-primary underline underline-offset-2">площадку {VOROBI.name}</a> и <a href="/otzyvy/" class="text-primary underline underline-offset-2">живые отзывы родителей</a>.
         </p>
       </div>
       <a href="/ceny/" class="shrink-0 inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-semibold text-white hover:bg-orange-500 transition-colors">
