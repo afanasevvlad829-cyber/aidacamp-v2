@@ -1,5 +1,5 @@
 
-import { DEPOSIT_LETO_2027, PRICE_LETO_2027, PRICE_MIN, SEASON_YEAR, SUMMER_2027 } from './shifts';
+import { DAYS_ZIMA, DEPOSIT_LETO_2027, PRICE_LETO_2027, PRICE_MIN, PRICE_VESNA, PRICE_ZIMA, SEASON_YEAR, SPRING_2027, SUMMER_2027 } from './shifts';
 /**
  * Единый источник правды для всех лендингов АйДаКемп.
  *
@@ -129,7 +129,7 @@ export const landingPages: LandingPage[] = [
   // 🗓 Сезонные
   { title: 'Лагерь летом', description: `IT-лагерь летом ${SEASON_YEAR} для детей 7–15 лет`, url: '/lager-letom/', icon: 'bi-sun-fill' },
   { title: 'Лагерь на каникулы', description: `Июнь, июль, август ${SEASON_YEAR}`, url: '/lager-na-kanikuly/', icon: 'bi-sun' },
-  { title: 'Лагерь на неделю', description: 'Короткие смены 7–10 дней круглый год', url: '/lager-na-nedelyu/', icon: 'bi-calendar2-check' },
+  { title: 'Лагерь на неделю', description: `Каникулы ${DAYS_ZIMA} в «Воробьях»: зима ${PRICE_ZIMA} (лист ожидания), весна ${SPRING_2027.startDate.slice(0, 4)} — ориентир ${PRICE_VESNA}`, url: '/lager-na-nedelyu/', icon: 'bi-calendar2-check' },
   { title: 'Лагерь выходного дня', description: 'Почему нет заездов на Сб–Вс: альтернативы в Москве и на каникулы', url: '/lager-vyhodnogo-dnya/', icon: 'bi-calendar-week' },
   { title: 'Лагерь на июль', description: `Июльские смены ${SEASON_YEAR} в Подмосковье`, url: '/lager-na-iyul/', icon: 'bi-sun' },
   { title: 'Лагерь на август', description: `Смены августа ${SEASON_YEAR} в Подмосковье`, url: '/lager-na-avgust-podmoskove/', icon: 'bi-sun' },
