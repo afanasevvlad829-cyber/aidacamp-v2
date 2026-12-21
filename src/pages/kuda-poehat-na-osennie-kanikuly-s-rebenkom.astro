@@ -4,7 +4,7 @@ import LandingHero from '../components/LandingHero.astro';
 import FAQ from '../components/FAQ.astro';
 import AskCta from '../components/AskCta.astro';
 import { VOROBI } from '../data/locations';
-import { DAYS_ZIMA, PRICE_ZIMA, DAYS_VESNA, PRICE_VESNA, SPRING_2027, WINTER_2026, shiftDatesFull, allShiftsIncludingArchived } from '../data/shifts';
+import { DAYS_ZIMA, PRICE_ZIMA, DAYS_VESNA, PRICE_VESNA, SPRING_2027, WINTER_2026, TRANSFER_POINT, TRANSFER_PRICE_FMT, shiftDatesFull, allShiftsIncludingArchived } from '../data/shifts';
 
 const winter = allShiftsIncludingArchived.find((shift) => shift.id === 'shift-winter-1');
 const winterDates = winter ? shiftDatesFull(winter) : `${WINTER_2026.startDate} — ${WINTER_2026.endDate}`;
@@ -33,38 +33,55 @@ const faq = [
   breadcrumb="Идеи для осенних каникул"
   heroImage="/images/hero/vorobi-osen.avif"
   hideAgeBar={true}
+  includeCampSchema={false}
 >
   <LandingHero
     slot="hero"
     h1="Куда поехать на осенние каникулы с ребёнком"
     subtitle="Неделя вместе в новом городе или самостоятельный выезд с ровесниками? Сравните варианты по дороге, проживанию и ритму дня. Осенняя смена АйДаКемп 2026 года завершена; о следующей осени сообщим после публикации расписания."
     breadcrumb="Идеи для осенних каникул"
-    keywords={['Семейная поездка или лагерь — сравнение в таблице', 'Подмосковье, Казань и Санкт-Петербург — разные ритмы недели', 'Актуальные смены АйДаКемп — по расписанию']}
+    keywords={['Семейная поездка: Казанский Кремль или Эрмитаж', `Выезд в «Воробьи»: ${VOROBI.distance}, ${VOROBI.driveTime}`, 'Осенние даты лагеря пока не опубликованы']}
     image="/images/hero/vorobi-osen.avif"
     imageAlt="Осенняя территория пансионата «Воробьи»"
+    seasonMeta={{ dates: 'Осень: даты не объявлены', price: 'Стоимость не объявлена' }}
+    seasonMetaHref="/lager-na-osennie-kanikuly/"
+    heroLinks={[{ href: '/ceny/', label: 'Актуальные смены' }, { href: '#directions', label: 'Сравнить поездки' }, { href: '#faq', label: 'Частые вопросы' }]}
   />
 
-  <section class="mx-auto max-w-[1080px] px-4 py-10 md:py-14">
-    <h2 class="text-2xl font-bold text-slate-900">Сначала решите, чего хочется от недели</h2>
-    <p class="mt-4 max-w-[780px] text-base leading-7 text-slate-700">Если всей семье нужны общие впечатления, выберите один город и не забивайте каждый день экскурсиями. Если школьнику хочется собственной компании, присмотритесь к выездной смене. Осенью АйДаКемп проводил такую неделю в пансионате «Воробьи», но прошлый заезд завершён, а даты следующего пока не утверждены. Ниже — варианты без обещаний несуществующих путёвок.</p>
+  <section id="directions" class="mx-auto max-w-[1080px] px-4 py-10 md:py-14">
+    <h2 class="text-2xl font-bold text-slate-900">Три поездки с разным ритмом</h2>
+    <p class="mt-4 max-w-[780px] text-base leading-7 text-slate-700">На осеннюю неделю удобно выбрать одну опорную точку. В Казани это Кремль с музеями: прогулка и экспозиция помещаются в один день. В Санкт-Петербурге можно выделить отдельный день на Эрмитаж и оставить следующий для города. В «Воробьях» маршрут не нужен: школьник живёт на территории и идёт по программе смены. Осенний заезд АйДаКемп пока не продаётся — расписание следующей осени не опубликовано.</p>
     <div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200">
       <table class="w-full min-w-[640px] border-collapse text-left text-sm md:text-base">
         <caption class="sr-only">Куда поехать на осенние каникулы с ребёнком</caption>
-        <thead class="bg-slate-100"><tr><th scope="col" class="p-4">Направление</th><th scope="col" class="p-4">Кому подойдёт</th><th scope="col" class="p-4">Как провести неделю</th></tr></thead>
+        <thead class="bg-slate-100"><tr><th scope="col" class="p-4">Направление</th><th scope="col" class="p-4">Конкретная точка</th><th scope="col" class="p-4">Как строить поездку</th></tr></thead>
         <tbody class="divide-y divide-slate-200 text-slate-700">
-          <tr><th scope="row" class="p-4 font-semibold">Подмосковье и ближайшие области</th><td class="p-4">Тем, кто хочет меньше времени в дороге</td><td class="p-4">Прогулки, загородный отдых или выездной лагерь, когда открыты смены</td></tr>
-          <tr><th scope="row" class="p-4 font-semibold">Казань</th><td class="p-4">Семье, которой нравится городская поездка</td><td class="p-4">Музеи, прогулки и свободный день без маршрута</td></tr>
-          <tr><th scope="row" class="p-4 font-semibold">Санкт-Петербург</th><td class="p-4">Семье, которая любит музеи и длинные прогулки</td><td class="p-4">Один музей в день и запасной план на дождь</td></tr>
+          <tr><th scope="row" class="p-4 font-semibold">«Воробьи», Калужская область</th><td class="p-4"><a class="text-orange-700 underline" href={VOROBI.path}>Пансионат в сосновом лесу</a></td><td class="p-4">Самостоятельная лагерная неделя с проживанием и IT-проектом; следующий осенний заезд пока без дат</td></tr>
+          <tr><th scope="row" class="p-4 font-semibold">Казань</th><td class="p-4"><a class="text-orange-700 underline" href="https://kazan-kremlin.ru/" target="_blank" rel="noopener">Казанский Кремль и его музеи</a></td><td class="p-4">Семейная поездка: один день на Кремль, другой на прогулку без плотной программы</td></tr>
+          <tr><th scope="row" class="p-4 font-semibold">Санкт-Петербург</th><td class="p-4"><a class="text-orange-700 underline" href="https://www.hermitagemuseum.org/about/?lng=ru" target="_blank" rel="noopener">Государственный Эрмитаж</a></td><td class="p-4">Семейная поездка: отдельный день на музей, остальные — по погоде и силам</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="mt-3 text-sm text-slate-600">Дорогу и билеты проверяйте на свои даты: эта таблица помогает выбрать формат, а не заменяет расписание транспорта.</p>
+    <p class="mt-3 text-sm text-slate-600">Источники по местам: <a class="underline" href={VOROBI.path}>площадка АйДаКемп</a>, официальные сайты <a class="underline" href="https://kazan-kremlin.ru/">Казанского Кремля</a> и <a class="underline" href="https://www.hermitagemuseum.org/about/?lng=ru">Эрмитажа</a>. Расписание музеев и дорогу проверяйте на даты поездки.</p>
   </section>
 
   <section class="bg-slate-50 py-10 md:py-14">
     <div class="mx-auto max-w-[1080px] px-4">
       <h2 class="text-2xl font-bold text-slate-900">Если школьник хочет поехать самостоятельно</h2>
       <p class="mt-4 max-w-[780px] text-base leading-7 text-slate-700">Лагерь подходит семье, которой важны проживание, готовая программа и ребята рядом на всю смену. В АйДаКемп межсезонные выезды проходят в пансионате «Воробьи» в Калужской области: {VOROBI.distance}, {VOROBI.driveTime}. У осени 2027 пока нет дат и цены. Для сравнения ниже — только опубликованные условия других ближайших сезонов из расписания лагеря.</p>
+      <h3 class="mt-8 text-xl font-bold text-slate-900">Как добраться до «Воробьёв»</h3>
+      <p class="mt-3 max-w-[780px] text-base leading-7 text-slate-700">Для выездной смены сравните два понятных сценария: отвезти школьника самим или выбрать трансфер. Пансионат находится в Калужской области по Киевскому шоссе; маршрут от {TRANSFER_POINT} до площадки составляет {VOROBI.distance}, на машине — {VOROBI.driveTime} без учёта пробок. Трансфер от {TRANSFER_POINT} — дополнительная опция, {TRANSFER_PRICE_FMT} в один конец. Это данные площадки и тарифа АйДаКемп, а не расчёт всей семейной поездки.</p>
+      <div class="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <table class="w-full min-w-[640px] border-collapse text-left text-sm md:text-base">
+          <caption class="sr-only">Способы добраться до лагерной площадки</caption>
+          <thead class="bg-slate-100"><tr><th scope="col" class="p-4">Способ</th><th scope="col" class="p-4">Откуда и куда</th><th scope="col" class="p-4">Что учитывать</th></tr></thead>
+          <tbody class="divide-y divide-slate-200 text-slate-700">
+            <tr><th scope="row" class="p-4 font-semibold">Своей машиной</th><td class="p-4">От {TRANSFER_POINT} до {VOROBI.short}: {VOROBI.distance}, {VOROBI.road}</td><td class="p-4">{VOROBI.driveTime} без пробок; <a class="text-orange-700 underline" href={VOROBI.routeUrl}>проверить маршрут</a> перед выездом</td></tr>
+            <tr><th scope="row" class="p-4 font-semibold">Трансфер АйДаКемп</th><td class="p-4">От {TRANSFER_POINT} до пансионата</td><td class="p-4">{TRANSFER_PRICE_FMT} в один конец; доступен как дополнительная опция при открытой смене</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-2 text-sm text-slate-600">Источник расстояния и маршрута — <a class="underline" href={VOROBI.path}>карточка площадки</a>; тариф трансфера — опубликованные данные смен АйДаКемп.</p>
       <div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table class="w-full min-w-[640px] border-collapse text-left text-sm md:text-base">
           <caption class="sr-only">Статус сезонных смен АйДаКемп по опубликованному расписанию</caption>

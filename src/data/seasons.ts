@@ -39,6 +39,7 @@ export interface SeasonConfig {
   h1: string;
   subtitle: string;             // подзаголовок hero
   seoSections?: { h2: string; text: string }[];
+  relatedGuide?: { href: string; label: string };
   breadcrumb: string;
   shortName: string;            // «осень» / «зима» / «весна» — для фраз «Следующий заезд — {shortName}»
   heroImage: string;
@@ -104,6 +105,7 @@ export function seasonWindowHref(seasonPath: string, from: string): string {
 
 export const AUTUMN_SEASON: SeasonConfig = {
   ended: true,
+  relatedGuide: { href: '/kuda-poehat-na-osennie-kanikuly-s-rebenkom/', label: 'Сравнить семейную поездку и лагерь на осеннюю неделю' },
   slug: 'osen-2026',
   path: '/lager-na-osennie-kanikuly',
   title: `Куда поехать с ребёнком в лагерь на осенние каникулы ${SEASON_YEAR}`,
