@@ -1,6 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { PRICE_MIN, SEASON_YEAR } from '../../data/shifts';
+import { NEAREST_OPEN_SHIFT } from '../../data/shifts';
+import { getVideoBySlug } from '../../data/videos';
 import '../../styles/global.css';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
@@ -17,8 +18,13 @@ const relatedPages = [
   { title: "Полный гид: зависимость от гаджетов", url: "/zavisimost-ot-gadzetov/", icon: "grid", description: "8 статей о детской гаджет-зависимости — все темы в одном месте" },
   { title: "Как избавиться от зависимости", url: "/stati/kak-izbavitsya-ot-zavisimosti-ot-igr/", icon: "controller", description: "Пошаговый план" },
   { title: "Лагерь для подростков", url: "/lager-dlya-podrostkov/", icon: "people", description: "Среда без телефонов" },
-  { title: `Смены лета ${SEASON_YEAR} — цены`, url: "/ceny/", icon: "calendar-week", description: "Выбрать смену и забронировать" },
+  { title: "Смены и цены", url: "/ceny/", icon: "calendar-week", description: "Проверить даты и доступность" },
 ];
+
+const phoneVideo = getVideoBySlug('sam-otkazhetsya-ot-telefona')!;
+const shiftUrl = `/shifts/${NEAREST_OPEN_SHIFT.id}/`;
+const shiftOffer = `${NEAREST_OPEN_SHIFT.name} · ${NEAREST_OPEN_SHIFT.dates} · ${NEAREST_OPEN_SHIFT.price}`;
+const shiftAction = NEAREST_OPEN_SHIFT.free > 0 ? 'Выбрать смену' : 'Встать в лист ожидания';
 
 const faqItems = [
   {
@@ -78,8 +84,23 @@ const faqItems = [
         "author": {"@type": "Person", "name": "Дарья Афанасьева", "url": "https://aidacamp.ru/o-lagere", "sameAs": ["https://aidacamp.ru/o-lagere"]},
         "publisher": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
         "datePublished": "2026-03-05",
-        "dateModified": "2026-11-26",
+        "dateModified": "2026-12-22",
         "url": "https://aidacamp.ru/stati/zavisimost-ot-telefona-u-podrostkov"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "name": phoneVideo.title,
+        "description": phoneVideo.description,
+        "thumbnailUrl": `https://aidacamp.ru${phoneVideo.thumb}`,
+        "uploadDate": phoneVideo.uploadDate,
+        "embedUrl": phoneVideo.url,
+        "hasPart": [{
+          "@type": "Clip",
+          "name": "Как ребёнок отвлекается от телефона в лагере",
+          "startOffset": 0,
+          "url": `https://aidacamp.ru/video/${phoneVideo.slug}/`
+        }]
       },
       {
         "@context": "https://schema.org",
@@ -105,9 +126,35 @@ const faqItems = [
     readTime="8 мин чтения"
     breadcrumbsLast="Зависимость от гаджетов у подростков"
     daryaQuote="Моя дочь шутит: «телефон это моё пятое продолжение руки». За этой шуткой — настоящая проблема. Помогло не забирать, а давать взамен что-то, от чего не захочешь отвлекаться на экран."
-  />
+  >
+    <div slot="offer" class="mt-5 max-w-[560px] rounded-xl border border-white/25 bg-white/10 p-4 text-white backdrop-blur-sm" data-track-section="phone_bridge_offer">
+      <p class="text-sm font-semibold text-white/85">Живая альтернатива экрану в АйДаКемп</p>
+      <p class="mt-1 text-base font-bold">{shiftOffer}</p>
+      <p class="mt-1 text-sm text-white/85">Статус: {NEAREST_OPEN_SHIFT.status}. Телефонное время ребёнок зарабатывает делом; звонки родителям доступны отдельно.</p>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <a href={shiftUrl} class="inline-flex min-h-11 items-center rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{shiftAction} →</a>
+        <details class="text-sm text-white/95">
+          <summary class="cursor-pointer rounded underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">Как это работает?</summary>
+          <p class="mt-2 max-w-[400px] leading-relaxed">В лагере ребёнок получает внутреннюю валюту за участие в активностях и работу над проектом. Её можно обменять на развлечения в телефоне или на другие привилегии. Подробнее — на странице смены.</p>
+        </details>
+      </div>
+    </div>
+  </ArticleHero>
 
   <main id="main-content" class="mx-auto max-w-[860px] px-4 pt-8 pb-0 md:pt-12">
+    <section class="mb-8 rounded-xl border border-slate-200 bg-slate-50 p-4 md:p-5" aria-labelledby="phone-video-title">
+      <div class="flex items-center gap-4">
+        <button type="button" id="phone-video-play" data-src={phoneVideo.url} class="group relative aspect-[9/16] w-24 shrink-0 overflow-hidden rounded-lg bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 sm:w-32" aria-label={`Смотреть видео: ${phoneVideo.title}`}>
+          <img src={phoneVideo.thumb} alt="" loading="lazy" width="360" height="640" class="absolute inset-0 h-full w-full object-cover" />
+          <span class="absolute inset-0 flex items-center justify-center bg-black/25 text-3xl text-white" aria-hidden="true">▶</span>
+        </button>
+        <div>
+          <h2 id="phone-video-title" class="text-lg font-bold text-slate-900">Как устроена жизнь без бесконечного скроллинга</h2>
+          <p class="mt-1 text-sm leading-relaxed text-slate-600">Короткое видео о том, чем ребёнок занят в лагере вместо телефона.</p>
+          <a href="/detox-ot-telefona/" class="mt-2 inline-block font-semibold text-orange-700 underline underline-offset-2">Посмотреть программу детокса →</a>
+        </div>
+      </div>
+    </section>
     <article>
 
       <div class="mb-10">
@@ -430,10 +477,10 @@ const faqItems = [
           То же касается планшетов и других гаджетов — время экрана покупается за монеты, а не запрещается. Ребенок сам решает, на что потратить бюджет: на полчаса в телефоне перед отбоем или на что-то более интересное днём. Правило одинаковое для любого устройства — от смартфона до игровой приставки, поэтому спорных ситуаций почти не возникает. Вожатые не читают ребёнку нотаций и не ходят за ребёнком с секундомером — они просто рядом, когда хочется поговорить, а не полистать ленту.
         </p>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Среднее экранное время к концу смены: 5–10 минут в день. У ребенка это происходит само — не из-за запрета, а из-за выбора. <a href="/ceny/" class="text-orange-700 underline underline-offset-2 hover:text-orange-900">Забронировать место в смене {SEASON_YEAR} →</a>
+          Среднее экранное время к концу смены: 5–10 минут в день. У ребенка это происходит само — не из-за запрета, а из-за выбора. <a href={shiftUrl} class="text-orange-700 underline underline-offset-2 hover:text-orange-900">{shiftAction} →</a>
         </p>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-500 italic">
-          АйДаКемп — IT-лагерь в Подмосковье, 66 км от МКАД. Смены {SEASON_YEAR} — с 30 мая по 26 августа, от {PRICE_MIN}. <a href="/lager-dlya-podrostkov/" class="text-primary font-semibold hover:underline">Лагерь для подростков 11–14 лет →</a>
+          АйДаКемп — IT-лагерь в Подмосковье, 66 км от МКАД. {shiftOffer}; статус: {NEAREST_OPEN_SHIFT.status}. <a href="/lager-dlya-podrostkov/" class="text-primary font-semibold hover:underline">Лагерь для подростков 11–14 лет →</a>
         </p>
       </div>
 
@@ -479,15 +526,15 @@ const faqItems = [
   </section>
 
   <ArticleBottomCta
-    bookingTitle="Дайте ребенку 10 дней без экрана"
-    bookingSubtitle="Оставьте телефон — свяжемся в удобное вам время, расскажем про ближайшую смену."
+    bookingTitle="Узнайте, как устроена смена без бесконечного скроллинга"
+    bookingSubtitle="Оставьте телефон — расскажем о программе и доступности ближайшей смены."
   />
 
   <div class="mx-auto max-w-[720px] px-4 py-8">
     <div class="rounded-[16px] bg-[#fff8f0] border border-primary/20 p-6">
       <p class="text-base text-slate-700 mb-3">Хотите помочь подростку найти интерес и живое общение?</p>
       <a href="/lager-dlya-podrostkov/" class="inline-block bg-primary text-white font-semibold text-base px-5 py-2.5 rounded-[10px] hover:bg-[#d68830] transition">
-        Летний IT-лагерь для подростков →
+        Программа IT-лагеря для подростков →
       </a>
     </div>
   </div>
@@ -498,5 +545,20 @@ const faqItems = [
 <script>
   import { initFaqAccordion } from '../../scripts/faq-accordion';
   initFaqAccordion();
+
+  const play = document.getElementById('phone-video-play');
+  play?.addEventListener('click', () => {
+    if (!(play instanceof HTMLButtonElement)) return;
+    const src = play.dataset.src;
+    if (!src || !src.startsWith('https://kinescope.io/embed/')) return;
+    const frame = document.createElement('iframe');
+    frame.src = `${src}?autoplay=1`;
+    frame.title = play.getAttribute('aria-label') ?? 'Видео АйДаКемп';
+    frame.className = 'aspect-[9/16] w-24 shrink-0 rounded-lg border-0 sm:w-32';
+    frame.allow = 'autoplay; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.loading = 'lazy';
+    play.replaceWith(frame);
+  }, { once: true });
 </script>
 </Base>
