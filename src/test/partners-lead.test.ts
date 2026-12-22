@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const fetchWithTimeout = vi.fn();
-const sendAndataEvent = vi.fn(async () => undefined);
+const sendAndataEvent = vi.fn(async (..._args: unknown[]) => undefined);
 
 vi.mock('../lib/fetchWithTimeout', () => ({
   fetchWithTimeout: (...a: unknown[]) => fetchWithTimeout(...a),
