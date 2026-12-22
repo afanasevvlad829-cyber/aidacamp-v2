@@ -152,8 +152,8 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
                 фото со смены (Immich) вместо голого текста — жизнь лагеря видна сразу.
                 График роста цены — на странице каждой смены (kak-proshla-smena-N), не здесь. */}
             {doneShifts.length > 0 && (
-              <div class="shifts-mq-item shrink-0 w-[calc(100vw-56px)] md:w-auto md:flex-1 self-stretch">
-                <div class="flex h-full flex-col justify-center gap-4 rounded-[22px] border border-border-light bg-card p-5 md:p-6">
+              <div class="shifts-mq-item shrink-0 w-[calc(100vw-56px)] md:w-auto md:flex-1 self-start md:self-stretch snap-center md:snap-align-none">
+                <div class="flex md:h-full flex-col md:justify-center gap-4 rounded-[22px] border border-border-light bg-card p-5 md:p-6">
                   <p class="text-[11px] font-bold uppercase tracking-[0.15em] text-body-faint">Прошедшие смены</p>
                   {doneShifts.map((s, i) => (
                     <Fragment>
@@ -197,6 +197,23 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
 
       </div>
     </div>
+    <script is:inline>
+      (function () {
+        if (typeof window === 'undefined' || window.innerWidth >= 768) return;
+        document.querySelectorAll('[data-shifts-marquee-vp]').forEach(function (vp) {
+          var track = vp.querySelector('[data-shifts-marquee-track]');
+          if (!track) return;
+          var items = track.querySelectorAll('.shifts-mq-item');
+          var idx = parseInt(track.getAttribute('data-carousel-initial') || '0', 10);
+          var active = items[idx] || items[0];
+          if (!active) return;
+          var cs = getComputedStyle(track);
+          var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+          var h = active.offsetHeight;
+          if (h > 0) vp.style.height = Math.ceil(h + padY) + 'px';
+        });
+      })();
+    </script>
 
     <!-- Dot-индикаторы карусели (генерируются JS) -->
     <div data-shifts-dots class="flex justify-center gap-2 mt-3 md:hidden" aria-hidden="true"></div>
@@ -314,37 +331,38 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
   /* ── MARQUEE VIEWPORT ── */
   .shifts-marquee-vp {
     overflow: hidden;
-    /* Padding = shadow clearance for card-shadow:
-       mobile  → 0 2px 6px / 0 4px 14px: needs 10px top, 18px bottom
-       desktop → 0 2px 8px / 0 8px 28px: needs 20px top, 36px bottom */
-    padding-top: 20px;
-    padding-bottom: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   /* ── TRACK ── */
   .shifts-marquee-track {
     display: flex;
+    align-items: flex-start;
     overflow-x: auto;
+    scroll-snap-type: x mandatory;
     /* overflow-x:auto forces overflow-y:auto (CSS spec) → clips child shadows.
        Vertical padding here must cover the full shadow extent so nothing is cut. */
     cursor: grab;
     user-select: none;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: auto;
-    padding-top: 20px;
-    padding-bottom: 36px;
+    padding-top: 10px;
+    padding-bottom: 22px;
     padding-left: 18px;
     padding-right: 18px;
   }
   @media (min-width: 768px) {
     .shifts-marquee-vp {
       overflow: visible;
+      height: auto !important;
       padding-top: 20px;
       padding-bottom: 36px;
     }
     .shifts-marquee-track {
       display: grid;
       grid-template-columns: var(--shift-grid-cols, repeat(4, 1fr));
+      scroll-snap-type: none;
       overflow-x: visible;
       overflow-y: visible;
       cursor: default;
@@ -370,7 +388,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
   .shifts-mq-fade-r {
     position: absolute;
     top: 0;
-    bottom: 36px; /* совпадает с padding-bottom viewport */
+    bottom: 22px;
     width: 48px;
     pointer-events: none;
     z-index: 2;
