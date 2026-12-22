@@ -1,6 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { NEAREST_OPEN_SHIFT } from '../../data/shifts';
+import { fmtRub, NEAREST_OPEN_SHIFT } from '../../data/shifts';
+import { getCurrentPrice } from '../../data/dynamicPrices';
 import { getVideoBySlug } from '../../data/videos';
 import '../../styles/global.css';
 import Base from '../../layouts/Base.astro';
@@ -23,13 +24,14 @@ const relatedPages = [
 
 const phoneVideo = getVideoBySlug('sam-otkazhetsya-ot-telefona')!;
 const shiftUrl = `/shifts/${NEAREST_OPEN_SHIFT.id}/`;
-const shiftOffer = `${NEAREST_OPEN_SHIFT.name} · ${NEAREST_OPEN_SHIFT.dates} · ${NEAREST_OPEN_SHIFT.price}`;
+const shiftPrice = fmtRub(getCurrentPrice(NEAREST_OPEN_SHIFT.id) ?? Number(NEAREST_OPEN_SHIFT.price.replace(/\D/g, '')));
+const shiftOffer = `${NEAREST_OPEN_SHIFT.name} · ${NEAREST_OPEN_SHIFT.dates} · ${shiftPrice}`;
 const shiftAction = NEAREST_OPEN_SHIFT.free > 0 ? 'Выбрать смену' : 'Встать в лист ожидания';
 
 const faqItems = [
   {
     question: "Сколько часов за телефоном — это норма для подростка?",
-    answer: "По рекомендациям ВОЗ и American Academy of Pediatrics — не более 2 часов экранного времени в день для досуга (без учёта учёбы). Реальность другая: у российских подростков это обычно 7+ часов. Ключевое слово — не «сколько», а «как». Если ребенок постоянно берёт телефон в руки, но сам может отложить его, отвлечься на разговор, поспать без него — это ещё не симптом зависимости. Если не может — есть повод задуматься."
+    answer: "ВОЗ не устанавливает универсальный лимит в часах для детей 5–17 лет: она рекомендует ограничивать сидячее время, особенно досуговое время за экраном. Оценивайте не только часы, но и то, вытесняет ли телефон сон, движение, учёбу и живое общение. Семье полезно заранее договориться о времени и местах без экрана и соблюдать эти правила вместе."
   },
   {
     question: "Как отобрать телефон без скандала?",
@@ -71,8 +73,8 @@ const faqItems = [
 ---
 
 <Base
-  title="Зависимость от телефона у подростков: что делают в телефоне и как отучить"
-  description="Почему ребёнок в телефоне сидит весь день, что делают подростки в телефоне и как отучить ребёнка от телефона без скандалов: практические советы и FAQ."
+  title="Зависимость от телефона у подростков: признаки и что делать"
+  description="Как распознать проблемное использование телефона у подростка и что делать без скандалов: признаки, первые шаги и ответы на вопросы родителей."
   ogImage="/images/articles/og-zavisimost-ot-telefona-u-podrostkov.jpg"
 >
   <Fragment slot="head">
@@ -80,7 +82,7 @@ const faqItems = [
       {
         "@context": "https://schema.org",
         "@type": "Article",
-        "headline": "Подросток «залип» в телефоне — как отвлечь, не ссорясь",
+        "headline": "Зависимость от телефона у подростков: признаки и что делать",
         "author": {"@type": "Person", "name": "Дарья Афанасьева", "url": "https://aidacamp.ru/o-lagere", "sameAs": ["https://aidacamp.ru/o-lagere"]},
         "publisher": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
         "datePublished": "2026-03-05",
@@ -95,11 +97,14 @@ const faqItems = [
         "thumbnailUrl": `https://aidacamp.ru${phoneVideo.thumb}`,
         "uploadDate": phoneVideo.uploadDate,
         "embedUrl": phoneVideo.url,
+        // Kinescope metadata: og:video:duration=57, checked 2026-12-22.
+        "duration": "PT57S",
         "hasPart": [{
           "@type": "Clip",
-          "name": "Как ребёнок отвлекается от телефона в лагере",
+          "name": "Вступление к видео о жизни без телефона",
           "startOffset": 0,
-          "url": `https://aidacamp.ru/video/${phoneVideo.slug}/`
+          "endOffset": 15,
+          "url": "https://kinescope.io/eTmCgZHcwhcWQQs3HLCz1S?t=0"
         }]
       },
       {
@@ -119,24 +124,31 @@ const faqItems = [
   <Header />
 
   <ArticleHero
-    title="Зависимость от телефона и гаджетов: почему сидит ночью"
-    subtitle="Почему подросток не выпускает телефон из рук — и что реально работает вместо запретов."
+    title="Зависимость от телефона у подростков: признаки и что делать"
+    subtitle="Как понять, что телефон мешает подростку, и с чего начать разговор."
     imageBase="zavisimost-telefona"
     imageAlt="Подростки на совместной активности — жизнь вне гаджета"
     readTime="8 мин чтения"
     breadcrumbsLast="Зависимость от гаджетов у подростков"
     daryaQuote="Моя дочь шутит: «телефон это моё пятое продолжение руки». За этой шуткой — настоящая проблема. Помогло не забирать, а давать взамен что-то, от чего не захочешь отвлекаться на экран."
   >
-    <div slot="offer" class="mt-5 max-w-[560px] rounded-xl border border-white/25 bg-white/10 p-4 text-white backdrop-blur-sm" data-track-section="phone_bridge_offer">
-      <p class="text-sm font-semibold text-white/85">Живая альтернатива экрану в АйДаКемп</p>
-      <p class="mt-1 text-base font-bold">{shiftOffer}</p>
-      <p class="mt-1 text-sm text-white/85">Статус: {NEAREST_OPEN_SHIFT.status}. Телефонное время ребёнок зарабатывает делом; звонки родителям доступны отдельно.</p>
-      <div class="mt-3 flex flex-wrap items-center gap-3">
-        <a href={shiftUrl} class="inline-flex min-h-11 items-center rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{shiftAction} →</a>
-        <details class="text-sm text-white/95">
-          <summary class="cursor-pointer rounded underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">Как это работает?</summary>
-          <p class="mt-2 max-w-[400px] leading-relaxed">В лагере ребёнок получает внутреннюю валюту за участие в активностях и работу над проектом. Её можно обменять на развлечения в телефоне или на другие привилегии. Подробнее — на странице смены.</p>
-        </details>
+    <div slot="offer" class="mt-4 max-w-[560px] text-white">
+      <p class="text-sm leading-relaxed text-white/90">Частое использование телефона само по себе не означает зависимость. Обратите внимание, если из-за экрана подросток регулярно недосыпает, пропускает привычные занятия или перестаёт общаться. Начните со спокойного разговора о том, что он делает в телефоне, и вместе выберите одно правило: например, зарядка вне спальни. Если изменения не помогают и страдают сон или учёба, обсудите ситуацию со специалистом.</p>
+      <nav class="mt-2 flex gap-4 text-sm font-semibold" aria-label="Разделы статьи">
+        <a href="#priznaki" class="underline underline-offset-4">Признаки ↓</a>
+        <a href="#chto-delat" class="underline underline-offset-4">Что делать ↓</a>
+      </nav>
+      <div class="mt-3 rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur-sm" data-track-section="phone_bridge_offer">
+        <p class="text-sm font-semibold text-white/85">Живая альтернатива экрану в АйДаКемп</p>
+        <p class="mt-1 text-base font-bold">{shiftOffer}</p>
+        <p class="mt-1 text-sm text-white/85">Статус: {NEAREST_OPEN_SHIFT.status}. Экранное время ребёнок зарабатывает делом.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <a href={shiftUrl} class="inline-flex min-h-11 items-center rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{shiftAction} →</a>
+          <details class="text-sm text-white/95">
+            <summary class="cursor-pointer rounded underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">Как это работает?</summary>
+            <p class="mt-2 max-w-[400px] leading-relaxed">В лагере ребёнок получает внутреннюю валюту за участие в активностях и работу над проектом. Её можно обменять на развлечения в телефоне или на другие привилегии.</p>
+          </details>
+        </div>
       </div>
     </div>
   </ArticleHero>
@@ -199,6 +211,7 @@ const faqItems = [
           icon="emoji-frown"
           tone="neutral"
         />
+        <p class="mt-2 text-sm text-slate-500">Источник: <a class="underline underline-offset-2" href="https://iris.who.int/bitstream/handle/10665/336656/9789240015128-eng.pdf#page=39">рекомендации ВОЗ для детей 5–17 лет</a>.</p>
 
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mt-4">
           Родителям сложно определить эту грань на глаз — кажется, что раз ребёнок в телефоне почти всё свободное время, значит, дело плохо. Но у ребёнка может быть просто такой возраст: подросткам вообще много общаются, и часть этого общения естественно переехала в переписку. Тревожиться стоит не за факт «сидит в телефоне», а за то, что стоит за этим у конкретного подростка — скука, тревога или реальная зависимость.
@@ -209,7 +222,7 @@ const faqItems = [
       </div>
 
       <!-- 5 признаков зависимости -->
-      <div class="mb-8 pt-2">
+      <div id="priznaki" class="mb-8 pt-2 scroll-mt-24">
         <div class="flex items-center gap-2 mb-4">
           <div class="list-accent-dot"></div>
           <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
@@ -219,6 +232,18 @@ const faqItems = [
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-6">
           Эти признаки работают в связке. Одна-две проблемы — не повод паниковать. Три и более — стоит обратить внимание.
         </p>
+
+        <div class="mb-6 overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full min-w-[440px] border-collapse text-left text-sm text-slate-700">
+            <caption class="p-3 text-left font-semibold text-slate-900">Что проверить дома и какой шаг попробовать первым</caption>
+            <thead class="bg-slate-100"><tr><th scope="col" class="p-3">Наблюдение</th><th scope="col" class="p-3">Что проверить</th><th scope="col" class="p-3">Первый шаг</th></tr></thead>
+            <tbody>
+              <tr class="border-t border-slate-200"><th scope="row" class="p-3 font-medium">Телефон ночью</th><td class="p-3">Мешает ли экран сну</td><td class="p-3">Договориться о зарядке вне спальни</td></tr>
+              <tr class="border-t border-slate-200"><th scope="row" class="p-3 font-medium">Частые проверки</th><td class="p-3">Какие приложения и уведомления отвлекают</td><td class="p-3">Отключить лишние уведомления</td></tr>
+              <tr class="border-t border-slate-200"><th scope="row" class="p-3 font-medium">Меньше других занятий</th><td class="p-3">Что раньше нравилось подростку</td><td class="p-3">Предложить совместное занятие без экрана</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="space-y-3 mb-6">
           <div class="flex gap-3 items-start border border-slate-200 rounded-xl p-4">
@@ -269,11 +294,11 @@ const faqItems = [
         </div>
 
         <StatCallout
-          value="4+ часа"
-          label="экрана в день у подростков — фактор риска для психического здоровья по данным ВОЗ"
-          source="ВОЗ, рекомендации по экранному времени"
+          value="Без числа часов"
+          label="ВОЗ рекомендует детям 5–17 лет ограничивать сидячее время, особенно досуговое время за экраном."
+          source="ВОЗ, рекомендации по физической активности и сидячему поведению (2020)"
           icon="phone-x"
-          tone="warn"
+          tone="neutral"
         />
       </div>
 
@@ -391,7 +416,7 @@ const faqItems = [
       </div>
 
       <!-- Как помочь ребёнка — практический план -->
-      <div class="mb-8 pt-2">
+      <div id="chto-delat" class="mb-8 pt-2 scroll-mt-24">
         <div class="flex items-center gap-2 mb-4">
           <div class="list-accent-dot"></div>
           <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
@@ -477,10 +502,10 @@ const faqItems = [
           То же касается планшетов и других гаджетов — время экрана покупается за монеты, а не запрещается. Ребенок сам решает, на что потратить бюджет: на полчаса в телефоне перед отбоем или на что-то более интересное днём. Правило одинаковое для любого устройства — от смартфона до игровой приставки, поэтому спорных ситуаций почти не возникает. Вожатые не читают ребёнку нотаций и не ходят за ребёнком с секундомером — они просто рядом, когда хочется поговорить, а не полистать ленту.
         </p>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Среднее экранное время к концу смены: 5–10 минут в день. У ребенка это происходит само — не из-за запрета, а из-за выбора. <a href={shiftUrl} class="text-orange-700 underline underline-offset-2 hover:text-orange-900">{shiftAction} →</a>
+          Среднее экранное время к концу смены: 5–10 минут в день. У ребенка это происходит само — не из-за запрета, а из-за выбора. <a href={shiftUrl} class="text-orange-700 underline underline-offset-2 hover:text-orange-900">Посмотреть ближайшую смену →</a>
         </p>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-500 italic">
-          АйДаКемп — IT-лагерь в Подмосковье, 66 км от МКАД. {shiftOffer}; статус: {NEAREST_OPEN_SHIFT.status}. <a href="/lager-dlya-podrostkov/" class="text-primary font-semibold hover:underline">Лагерь для подростков 11–14 лет →</a>
+          АйДаКемп — IT-лагерь в Подмосковье, 66 км от МКАД. Даты, цену и доступность смотрите на <a href={shiftUrl} class="text-primary font-semibold hover:underline">странице ближайшей смены →</a>
         </p>
       </div>
 
