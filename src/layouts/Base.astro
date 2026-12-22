@@ -404,5 +404,49 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
       });
     </script>
     <SeasonalFX theme="aidacamp" />
+    <script is:inline>
+      (function(){
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var token = sp.get('aid_b');
+          if (!token || !/^\d{1,10}\.[a-f0-9]{16}$/.test(token)) return;
+          var utmSource = sp.get('utm_source') || undefined;
+          var utmMedium = sp.get('utm_medium') || undefined;
+          var utmCampaign = sp.get('utm_campaign') || undefined;
+          sp.delete('aid_b');
+          var cleanSearch = sp.toString();
+          window.history.replaceState(null, '', window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash);
+          var sent = false;
+          function send(cid) {
+            if (sent || !cid || !/^\d{6,24}$/.test(String(cid))) return;
+            sent = true;
+            fetch('https://aidaplus.ru/api/public/ym-bind', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              keepalive: true,
+              body: JSON.stringify({
+                token: token,
+                ymClientId: String(cid),
+                site: 'aidacamp',
+                page: window.location.pathname,
+                utmSource: utmSource,
+                utmMedium: utmMedium,
+                utmCampaign: utmCampaign
+              })
+            }).catch(function(){});
+          }
+          function probe() {
+            var m = document.cookie.match(/(?:^|;\s*)_ym_uid=(\d{6,24})/);
+            if (m && m[1]) send(m[1]);
+            if (typeof window.ym === 'function') {
+              try { window.ym(96499295, 'getClientID', function(cid){ if (cid) send(cid); }); } catch (_) {}
+            }
+          }
+          probe();
+          setTimeout(probe, 1400);
+          setTimeout(probe, 4500);
+        } catch (_) {}
+      })();
+    </script>
   </body>
 </html>
