@@ -1,15 +1,17 @@
 /**
- * session-map.ts — сбор пути посетителя для разбора (клики относительно элементов, прокрутка, шаги окна, ошибки).
+ * session-map.ts — путь посетителя: клики, видимость разделов, время и шаги формы.
  * Значения полей, телефоны и имена НЕ собираются: только факт заполнения и длина. Отправка — на /api/sm (прокси сайта).
  * Версия страницы (pver) = хэш структуры DOM без текста: меняется вёрстка — меняется версия; цена в тексте — нет.
  * Локальные/LAN-хосты не шлют данные; для проверки на стенде: ?sm_test=1 (события помечаются test).
  */
+import { markedSection, trackedAction, trackSectionViews } from './session-map-behavior';
+
 const ENDPOINT = '/api/sm';
 const METRIKA_COUNTER = 96499295;
-const LITE = true; // лёгкий режим: без полей форм и rage-кликов
 const SITE = 'aidacamp';
 const MAX_EVENTS = 300;
 const FLUSH_MS = 3000;
+const VISIBLE_SAMPLE_MS = 30000;
 
 const BOT = /bot|spider|crawl|slurp|fetcher|yadirect|yandexmetrika|yandexdirect|lighthouse|headless|pagespeed|preview|facebookexternalhit|mediapartners/i;
 
@@ -82,6 +84,7 @@ function start(): void {
   const ua = navigator.userAgent || '';
   if (BOT.test(ua) || (navigator as any).webdriver === true) return;
   if (isPrivateHost(location.hostname) && !test) return;
+  if ((window as any).ym_disable96499295 && !test) return;
 
   // посетитель (90 дней в localStorage) и сессия (30 минут без действий)
   const vid = store('local', 'sm_vid') || store('local', 'sm_vid', rnd()) || rnd();
@@ -96,6 +99,7 @@ function start(): void {
   const queue: any[] = [];
   let sent = 0;
   let pver = '';
+  const viewId = rnd();
   const page = () => location.pathname.slice(0, 300);
   const armOf = (): string => {
     const w = (window as any).__agArm;
@@ -104,19 +108,20 @@ function start(): void {
     return m ? m[1] : '';
   };
 
-  function push(e: Record<string, unknown>): void {
+  function push(e: Record<string, unknown>, touchSession = true): void {
     if (sent + queue.length >= MAX_EVENTS) return;
-    queue.push({ ts: Date.now(), page: page(), pver, dev: deviceClass(), ...e });
-    touch();
+    queue.push({ ts: Date.now(), page: page(), pver, dev: deviceClass(), view_id: viewId, ...e });
+    if (touchSession) touch();
   }
 
   function flush(beacon = false): void {
     if (!queue.length) return;
-    const body = JSON.stringify({ v: 1, vid, sid, arm: armOf(), test: test ? 1 : 0, metrika_counter: METRIKA_COUNTER, metrika_client_id: metrikaClientId, events: queue.splice(0, 100) });
-    sent += JSON.parse(body).events.length;
+    const events = queue.splice(0, 100);
+    const body = JSON.stringify({ v: 1, vid, sid, arm: armOf(), test: test ? 1 : 0, metrika_counter: METRIKA_COUNTER, metrika_client_id: metrikaClientId, events });
+    sent += events.length;
     try {
-      if (beacon && navigator.sendBeacon) navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'application/json' }));
-      else fetch(ENDPOINT, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+      if (beacon && navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: 'application/json' }))) return;
+      fetch(ENDPOINT, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
     } catch { /* аналитика не должна ломать сайт */ }
   }
 
@@ -134,35 +139,45 @@ function start(): void {
         if (!/^\d{1,30}$/.test(id) || metrikaClientId) return;
         metrikaClientId = id;
         push({ t: 'identity' });
-        flush();
       });
     } catch { /* Метрика недоступна: события кликов всё равно собираются */ }
   }
   requestMetrikaClientId();
 
-  // просмотр страницы: версия считается после отрисовки, чтобы дождаться SSR-вставок
+  // Модуль запускается после разбора DOM; не ждём загрузки ассетов, чтобы не терять короткие визиты.
+  let pvSent = false;
   const sendPv = () => {
+    if (pvSent) return;
+    pvSent = true;
     pver = structHash();
+    const sectionsTracked = trackSectionViews((view) => push({ t: 'section_view', ...view }, false));
     const q = new URLSearchParams(location.search);
     push({
-      t: 'pv', site: SITE, vw: window.innerWidth, vh: window.innerHeight, dpr: Math.round((window.devicePixelRatio || 1) * 10) / 10,
+      t: 'pv', site: SITE, sections_tracked: sectionsTracked, vw: window.innerWidth, vh: window.innerHeight,
+      dpr: Math.round((window.devicePixelRatio || 1) * 10) / 10,
       doc_h: document.documentElement.scrollHeight, ref: (document.referrer || '').replace(/[?#].*$/, '').slice(0, 200),
       utm: ['utm_source', 'utm_medium', 'utm_campaign'].map((k) => q.get(k) || '').join('|').replace(/^\|+$/, ''),
     });
   };
-  if (document.readyState === 'complete') setTimeout(sendPv, 400);
-  else window.addEventListener('load', () => setTimeout(sendPv, 400), { once: true });
+  const scheduleSendPv = () => {
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
+    if (ric) ric(sendPv, { timeout: 2500 });
+    else setTimeout(sendPv, 800);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleSendPv, { once: true });
+  else scheduleSendPv();
 
   // клики: позиция относительно элемента (0..1), чтобы ложиться на любую ширину экрана
   let recent: { x: number; y: number; t: number }[] = [];
   document.addEventListener('click', (ev) => {
     const tgt = ev.target as Element | null;
     if (!tgt || !(tgt as Element).closest) return;
-    const el = (tgt.closest('a,button,input,select,textarea,label,summary,[role="button"],[data-t]') || tgt) as Element;
+    const el = tgt.closest('a,button,input,select,textarea,label,summary,[role="button"],[data-t],[data-sm-action]') || tgt;
     const r = el.getBoundingClientRect();
-    const interactive = !!tgt.closest('a,button,input,select,textarea,label,summary,[role="button"],[data-t]');
+    const interactive = el !== tgt || el.matches('a,button,input,select,textarea,label,summary,[role="button"],[data-t],[data-sm-action]');
     const d = {
       t: 'click', sel: selectorOf(el), tag: el.tagName.toLowerCase(), txt: labelOf(el),
+      action: trackedAction(el), section: markedSection(el),
       rx: r.width ? Math.round(((ev.clientX - r.left) / r.width) * 100) / 100 : 0,
       ry: r.height ? Math.round(((ev.clientY - r.top) / r.height) * 100) / 100 : 0,
       x: Math.round(ev.pageX), y: Math.round(ev.pageY), vw: window.innerWidth, doc_h: document.documentElement.scrollHeight,
@@ -173,7 +188,7 @@ function start(): void {
     recent = recent.filter((c) => tnow - c.t < 700 && Math.hypot(c.x - ev.pageX, c.y - ev.pageY) < 40);
     recent.push({ x: ev.pageX, y: ev.pageY, t: tnow });
     push(d);
-    if (!LITE && recent.length >= 3) { push({ t: 'rage', sel: d.sel, x: d.x, y: d.y }); recent = []; }
+    if (recent.length >= 3) { push({ t: 'rage', sel: d.sel, x: d.x, y: d.y }); recent = []; }
     if (el.tagName === 'A') flush(true); // возможный уход со страницы
   }, true);
 
@@ -191,29 +206,43 @@ function start(): void {
   const fieldKey = (f: Element) => ((f.getAttribute('name') || f.getAttribute('id') || f.getAttribute('type') || f.tagName) as string).slice(0, 30);
   document.addEventListener('focusin', (e) => {
     const f = e.target as HTMLInputElement | null;
-    if (!LITE && f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) push({ t: 'field', a: 'focus', f: fieldKey(f) });
+    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) push({ t: 'field', a: 'focus', f: fieldKey(f) });
   });
   document.addEventListener('focusout', (e) => {
     const f = e.target as HTMLInputElement | null;
-    if (!LITE && f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) push({ t: 'field', a: 'blur', f: fieldKey(f), len: (f.value || '').length, ok: f.checkValidity ? (f.checkValidity() ? 1 : 0) : undefined });
+    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) push({ t: 'field', a: 'blur', f: fieldKey(f), len: (f.value || '').length, ok: f.checkValidity ? (f.checkValidity() ? 1 : 0) : undefined });
   });
   document.addEventListener('submit', (e) => push({ t: 'submit', f: fieldKey(e.target as Element) }), true);
 
-  // шаги окна возраста/целей (посылает age-gate.ts) и ошибки
+  // шаги окна возраста/целей (посылает age-gate.ts), подтверждённый лид и ошибки
   window.addEventListener('sm:step', (e) => push({ t: 'step', s: String((e as CustomEvent).detail || '').slice(0, 30) }));
+  window.addEventListener('sm:lead', () => { push({ t: 'lead' }); flush(); });
   window.addEventListener('error', (e) => push({ t: 'err', m: String(e.message || '').slice(0, 120), src: String(e.filename || '').replace(/[?#].*$/, '').slice(-60), ln: e.lineno }));
 
-  // время на странице (в «видимом» режиме) и уход
+  // Накопленное время видимой вкладки. Снимки времени объединяются по view_id.
   let visMs = 0;
-  let visSince = document.visibilityState === 'visible' ? Date.now() : 0;
+  let visSince = document.visibilityState === 'visible' ? performance.now() : null;
+  let lastVisibleSample: number | null = null;
+  function saveVisibleTime(type: 'dwell' | 'leave', stop = false): void {
+    if (visSince === null) return;
+    const elapsed = Math.round(visMs + performance.now() - visSince);
+    if (stop) { visMs = elapsed; visSince = null; }
+    if (elapsed === lastVisibleSample) return;
+    sendPv();
+    push({ t: type, vis_ms: elapsed, vis_s: Math.round(elapsed / 1000), depth: maxDepth }, false);
+    lastVisibleSample = elapsed;
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      if (visSince) { visMs += Date.now() - visSince; visSince = 0; }
-      push({ t: 'leave', vis_s: Math.round(visMs / 1000), depth: maxDepth });
+      saveVisibleTime('leave', true);
       flush(true);
-    } else visSince = Date.now();
+    } else if (visSince === null) visSince = performance.now();
   });
-  window.addEventListener('pagehide', () => flush(true));
+  window.addEventListener('pagehide', () => { saveVisibleTime('leave', true); flush(true); });
+  window.addEventListener('pageshow', () => {
+    if (visSince === null && document.visibilityState === 'visible') visSince = performance.now();
+  });
+  setInterval(() => saveVisibleTime('dwell'), VISIBLE_SAMPLE_MS);
   setInterval(() => flush(false), FLUSH_MS);
 }
 

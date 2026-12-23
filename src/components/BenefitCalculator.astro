@@ -16,7 +16,7 @@ import { Icon } from 'astro-icon/components';
  *   13% × min(discountedEdu, 110 000 ₽) — независимая опция, применяется поверх.
  */}
 
-import { EDU_RESID_PER_DAY, NDFL_RATE, EDU_BASE_CAP, SEASON_YEAR } from '../data/shifts';
+import { EDU_RESID_PER_DAY, NDFL_RATE, EDU_BASE_CAP } from '../data/shifts';
 import { fmtPrice } from '../data/dynamicPrices';
 import { getShiftSelectOptions } from '../utils/shiftSelectOptions';
 import { getNextSeason } from '../data/seasons';
@@ -28,7 +28,7 @@ const nextSeason = getNextSeason();
 const shifts = getShiftSelectOptions();
 ---
 
-<section class="mx-auto max-w-[720px] px-4 pb-10 md:pb-14">
+<section data-sm-section="benefit_calculator" class="mx-auto max-w-[720px] px-4 pb-10 md:pb-14">
   <div class="rounded-[20px] border border-slate-200 bg-white p-6 md:p-8 shadow-[0_4px_24px_rgba(15,23,42,0.06)]">
 
     <!-- Заголовок -->
@@ -69,7 +69,7 @@ const shifts = getShiftSelectOptions();
     {/* 1. Выбор смены */}
     <div class="mb-5">
       <label for="bc-shift" class="mb-2 block text-base font-semibold text-body-muted uppercase tracking-wide">
-        Выберите смену {SEASON_YEAR}
+        Выберите смену
       </label>
       <div class="relative">
         <select
@@ -84,6 +84,7 @@ const shifts = getShiftSelectOptions();
               value={s.id}
               data-price={s.price}
               data-days={s.days}
+              data-href={s.href}
               selected={s.popular}
             >
               {s.label} — {fmtPrice(s.price)}{s.popular ? ' · популярная' : ''}
@@ -193,7 +194,9 @@ const shifts = getShiftSelectOptions();
     </p>
 
     <a
-      href="/putevka-v-lager/"
+      id="bc-book-link"
+      href={shifts.find((s) => s.popular)?.href || '/lager-na-leto/'}
+      data-sm-action="booking"
       class="mt-5 inline-flex items-center gap-2 rounded-[12px] border border-primary/55 bg-primary/8 px-6 py-3 text-base font-semibold text-primary transition-colors hover:bg-primary/14 hover:border-primary/75"
     >
       Забронировать смену →
@@ -225,8 +228,11 @@ const shifts = getShiftSelectOptions();
     return 'solo';
   }
 
+  const bookLink = document.getElementById('bc-book-link');
+
   function recalc() {
     const opt = shiftSel.selectedOptions[0];
+    if (bookLink && opt?.dataset?.href) bookLink.setAttribute('href', opt.dataset.href);
     const price = parseInt(opt?.dataset.price) || 0;
     const days  = parseInt(opt?.dataset.days)  || 0;
     if (!price || !days) return;

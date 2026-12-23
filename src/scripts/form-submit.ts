@@ -206,6 +206,7 @@ export async function submitLead(data: {
     } else {
       (window as any)._tmr = (window as any)._tmr || [];
       (window as any)._tmr.push({ type: 'reachGoal', id: MAILRU_PIXEL_ID, value: 6375, goal: 'lead' });
+      window.dispatchEvent(new Event('sm:lead'));
     }
 
     return true;
