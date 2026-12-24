@@ -244,6 +244,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     };
 
     let busy = false;
+    let savedY = 0;
     let raf = 0;
     const timers: number[] = [];
 
@@ -376,6 +377,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     async function open() {
       if (busy) return;
       busy = true;
+      savedY = window.scrollY;
       trigger!.setAttribute('aria-expanded', 'true');
       (window as any).trackGoal?.('shelukha_click');
       document.addEventListener('keydown', trapFocus);
@@ -423,6 +425,8 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       root!.hidden = true;
       layer.textContent = '';
       html.classList.remove('shk-textless', 'shk-lock');
+      // overflow:hidden на html/body на телефонах сбрасывает прокрутку — возвращаем, где был человек.
+      window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
       trigger!.setAttribute('aria-expanded', 'false');
       trigger!.focus({ preventScroll: true });
       busy = false;
