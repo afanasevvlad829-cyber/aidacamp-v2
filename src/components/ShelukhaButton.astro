@@ -244,8 +244,10 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     };
 
     let busy = false;
+    let runId = 0;
     let savedY = 0;
     let raf = 0;
+    let shakeAnims: Animation[] = [];
     const timers: number[] = [];
 
     const isTransparent = (c: string) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
@@ -305,8 +307,8 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
         transform: `translateX(${x}px) rotate(${i % 2 ? 0.35 : -0.35}deg)`,
       }));
       frames[0].transform = frames[frames.length - 1].transform = 'none';
-      const anims = targets.map((el) => el.animate(frames, { duration: 420, easing: 'linear' }));
-      return Promise.all(anims.map((a) => a.finished.catch(() => undefined))).then(() => undefined);
+      shakeAnims = targets.map((el) => el.animate(frames, { duration: 420, easing: 'linear' }));
+      return Promise.all(shakeAnims.map((a) => a.finished.catch(() => undefined))).then(() => undefined);
     }
 
     function fall(letters: Letter[]) {
@@ -380,6 +382,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     async function open() {
       if (busy) return;
       busy = true;
+      const myRun = ++runId;
       savedY = window.scrollY;
       trigger!.setAttribute('aria-expanded', 'true');
       (window as any).trackGoal?.('shelukha_click');
@@ -394,6 +397,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       }
 
       await shake();
+      if (!busy || runId !== myRun) return;
       const found = collectLetters(window.innerWidth < 768 ? 900 : 1600);
       const H = window.innerHeight;
       const frag = document.createDocumentFragment();
@@ -421,6 +425,8 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 
     function restore() {
       if (!busy) return;
+      runId++;
+      shakeAnims.splice(0).forEach((a) => a.cancel());
       cancelAnimationFrame(raf);
       timers.splice(0).forEach((id) => clearTimeout(id));
       window.removeEventListener('keydown', trapFocus, true);
