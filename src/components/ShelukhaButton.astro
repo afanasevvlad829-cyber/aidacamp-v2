@@ -12,10 +12,10 @@
  * Нет открытых смен → карточка показывает ближайший сезон из seasons.ts.
  */
 import { Icon } from 'astro-icon/components';
-import { BYT_PER_DAY, TRANSFER_INFO, TRANSFER_POINT, fmtRub } from '../data/shifts';
+import { BYT_PER_DAY, TRANSFER_PRICE_FMT, TRANSFER_POINT, fmtRub } from '../data/shifts';
 import { getOpenShifts, getCurrentPrice, getTaxDeduction } from '../data/dynamicPrices';
 import { getNextSeason } from '../data/seasons';
-import { PAYMENT_SPLIT, PHONE_MAIN, PHONE_MAIN_HREF, STAT_DISTANCE, MED_CERT_079U_DAYS } from '../data/contacts';
+import { PAYMENT_SPLIT, STAT_DISTANCE } from '../data/contacts';
 
 const now = new Date();
 const open = getOpenShifts(now).map((s) => {
@@ -104,8 +104,8 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
             )}
             <ul class="mt-3 space-y-1">
               <li>Входит: проживание, 5-разовое питание, IT-программа</li>
-              <li>Отдельно: трансфер от {TRANSFER_POINT} — {TRANSFER_INFO}</li>
-              {maxDeduction > 0 && <li>Налоговый вычет 13% — до {fmtRub(maxDeduction)}</li>}
+              <li>Трансфер от {TRANSFER_POINT}: {TRANSFER_PRICE_FMT} в одну сторону</li>
+              {maxDeduction > 0 && <li>Вычет 13%: до {fmtRub(maxDeduction)}</li>}
             </ul>
           </dd>
         </div>
@@ -114,10 +114,8 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
           <dt class="text-[14px] font-semibold text-slate-500">Условия</dt>
           <dd class="text-[16px] leading-[1.5] text-slate-700">
             <ul class="space-y-1">
-              <li>Возраст: 7–15 лет</li>
-              <li>Где: Подмосковье, {STAT_DISTANCE} от Москвы</li>
+              <li>Возраст 7–15 лет, {STAT_DISTANCE} от Москвы</li>
               <li>Оплата: {paymentShort}</li>
-              <li>Документы: справка 079/у, действует {MED_CERT_079U_DAYS}</li>
             </ul>
           </dd>
         </div>
@@ -126,10 +124,10 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
           <dt class="text-[14px] font-semibold text-slate-500">Возврат</dt>
           <dd class="text-[16px] leading-[1.5] text-slate-700">
             <ul class="space-y-1">
-              <li>Перенос: 100% неиспользованной суммы — на другую смену или в школу АйДаКодить</li>
-              <li>Деньгами: за каждый неотбытый день — цена дня минус {fmtRub(BYT_PER_DAY)}, уже оплаченные базе за проживание и питание</li>
+              <li>Перенос: 100% остатка на другую смену или в школу АйДаКодить</li>
+              <li>Деньгами: остаток минус {fmtRub(BYT_PER_DAY)} за каждый неотбытый день</li>
             </ul>
-            <a href="/politika-vozvrata/" class="mt-2 inline-block text-[14px] font-medium text-primary-800 underline underline-offset-2 hover:text-primary-900">
+            <a href="/politika-vozvrata/" class="mt-1 inline-flex min-h-[44px] items-center text-[14px] font-medium text-primary-800 underline underline-offset-2 hover:text-primary-900">
               Политика возврата целиком
             </a>
           </dd>
@@ -150,9 +148,6 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
                  text-[14px] font-medium text-slate-900 transition-colors hover:border-primary hover:bg-primary/10"
         >Вернуть как было</button>
       </div>
-      <p class="mt-4 text-[14px] text-slate-500">
-        Вопросы: <a href={PHONE_MAIN_HREF} class="font-medium text-slate-900 underline underline-offset-2">{PHONE_MAIN}</a>
-      </p>
     </section>
   </div>
 </div>
@@ -170,11 +165,12 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: 16px; overflow-y: auto; pointer-events: none;
   }
-  #shk-root .shk-card { margin: auto 0; pointer-events: auto; opacity: 0; transform: translateY(12px); }
-  #shk-root.is-card .shk-card { opacity: 1; transform: none; }
+  /* Карточка всегда непрозрачна: появляется сдвигом, гаснет только подложка. */
+  #shk-root .shk-card { margin: auto 0; pointer-events: auto; visibility: hidden; transform: translateY(16px) scale(0.98); }
+  #shk-root.is-card .shk-card { visibility: visible; transform: none; }
   @media (prefers-reduced-motion: no-preference) {
     #shk-root .shk-backdrop { transition: opacity 600ms ease; }
-    #shk-root .shk-card { transition: opacity 320ms ease-out, transform 320ms ease-out; }
+    #shk-root .shk-card { transition: transform 280ms ease-out; }
     #shk-root .shk-letters > span { transition: color 900ms ease; }
   }
   /* Пока карточка открыта, текст страницы прозрачен: вместо него падают клоны букв. */
