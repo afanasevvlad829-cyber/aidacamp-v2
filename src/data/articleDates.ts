@@ -73,7 +73,7 @@ export const ARTICLE_DATES: Record<string, string> = {
   'pismo-rebenku-v-lager':                           '2026-03-01',
   'pitanie-v-detskom-lagere':                        '2026-03-10',
   'poleznyj-otdyh-dlya-detej':                       '2026-04-01',
-  'pravila-v-detskom-lagere':                        '2026-03-15',
+  'pravila-v-detskom-lagere':                        '2026-04-25',
   'programma-it-lagerya':                            '2026-04-10',
   'programmirovanie-v-lagere':                       '2026-04-15',
   'rebenok-skuchaet-po-domu-v-lagere':               '2026-03-20',
