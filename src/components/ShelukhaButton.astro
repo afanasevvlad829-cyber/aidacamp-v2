@@ -14,7 +14,7 @@
 import { Icon } from 'astro-icon/components';
 import {
   BYT_PER_DAY, TRANSFER_PRICE_FMT, TRANSFER_POINT, fmtRub, getBookingCta, taxDeduction,
-  SUMMER_2027, PRICE_LETO_2027, PRICE_LETO_2027_FULL, DEPOSIT_LETO_2027,
+  SUMMER_2027, PRICE_LETO_2027, DEPOSIT_LETO_2027,
 } from '../data/shifts';
 import { getOpenShifts, getCurrentPrice, getTaxDeduction } from '../data/dynamicPrices';
 import { getNextSeason } from '../data/seasons';
@@ -43,7 +43,6 @@ const summer = summerFirst && summerFirst.startDate > todayISO
   ? {
       meta: `${SUMMER_2027.length} смены по ${summerFirst.duration} · ${summerFirst.dates.split(' — ')[0]} — ${summerLast.dates.split(' — ')[1]}`,
       price: PRICE_LETO_2027,
-      full: PRICE_LETO_2027_FULL,
       deposit: DEPOSIT_LETO_2027,
       deduction: taxDeduction(num(PRICE_LETO_2027), num(summerFirst.duration)),
     }
@@ -114,7 +113,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
                   <li class="flex items-baseline justify-between gap-3">
                     <span>
                       <span class="font-semibold text-slate-900">{s.name}</span>
-                      <span class="block text-[14px] text-slate-500">{s.meta}{s.waitlist && ' · мест нет, лист ожидания'}</span>
+                      <span class="block text-[14px] text-slate-500">{s.meta}{s.waitlist && ' · лист ожидания'}</span>
                     </span>
                     <span class="shrink-0 text-[18px] font-bold text-slate-900">{s.price}</span>
                   </li>
@@ -124,7 +123,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
                     <span>
                       <span class="font-semibold text-slate-900">Лето 2027</span>
                       <span class="block text-[14px] text-slate-500">{summer.meta}</span>
-                      <span class="block text-[14px] text-slate-500">Ранняя цена, потом {summer.full}. Бронь — возвратный депозит {summer.deposit}</span>
+                      <span class="block text-[14px] text-slate-500">Бронь {summer.deposit}, депозит возвратный</span>
                     </span>
                     <span class="shrink-0 text-[18px] font-bold text-slate-900">{summer.price}</span>
                   </li>
@@ -170,18 +169,19 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
         </div>
       </dl>
 
-      <div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="shk-actions sticky bottom-0 -mx-5 -mb-5 mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 bg-white px-5 py-3 rounded-b-[20px]
+                  md:static md:m-0 md:flex md:border-0 md:p-0 md:pt-2">
         <a
           href={ctaHref}
-          class="inline-flex min-h-[44px] items-center justify-center rounded-[14px] bg-primary px-6 py-3 text-[15px] font-semibold text-[#1e2430]
-                 transition-all duration-200 hover:bg-primary-light hover:shadow-[0_4px_16px_rgba(236,155,68,0.35)]"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-[14px] bg-primary px-3 py-3 text-center text-[15px] font-semibold text-[#1e2430]
+                 transition-all duration-200 hover:bg-primary-light hover:shadow-[0_4px_16px_rgba(236,155,68,0.35)] md:px-6"
           data-shk-cta
         >{ctaLabel}</a>
         <button
           type="button"
           data-shk-restore
-          class="inline-flex min-h-[44px] items-center justify-center rounded-[14px] border-[1.5px] border-slate-200 bg-white px-6 py-3
-                 text-[14px] font-medium text-slate-900 transition-colors hover:border-primary hover:bg-primary/10"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-[14px] border-[1.5px] border-slate-200 bg-white px-3 py-3
+                 text-[14px] font-medium text-slate-900 transition-colors hover:border-primary hover:bg-primary/10 md:px-6"
         >Вернуть как было</button>
       </div>
     </section>
@@ -191,8 +191,11 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 <style is:global>
   .shk-trigger { bottom: var(--shk-bottom, 16px); }
   html.shk-textless .shk-trigger { visibility: hidden; }
+  @media (max-width: 767px) {
+    .shk-trigger:not(.is-shown) { opacity: 0; visibility: hidden; pointer-events: none; }
+  }
   @media (prefers-reduced-motion: no-preference) {
-    .shk-trigger { transition: bottom 200ms ease-out, background-color 200ms ease, border-color 200ms ease; }
+    .shk-trigger { transition: bottom 200ms ease-out, opacity 200ms ease, visibility 200ms, background-color 200ms ease, border-color 200ms ease; }
   }
   #shk-root { position: fixed; inset: 0; z-index: 150; }
   #shk-root[hidden] { display: none; }
@@ -445,6 +448,10 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['style', 'class'] });
     window.addEventListener('resize', place, { passive: true });
     place();
+    // На телефоне первый экран занят кнопками героя — кнопку показываем, когда его прокрутили.
+    const reveal = () => trigger!.classList.toggle('is-shown', window.scrollY > window.innerHeight * 0.8);
+    window.addEventListener('scroll', reveal, { passive: true });
+    reveal();
 
     trigger.setAttribute('aria-expanded', 'false');
     trigger.addEventListener('click', open);
