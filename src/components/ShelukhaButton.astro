@@ -426,12 +426,24 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     }
 
     // Плашка возраста (AgeBar) выезжает снизу после 25% скролла — кнопка поднимается над ней.
+    // На телефоне так же обходим cookie-баннер (он во всю ширину снизу, пока не принят).
     const ageBar = document.getElementById('age-bar');
+    const cookie = document.getElementById('cookieBanner');
     const place = () => {
-      const shown = ageBar && !ageBar.classList.contains('translate-y-full') && ageBar.offsetHeight > 0;
-      trigger!.style.setProperty('--shk-bottom', shown ? `${ageBar!.offsetHeight + 12}px` : '16px');
+      let bottom = 16;
+      if (ageBar && !ageBar.classList.contains('translate-y-full') && ageBar.offsetHeight > 0) {
+        bottom = Math.max(bottom, ageBar.offsetHeight + 12);
+      }
+      if (cookie && cookie.offsetHeight > 0) {
+        const r = cookie.getBoundingClientRect();
+        if (r.left < trigger!.getBoundingClientRect().right) bottom = Math.max(bottom, window.innerHeight - r.top + 12);
+      }
+      trigger!.style.setProperty('--shk-bottom', `${bottom}px`);
     };
-    if (ageBar) new MutationObserver(place).observe(ageBar, { attributes: true, attributeFilter: ['class'] });
+    const mo = new MutationObserver(place);
+    if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class'] });
+    if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['style', 'class'] });
+    window.addEventListener('resize', place, { passive: true });
     place();
 
     trigger.setAttribute('aria-expanded', 'false');
