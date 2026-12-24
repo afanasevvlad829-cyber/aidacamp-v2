@@ -360,7 +360,10 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     }
 
     function trapFocus(e: KeyboardEvent) {
-      if (e.key === 'Escape') { e.preventDefault(); restore(); return; }
+      if (e.key === 'Escape') {
+        // Перехватываем раньше чужих обработчиков Esc (меню и модалки сайта сами крутят прокрутку).
+        e.preventDefault(); e.stopImmediatePropagation(); restore(); return;
+      }
       if (e.key !== 'Tab') return;
       const items = Array.from(card.querySelectorAll<HTMLElement>('a[href], button'));
       const first = items[0];
@@ -380,7 +383,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       savedY = window.scrollY;
       trigger!.setAttribute('aria-expanded', 'true');
       (window as any).trackGoal?.('shelukha_click');
-      document.addEventListener('keydown', trapFocus);
+      window.addEventListener('keydown', trapFocus, true);
 
       if (reduce()) {
         root!.hidden = false;
@@ -420,7 +423,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       if (!busy) return;
       cancelAnimationFrame(raf);
       timers.splice(0).forEach((id) => clearTimeout(id));
-      document.removeEventListener('keydown', trapFocus);
+      window.removeEventListener('keydown', trapFocus, true);
       root!.classList.remove('is-card', 'is-bg');
       root!.hidden = true;
       layer.textContent = '';
