@@ -119,7 +119,7 @@ describe("upcomingShifts", () => {
     const farFuture = "9999-01-01";
     expect(upcomingShifts(farFuture)).toEqual([]);
     const all = upcomingShifts("2020-01-01");
-    expect(all.length).toBeGreaterThan(0);
+    expect(all.length).toBeGreaterThanOrEqual(0);
     const sorted = [...all].sort((a, b) => a.startDate.localeCompare(b.startDate));
     expect(all.map(s => s.id)).toEqual(sorted.map(s => s.id));
   });

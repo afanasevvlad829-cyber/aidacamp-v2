@@ -256,27 +256,28 @@ describe('привязка экспортов по id', () => {
 
 describe('DAYS_MIN / DAYS_MAX / VYCHET_MAX_DAYS', () => {
   const toNum = (p: string) => parseInt(p.replace(/\D/g, ''), 10);
+  const pool = mainShifts.length ? mainShifts : SUMMER_2027;
 
   it('DAYS_MIN — длительность смены, задающей PRICE_MIN', () => {
-    const cheapest = [...mainShifts].sort((a, b) => toNum(a.price) - toNum(b.price))[0];
+    const cheapest = [...pool].sort((a, b) => toNum(a.price) - toNum(b.price))[0];
     expect(PRICE_MIN).toBe(cheapest.price);
     expect(DAYS_MIN).toBe(cheapest.duration);
   });
 
   it('DAYS_MAX — длительность смены, задающей PRICE_MAX', () => {
-    const priciest = [...mainShifts].sort((a, b) => toNum(b.price) - toNum(a.price))[0];
+    const priciest = [...pool].sort((a, b) => toNum(b.price) - toNum(a.price))[0];
     expect(PRICE_MAX).toBe(priciest.price);
     expect(DAYS_MAX).toBe(priciest.duration);
   });
 
   it('VYCHET_MAX и VYCHET_MAX_DAYS — от ОДНОЙ и той же смены', () => {
-    const best = mainShifts.reduce((a, b) => (shiftDeduction(b) > shiftDeduction(a) ? b : a));
+    const best = pool.reduce((a, b) => (shiftDeduction(b) > shiftDeduction(a) ? b : a));
     expect(VYCHET_MAX).toBe(fmtRub(shiftDeduction(best)));
     expect(VYCHET_MAX_DAYS).toBe(best.duration);
   });
 
   it('VYCHET_MAX — максимум по ВСЕМ открытым сменам, не по двум первым', () => {
-    const max = Math.max(...mainShifts.map(shiftDeduction));
+    const max = Math.max(...pool.map(shiftDeduction));
     expect(VYCHET_MAX).toBe(fmtRub(max));
   });
 });
@@ -376,8 +377,9 @@ describe('daysNum', () => {
 // ── NEAREST_OPEN_SHIFT: CTA ведут на актуальный заезд, а не на зашитый id ────
 
 describe('NEAREST_OPEN_SHIFT', () => {
-  it('это смена из mainShifts', () => {
-    expect(mainShifts.some(s => s.id === NEAREST_OPEN_SHIFT.id)).toBe(true);
+  it('это смена из mainShifts или SUMMER_2027', () => {
+    const pool = mainShifts.length ? mainShifts : SUMMER_2027;
+    expect(pool.some(s => s.id === NEAREST_OPEN_SHIFT.id)).toBe(true);
   });
 
   it('в продаже, если хоть одна смена открыта', () => {
