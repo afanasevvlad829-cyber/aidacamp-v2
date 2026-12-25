@@ -1,0 +1,945 @@
+---
+/**
+ * «Сбить маркетинговую шелуху» — скрытый интерактив на главной (идея владельца 24–25.12.2026).
+ *
+ * По умолчанию на главной НЕ виден: разметка лежит в инертном <template id="shk-tpl">
+ * и монтируется только при наличии тега в адресе:
+ *   https://aidacamp.ru/?shelukha=1  (или ?shelukha / #shelukha)
+ *
+ * Четыре акта (около 3.3 с, всё отменяется в любой момент по Esc или «Вернуть как было»):
+ *   1. Потрясли — страница дрожит, плашки перекашиваются на одном «гвоздике», падают первые буквы.
+ *   2. Ударили — ударная волна и шлепок «бах!», страница проседает, дождь букв с отскоком и срывом плашек.
+ *   3. Сбили — горизонтальный взмах «вжух — сбили!», остатки букв и чипов сметает вбок в кучку.
+ *   4. Пальцем отковыряли — аккуратная векторная рука-указатель поддевает последнюю упрямую наклейку
+ *      («тынц… тынц… чпок!»), она кувыркается в кучу, и появляется чёткая карточка «Условия, цена, возврат».
+ *
+ * Все цифры — из единых источников (shifts.ts, dynamicPrices.ts, seasons.ts, contacts.ts),
+ * без хардкода: страж check:prices проверяет. При prefers-reduced-motion — сразу карточка.
+ */
+import { Icon } from 'astro-icon/components';
+import {
+  BYT_PER_DAY, TRANSFER_PRICE_FMT, TRANSFER_POINT, fmtRub, getBookingCta, taxDeduction,
+  SUMMER_2027, PRICE_LETO_2027, DEPOSIT_LETO_2027,
+} from '../data/shifts';
+import { getOpenShifts, getCurrentPrice, getTaxDeduction } from '../data/dynamicPrices';
+import { getNextSeason } from '../data/seasons';
+import { PAYMENT_SPLIT, STAT_DISTANCE } from '../data/contacts';
+
+const now = new Date();
+const todayISO = now.toISOString().slice(0, 10);
+const num = (p: string) => parseInt(p.replace(/[^\d]/g, ''), 10) || 0;
+
+const open = getOpenShifts(now).map((s) => {
+  const current = getCurrentPrice(s.id, now);
+  return {
+    id: s.id,
+    name: s.name,
+    meta: `${s.dates} · ${s.duration}`,
+    price: current ? fmtRub(current) : s.price,
+    waitlist: getBookingCta(s).isWaitlist,
+    deduction: getTaxDeduction(s.id, now),
+  };
+});
+
+// Лето 2027 продаётся предбронью (депозит), но не через mainShifts — показываем отдельной строкой.
+const summerFirst = SUMMER_2027[0];
+const summerLast = SUMMER_2027[SUMMER_2027.length - 1];
+const summer = summerFirst && summerFirst.startDate > todayISO
+  ? {
+      meta: `${SUMMER_2027.length} смены по ${summerFirst.duration} · ${summerFirst.dates.split(' — ')[0]} — ${summerLast.dates.split(' — ')[1]}`,
+      price: PRICE_LETO_2027,
+      deposit: DEPOSIT_LETO_2027,
+      deduction: taxDeduction(num(PRICE_LETO_2027), num(summerFirst.duration)),
+    }
+  : null;
+
+const next = open.length || summer ? null : getNextSeason(todayISO);
+const maxDeduction = Math.max(0, ...open.map((s) => s.deduction), summer?.deduction ?? 0);
+const options = open.length + (summer ? 1 : 0);
+const ctaHref = options > 1 ? '/ceny/'
+  : open.length === 1 ? `/shifts/${open[0].id}/`
+  : summer ? '/lager-na-leto-2027/'
+  : next ? `${next.path}/` : '/ceny/';
+const ctaLabel = open.length === 1 && !summer && open[0].waitlist ? 'Встать в лист ожидания'
+  : next ? 'Записаться заранее' : 'Выбрать смену';
+const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\s*/, '');
+---
+
+<template id="shk-tpl">
+  <button
+    type="button"
+    id="shk-trigger"
+    class="shk-trigger fixed left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full
+           border border-slate-200 bg-white/95 px-4 py-2.5 text-[14px] font-semibold text-slate-900
+           shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm
+           transition-colors duration-200 hover:border-primary hover:bg-primary-50 active:scale-95"
+    aria-haspopup="dialog"
+    aria-controls="shk-root"
+  >
+    <Icon name="bi:wind" class="bi bi-wind text-[16px] text-primary-700" aria-hidden="true" />
+    Сбить маркетинговую шелуху
+  </button>
+
+  <div id="shk-root" hidden>
+    <div class="shk-backdrop"></div>
+    <div class="shk-chips" aria-hidden="true"></div>
+    <div class="shk-letters" aria-hidden="true"></div>
+    <div class="shk-fx" aria-hidden="true">
+      <div class="shk-shock"></div>
+      <div class="shk-swoosh">
+        <span class="shk-swoosh-bar shk-swoosh-bar-1"></span>
+        <span class="shk-swoosh-bar shk-swoosh-bar-2"></span>
+        <span class="shk-swoosh-bar shk-swoosh-bar-3"></span>
+      </div>
+      <div class="shk-puffs"></div>
+      <div class="shk-stamp" data-shk-stamp></div>
+      <div class="shk-sticker" data-shk-sticker hidden>
+        <span class="shk-sticker-pin"></span>
+        <span class="shk-sticker-text" data-shk-sticker-text></span>
+        <span class="shk-sticker-curl"></span>
+      </div>
+      <div class="shk-hand" data-shk-hand aria-hidden="true">
+        <svg viewBox="0 0 96 112" width="76" height="88" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Аккуратная мультяшная рука-указатель в стиле сайта -->
+          <path d="M31 54V14.5C31 9.25 35.25 5 40.5 5C45.75 5 50 9.25 50 14.5V43.5C52 40.8 55.2 39.5 58.5 40.2C62.2 41 64.8 43.8 65.5 47.2C67.8 45.2 71.1 44.6 74.2 45.8C77.9 47.2 80.2 50.8 80.2 54.8V69C80.2 85.2 68.5 96.5 52.5 96.5H43.5C32.2 96.5 23.5 90.2 18.6 80.6L8.8 61.8C6.6 57.5 8.1 52.2 12.2 49.8C16.2 47.4 21.4 48.6 24 52.5L31 63V54Z" fill="#FFFFFF" stroke="#0D1A2B" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M50 43.5V56M65.5 47.2V58M31 54V66" stroke="#0D1A2B" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="28" y="92" width="44" height="14" rx="7" fill="#EC9B44" stroke="#0D1A2B" stroke-width="3.8"/>
+          <circle cx="40.5" cy="14.5" r="3" fill="#FAEAcf" opacity="0.9"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="shk-card-wrap">
+      <section
+        class="shk-card w-full max-w-[560px] rounded-[20px] border border-slate-100 bg-white p-5
+               shadow-[0_8px_24px_rgba(15,23,42,0.08)] md:p-7"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="shk-title"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-primary-800">Без шелухи</p>
+            <h2 id="shk-title" tabindex="-1" class="mt-1 text-[22px] font-bold leading-[1.2] text-slate-900 outline-none">
+              Условия, цена, возврат
+            </h2>
+          </div>
+          <button
+            type="button"
+            data-shk-restore
+            class="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500
+                   transition-colors hover:bg-slate-100 hover:text-slate-900"
+            aria-label="Вернуть как было"
+          >
+            <Icon name="bi:x-lg" class="bi bi-x-lg text-[18px]" aria-hidden="true" />
+          </button>
+        </div>
+
+        <dl class="mt-5 divide-y divide-slate-100 border-t border-slate-100">
+          <div class="grid gap-2 py-4 md:grid-cols-[112px_1fr] md:gap-4">
+            <dt class="text-[14px] font-semibold text-slate-500">Цена</dt>
+            <dd class="text-[16px] leading-[1.5] text-slate-700">
+              {(open.length > 0 || summer) && (
+                <ul class="space-y-3">
+                  {open.map((s) => (
+                    <li class="flex items-baseline justify-between gap-3">
+                      <span>
+                        <span class="font-semibold text-slate-900">{s.name}</span>
+                        <span class="block text-[14px] text-slate-500">{s.meta}{s.waitlist && ' · лист ожидания'}</span>
+                      </span>
+                      <span class="shrink-0 text-[18px] font-bold text-slate-900">{s.price}</span>
+                    </li>
+                  ))}
+                  {summer && (
+                    <li class="flex items-baseline justify-between gap-3">
+                      <span>
+                        <span class="font-semibold text-slate-900">Лето 2027</span>
+                        <span class="block text-[14px] text-slate-500">{summer.meta}</span>
+                        <span class="block text-[14px] text-slate-500">Бронь {summer.deposit}, депозит возвратный</span>
+                      </span>
+                      <span class="shrink-0 text-[18px] font-bold text-slate-900">{summer.price}</span>
+                    </li>
+                  )}
+                </ul>
+              )}
+              {next && (
+                <p>
+                  <span class="font-semibold text-slate-900">Ближайший заезд — {next.shortName}</span>
+                  <span class="block text-[14px] text-slate-500">{next.seasonMeta.dates} · {next.seasonMeta.price}</span>
+                </p>
+              )}
+              {!open.length && !summer && !next && <p>Сейчас нет открытых смен.</p>}
+              <ul class="mt-3 space-y-1">
+                <li>Входит: проживание, 5-разовое питание, IT-программа</li>
+                <li>Трансфер от {TRANSFER_POINT}: {TRANSFER_PRICE_FMT} в одну сторону</li>
+                {maxDeduction > 0 && <li>Вычет 13%: до {fmtRub(maxDeduction)}</li>}
+              </ul>
+            </dd>
+          </div>
+
+          <div class="grid gap-2 py-4 md:grid-cols-[112px_1fr] md:gap-4">
+            <dt class="text-[14px] font-semibold text-slate-500">Условия</dt>
+            <dd class="text-[16px] leading-[1.5] text-slate-700">
+              <ul class="space-y-1">
+                <li>Возраст 7–15 лет, {STAT_DISTANCE} от Москвы</li>
+                <li>Оплата: {paymentShort}</li>
+              </ul>
+            </dd>
+          </div>
+
+          <div class="grid gap-2 py-4 md:grid-cols-[112px_1fr] md:gap-4">
+            <dt class="text-[14px] font-semibold text-slate-500">Возврат</dt>
+            <dd class="text-[16px] leading-[1.5] text-slate-700">
+              <ul class="space-y-1">
+                <li>Перенос: 100% остатка на другую смену или в школу АйДаКодить</li>
+                <li>Деньгами: остаток минус {fmtRub(BYT_PER_DAY)} за каждый неотбытый день</li>
+              </ul>
+              <a href="/politika-vozvrata/" class="mt-1 inline-flex min-h-[44px] items-center text-[14px] font-medium text-primary-800 underline underline-offset-2 hover:text-primary-900">
+                Политика возврата целиком
+              </a>
+            </dd>
+          </div>
+        </dl>
+
+        <div class="shk-actions sticky bottom-0 -mx-5 -mb-5 mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-slate-100 bg-white px-5 py-3 rounded-b-[20px]
+                    md:static md:m-0 md:flex md:border-0 md:p-0 md:pt-2">
+          <a
+            href={ctaHref}
+            class="inline-flex min-h-[44px] items-center justify-center rounded-[14px] bg-primary px-3 py-3 text-center text-[15px] font-semibold text-[#1e2430]
+                   transition-all duration-200 hover:bg-primary-light hover:shadow-[0_4px_16px_rgba(236,155,68,0.35)] md:px-6"
+            data-shk-cta
+          >{ctaLabel}</a>
+          <button
+            type="button"
+            data-shk-restore
+            class="inline-flex min-h-[44px] items-center justify-center rounded-[14px] border-[1.5px] border-slate-200 bg-white px-4 py-3 whitespace-nowrap
+                   text-[14px] font-medium text-slate-900 transition-colors hover:border-primary hover:bg-primary/10 md:px-6"
+          >Вернуть как было</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<style is:global>
+  .shk-trigger { bottom: var(--shk-bottom, 16px); }
+  html.shk-textless .shk-trigger { visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .shk-trigger { transition: bottom 200ms ease-out, background-color 200ms ease, border-color 200ms ease; }
+  }
+
+  #shk-root { position: fixed; inset: 0; z-index: 150; overflow: hidden; }
+  #shk-root[hidden] { display: none; }
+  #shk-root .shk-backdrop { position: absolute; inset: 0; background: #f8f9fb; opacity: 0; }
+  #shk-root.is-bg .shk-backdrop { opacity: 1; }
+  #shk-root .shk-chips,
+  #shk-root .shk-letters,
+  #shk-root .shk-fx {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+  #shk-root .shk-letters > span {
+    position: absolute; left: 0; top: 0; white-space: pre; will-change: transform;
+  }
+  #shk-root .shk-chip-clone {
+    position: absolute; left: 0; top: 0; margin: 0 !important;
+    pointer-events: none; will-change: transform;
+    box-shadow: 0 10px 24px rgba(13, 26, 43, 0.16);
+  }
+
+  /* Ударная волна (Акт 2) */
+  #shk-root .shk-shock {
+    position: absolute; left: 56%; top: 32%; width: 32px; height: 32px;
+    margin: -16px 0 0 -16px; border-radius: 9999px;
+    border: 4px solid #ec9b44; opacity: 0; transform: scale(0.4);
+  }
+
+  /* Взмах «сбили!» (Акт 3) */
+  #shk-root .shk-swoosh {
+    position: absolute; left: 0; right: 0; top: 28%; height: 260px;
+    opacity: 0; pointer-events: none;
+  }
+  #shk-root .shk-swoosh-bar {
+    position: absolute; right: -45%; height: 12px; border-radius: 9999px;
+    background: linear-gradient(90deg, rgba(236, 155, 68, 0) 0%, #ec9b44 70%, #0d1a2b 100%);
+  }
+  #shk-root .shk-swoosh-bar-1 { top: 20px; width: 42vw; max-width: 560px; height: 10px; opacity: 0.9; }
+  #shk-root .shk-swoosh-bar-2 { top: 106px; width: 58vw; max-width: 780px; height: 16px; }
+  #shk-root .shk-swoosh-bar-3 { top: 196px; width: 36vw; max-width: 480px; height: 8px; opacity: 0.7; }
+
+  /* Пылинки и конфетти при ударе и отковыривании */
+  #shk-root .shk-puff {
+    position: absolute; border-radius: 9999px; will-change: transform, opacity;
+  }
+
+  /* Комикс-штамп: «трясём…», «бах!», «вжух!», «тынц!», «чпок!» */
+  #shk-root .shk-stamp {
+    position: absolute; left: 50%; top: 16%; z-index: 5;
+    padding: 8px 18px; border-radius: 9999px;
+    font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    background: #0d1a2b; color: #ffffff; border: 2px solid #ec9b44;
+    box-shadow: 0 10px 24px rgba(13, 26, 43, 0.22);
+    opacity: 0; transform: translate(-50%, 0) scale(0.6) rotate(-5deg);
+    white-space: nowrap;
+  }
+  #shk-root .shk-stamp.is-orange {
+    background: #ec9b44; color: #0d1a2b; border-color: #0d1a2b;
+  }
+
+  /* Последняя упрямая «наклейка» (Акт 3 → 4) */
+  #shk-root .shk-sticker {
+    position: absolute; left: 50%; top: 44%; z-index: 4;
+    max-width: min(320px, 80vw); padding: 14px 26px 14px 22px;
+    border-radius: 12px 12px 4px 12px;
+    background: #ffffff; color: #0d1a2b;
+    border: 2px solid #0d1a2b;
+    box-shadow: 0 12px 28px rgba(13, 26, 43, 0.16);
+    font-size: 17px; font-weight: 700; line-height: 1.25;
+    transform-origin: 18% 18%;
+    will-change: transform, opacity;
+  }
+  #shk-root .shk-sticker[hidden] { display: none; }
+  #shk-root .shk-sticker-pin {
+    position: absolute; left: 10px; top: -7px; width: 14px; height: 14px;
+    border-radius: 9999px; background: #ec9b44; border: 2px solid #0d1a2b;
+    box-shadow: 0 2px 4px rgba(13, 26, 43, 0.25);
+  }
+  #shk-root .shk-sticker-curl {
+    position: absolute; right: -2px; bottom: -2px; width: 18px; height: 18px;
+    background: linear-gradient(135deg, #f5d4a4 0%, #f5d4a4 48%, #e2e8f0 52%, #f8f9fb 100%);
+    border-left: 2px solid #0d1a2b; border-top: 2px solid #0d1a2b;
+    border-radius: 4px 0 0 0;
+  }
+
+  /* Векторная рука-указатель (Акт 4) */
+  #shk-root .shk-hand {
+    position: absolute; left: 0; top: 0; z-index: 6;
+    width: 76px; height: 88px; opacity: 0;
+    transform-origin: 40px 14px;
+    filter: drop-shadow(0 8px 14px rgba(13, 26, 43, 0.22));
+    will-change: transform, opacity;
+  }
+
+  #shk-root .shk-card-wrap {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; overflow-y: auto; pointer-events: none;
+  }
+  /* Карточка всегда непрозрачна: появляется сдвигом, гаснет только подложка. */
+  #shk-root .shk-card { margin: auto 0; pointer-events: auto; visibility: hidden; transform: translateY(16px) scale(0.98); }
+  #shk-root.is-card .shk-card { visibility: visible; transform: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #shk-root .shk-backdrop { transition: opacity 550ms ease; }
+    #shk-root .shk-card { transition: transform 280ms ease-out; }
+    #shk-root .shk-letters > span { transition: color 700ms ease; }
+  }
+  /* Пока идёт шоу или открыта карточка, реальный текст прозрачен — вместо него падают клоны букв. */
+  html.shk-textless body *:not(#shk-root, #shk-root *) {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    text-shadow: none !important;
+  }
+  html.shk-lock, html.shk-lock body { overflow: hidden !important; }
+</style>
+
+<script>
+  const hasTag = () => {
+    const sp = new URLSearchParams(window.location.search);
+    return sp.has('shelukha') || window.location.hash.toLowerCase() === '#shelukha';
+  };
+
+  let mounted = false;
+
+  function mountShelukha() {
+    if (mounted || !hasTag()) return;
+    const tpl = document.getElementById('shk-tpl') as HTMLTemplateElement | null;
+    if (!tpl) return;
+    mounted = true;
+    document.body.appendChild(tpl.content.cloneNode(true));
+
+    const trigger = document.getElementById('shk-trigger') as HTMLButtonElement | null;
+    const root = document.getElementById('shk-root') as HTMLDivElement | null;
+    if (!trigger || !root) return;
+
+    const chipsLayer = root.querySelector('.shk-chips') as HTMLDivElement;
+    const lettersLayer = root.querySelector('.shk-letters') as HTMLDivElement;
+    const puffsLayer = root.querySelector('.shk-puffs') as HTMLDivElement;
+    const shockEl = root.querySelector('.shk-shock') as HTMLDivElement;
+    const swooshEl = root.querySelector('.shk-swoosh') as HTMLDivElement;
+    const stampEl = root.querySelector('[data-shk-stamp]') as HTMLDivElement;
+    const stickerEl = root.querySelector('[data-shk-sticker]') as HTMLDivElement;
+    const stickerTextEl = root.querySelector('[data-shk-sticker-text]') as HTMLSpanElement;
+    const handEl = root.querySelector('[data-shk-hand]') as HTMLDivElement;
+    const card = root.querySelector('.shk-card') as HTMLElement;
+    const title = root.querySelector('#shk-title') as HTMLElement;
+    const html = document.documentElement;
+    const reduce = () => !window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+    type Letter = {
+      el: HTMLSpanElement; left: number; top: number; w: number; h: number;
+      x: number; y: number; r: number; vx: number; vy: number; vr: number;
+      wave: 1 | 2 | 3; delay: number; state: 0 | 1 | 2; bounced: boolean;
+    };
+
+    type ChipClone = {
+      el: HTMLElement; orig: HTMLElement; prevVis: string;
+      left: number; top: number; w: number; h: number;
+      x: number; y: number; r: number; vx: number; vy: number; vr: number;
+      group: 'pendulum' | 'slap' | 'swipe'; falling: boolean;
+    };
+
+    let busy = false;
+    let runId = 0;
+    let savedY = 0;
+    let raf = 0;
+    let activeAnims: Animation[] = [];
+    const timers: number[] = [];
+    let hiddenOriginals: { el: HTMLElement; prevVis: string }[] = [];
+
+    const isTransparent = (c: string) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+    const later = (fn: () => void, ms: number, id: number) => {
+      timers.push(window.setTimeout(() => { if (busy && runId === id) fn(); }, ms));
+    };
+    const playAnim = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
+      const a = el.animate(frames, opts);
+      activeAnims.push(a);
+      return a;
+    };
+
+    function showStamp(text: string, orange: boolean, angle: number, topPct = '14%') {
+      stampEl.textContent = text;
+      stampEl.classList.toggle('is-orange', orange);
+      stampEl.style.top = topPct;
+      playAnim(stampEl, [
+        { opacity: 0, transform: `translate(-50%, 6px) scale(0.55) rotate(${angle - 6}deg)` },
+        { opacity: 1, transform: `translate(-50%, 0) scale(1.06) rotate(${angle}deg)`, offset: 0.25 },
+        { opacity: 1, transform: `translate(-50%, 0) scale(1) rotate(${angle}deg)`, offset: 0.72 },
+        { opacity: 0, transform: `translate(-50%, -10px) scale(0.92) rotate(${angle + 4}deg)` },
+      ], { duration: 640, easing: 'ease-out', fill: 'none' });
+    }
+
+    function spawnPuffs(cx: number, cy: number, count: number, colors: string[], spread: number) {
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'shk-puff';
+        const size = 6 + Math.random() * 10;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const dist = spread * (0.45 + Math.random() * 0.75);
+        dot.style.cssText = `left:${cx}px;top:${cy}px;width:${size}px;height:${size}px;background:${colors[i % colors.length]}`;
+        puffsLayer.appendChild(dot);
+        playAnim(dot, [
+          { opacity: 0.95, transform: 'translate(-50%,-50%) scale(0.5)' },
+          { opacity: 0, transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist + 24}px)) scale(1.2)` },
+        ], { duration: 480 + Math.random() * 240, easing: 'ease-out', fill: 'forwards' });
+      }
+    }
+
+    function pickStickerText(): string {
+      const candidates = Array.from(document.querySelectorAll<HTMLElement>('main h1, main p, header a, main button'))
+        .filter((el) => !el.closest('#shk-root, #shk-trigger, .sr-only'))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width < 40 || r.height < 16 || r.top < 0 || r.bottom > window.innerHeight) return '';
+          return (el.innerText || '').replace(/\s+/g, ' ').trim();
+        })
+        .filter((t) => t.length >= 6 && t.length <= 28);
+      if (candidates.length) {
+        // Берём яркую короткую фразу — если нашлась фраза про «дней для себя» или «проект», она особенно смешно звучит на наклейке!
+        const hit = candidates.find((t) => /для себя|проект|хит|гарант|каникул/i.test(t));
+        return hit || candidates[0];
+      }
+      return 'Маркетинговая шелуха';
+    }
+
+    /** Проверка, что элемент реально виден на экране (не клипнут и не спрятан). */
+    function isTrulyVisible(el: Element, r: DOMRect): boolean {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      if (r.width <= 1 || r.height <= 1 || r.bottom < 2 || r.top > H - 2 || r.right < 2 || r.left > W - 2) return false;
+      let cur: Element | null = el;
+      while (cur && cur !== document.body) {
+        const cs = getComputedStyle(cur);
+        if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.08) return false;
+        const cr = cur.getBoundingClientRect();
+        if (cs.overflow === 'hidden' || cs.overflowY === 'hidden' || cs.overflowX === 'hidden' || cs.overflow === 'clip') {
+          if (r.bottom <= cr.top + 1 || r.top >= cr.bottom - 1 || r.right <= cr.left + 1 || r.left >= cr.right - 1) return false;
+        }
+        cur = cur.parentElement;
+      }
+      return true;
+    }
+
+    /** Компактные видимые плашки/кнопки/чипы — будем их кривить, ронять и сбивать. */
+    function collectChips(max: number): ChipClone[] {
+      const sel = 'main a, main button, header a, header button, [class*="rounded-full"], [class*="pill"]';
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>(sel));
+      const picked: ChipClone[] = [];
+      for (const el of nodes) {
+        if (picked.length >= max) break;
+        if (el.closest('#shk-root, #shk-trigger, #cookieBanner, #age-bar, .sr-only')) continue;
+        if (picked.some((p) => p.orig.contains(el) || el.contains(p.orig))) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 46 || r.width > 360 || r.height < 26 || r.height > 92) continue;
+        if (!isTrulyVisible(el, r)) continue;
+        const cs = getComputedStyle(el);
+        if (isTransparent(cs.backgroundColor) && parseFloat(cs.borderTopWidth) < 1) continue;
+
+        const clone = el.cloneNode(true) as HTMLElement;
+        clone.removeAttribute('id');
+        clone.classList.add('shk-chip-clone');
+        clone.style.cssText = [
+          `left:${r.left}px`,
+          `top:${r.top}px`,
+          `width:${r.width}px`,
+          `height:${r.height}px`,
+          `display:${cs.display}`,
+          `align-items:${cs.alignItems}`,
+          `justify-content:${cs.justifyContent}`,
+          `gap:${cs.gap}`,
+          `padding:${cs.padding}`,
+          `background:${cs.background}`,
+          `border:${cs.border}`,
+          `border-radius:${cs.borderRadius}`,
+          `color:${cs.color}`,
+          `font:${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
+          `text-align:${cs.textAlign}`,
+          `line-height:${cs.lineHeight}`,
+          `text-decoration:none`,
+          `overflow:hidden`,
+          `transform-origin:10% 14%`,
+        ].join(';');
+        chipsLayer.appendChild(clone);
+        const prevVis = el.style.visibility;
+        hiddenOriginals.push({ el, prevVis });
+        el.style.visibility = 'hidden';
+
+        const idx = picked.length;
+        const group: ChipClone['group'] = idx < 2 ? 'pendulum' : idx < 5 ? 'slap' : 'swipe';
+        picked.push({
+          el: clone, orig: el, prevVis,
+          left: r.left, top: r.top, w: r.width, h: r.height,
+          x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0,
+          group, falling: false,
+        });
+      }
+      return picked;
+    }
+
+    /** Буквы видимого текста, поделённые на 3 волны (трясём → бьём → сбиваем). */
+    function collectLetters(limit: number, skipEls: HTMLElement[]): Letter[] {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          const p = node.parentElement;
+          if (!p || p.closest('#shk-root, #shk-trigger, .sr-only, script, style, noscript, template')) return NodeFilter.FILTER_REJECT;
+          if (skipEls.some((s) => s.contains(p))) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      });
+      const range = document.createRange();
+      const styles = new Map<Element, { font: string; color: string; transform: string }>();
+      const raw: { ch: string; x: number; y: number; w: number; h: number; font: string; color: string; transform: string }[] = [];
+
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        range.selectNodeContents(node);
+        const box = range.getBoundingClientRect();
+        if (box.bottom < 0 || box.top > H || box.right < 0 || box.left > W || box.width === 0) continue;
+        const parent = node.parentElement!;
+        if (!isTrulyVisible(parent, box)) continue;
+        let st = styles.get(parent);
+        if (!st) {
+          const cs = getComputedStyle(parent);
+          const fill = cs.getPropertyValue('-webkit-text-fill-color');
+          const color = isTransparent(cs.color) || (fill && isTransparent(fill)) ? '#ec9b44' : cs.color;
+          st = { font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, color, transform: cs.textTransform };
+          styles.set(parent, st);
+        }
+        const text = node.nodeValue!;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (!ch.trim()) continue;
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const r = range.getBoundingClientRect();
+          if (r.width === 0 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
+          raw.push({ ch, x: r.left, y: r.top, w: r.width, h: r.height, ...st });
+        }
+      }
+      while (raw.length > limit) raw.splice(Math.floor(Math.random() * raw.length), 1);
+
+      const frag = document.createDocumentFragment();
+      const letters: Letter[] = raw.map((f) => {
+        const el = document.createElement('span');
+        el.textContent = f.ch;
+        el.style.cssText = `font:${f.font};line-height:${f.h}px;height:${f.h}px;color:${f.color};text-transform:${f.transform};transform:translate3d(${f.x}px,${f.y}px,0)`;
+        frag.appendChild(el);
+        const rnd = Math.random();
+        const wave: 1 | 2 | 3 = rnd < 0.16 ? 1 : rnd < 0.62 ? 2 : 3;
+        return {
+          el, left: f.x, top: f.y, w: f.w, h: f.h, x: 0, y: 0, r: 0,
+          vx: (Math.random() - 0.5) * 180,
+          vy: -Math.random() * 140,
+          vr: (Math.random() - 0.5) * 520,
+          wave, delay: Math.random() * 0.25,
+          state: 0, bounced: false,
+        };
+      });
+      lettersLayer.appendChild(frag);
+      return letters;
+    }
+
+    function pageTargets(): HTMLElement[] {
+      return Array.from(document.querySelectorAll<HTMLElement>('header, main, footer'))
+        .filter((el) => !el.closest('#shk-root') && !el.parentElement?.closest('header, main, footer'));
+    }
+
+    /** Единый физический цикл для букв и отвалившихся плашек. */
+    function startPhysics(letters: Letter[], chips: ChipClone[]) {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const BIN = 12;
+      const heap = new Float32Array(Math.ceil(W / BIN) + 1);
+      const CAP = H * 0.18;
+      const G = 2500;
+      let last = performance.now();
+      let elapsed = 0;
+
+      const step = (t: number) => {
+        const dt = Math.min(0.033, (t - last) / 1000);
+        last = t;
+        elapsed += dt;
+
+        for (const p of letters) {
+          if (p.state === 2) continue;
+          if (p.state === 0) continue; // ждёт своей волны
+          if (elapsed < p.delay) continue;
+          p.vy += G * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.r += p.vr * dt;
+          const cx = Math.min(W - 1, Math.max(0, p.left + p.x + p.w / 2));
+          const bin = Math.floor(cx / BIN);
+          const floor = H - heap[bin];
+          if (p.top + p.y + p.h >= floor) {
+            if (!p.bounced && p.vy > 340) {
+              p.y = floor - p.h - p.top;
+              p.vy = -p.vy * 0.28;
+              p.vx *= 0.65;
+              p.vr *= 0.5;
+              p.bounced = true;
+            } else {
+              if (heap[bin] > CAP) {
+                p.el.style.opacity = '0';
+              } else {
+                p.y = floor - p.h - p.top;
+                p.r = ((p.r % 180) + 180) % 180 - 90;
+                const add = p.h * 0.34;
+                heap[bin] += add;
+                if (bin > 0) heap[bin - 1] += add * 0.5;
+                if (bin < heap.length - 1) heap[bin + 1] += add * 0.5;
+              }
+              p.state = 2;
+            }
+          }
+          p.el.style.transform = `translate3d(${p.left + p.x}px, ${p.top + p.y}px, 0) rotate(${p.r}deg)`;
+        }
+
+        for (const c of chips) {
+          if (!c.falling) continue;
+          c.vy += (G * 0.85) * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.r += c.vr * dt;
+          const floor = H - c.h * 0.55;
+          if (c.top + c.y >= floor) {
+            if (Math.abs(c.vy) > 260) {
+              c.y = floor - c.top;
+              c.vy = -c.vy * 0.24;
+              c.vx *= 0.58;
+              c.vr *= 0.45;
+            } else {
+              c.y = floor - c.top;
+              c.falling = false;
+            }
+          }
+          c.el.style.transform = `translate3d(${c.x}px, ${c.y}px, 0) rotate(${c.r}deg)`;
+        }
+
+        if (busy && elapsed < 7) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+
+    function releaseWave(letters: Letter[], wave: 1 | 2 | 3, extraVx = 0, extraVy = 0) {
+      const now = 0; // startPhysics использует относительную delay от текущего момента через state
+      void now;
+      for (const p of letters) {
+        if (p.wave !== wave || p.state !== 0) continue;
+        p.state = 1;
+        p.delay = 0;
+        p.vx += extraVx * (0.6 + Math.random() * 0.8);
+        p.vy += extraVy - Math.random() * 110;
+        p.el.style.color = '#94a3b8';
+      }
+    }
+
+    function dropChip(c: ChipClone, vx: number, vy: number, vr: number) {
+      c.el.getAnimations().forEach((a) => a.cancel());
+      c.el.style.transformOrigin = '50% 50%';
+      c.vx = vx;
+      c.vy = vy;
+      c.vr = vr;
+      c.falling = true;
+    }
+
+    function trapFocus(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopImmediatePropagation(); restore(); return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(card.querySelectorAll<HTMLElement>('a[href], button'));
+      const first = items[0];
+      const lastItem = items[items.length - 1];
+      if (!first || !lastItem) return;
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === title)) { e.preventDefault(); lastItem.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastItem) { e.preventDefault(); first.focus(); }
+    }
+
+    function showCard() {
+      root!.classList.add('is-card');
+      title.focus({ preventScroll: true });
+    }
+
+    function open() {
+      if (busy) return;
+      busy = true;
+      const myRun = ++runId;
+      savedY = window.scrollY;
+      trigger!.setAttribute('aria-expanded', 'true');
+      (window as any).trackGoal?.('shelukha_click');
+      window.addEventListener('keydown', trapFocus, true);
+
+      if (reduce()) {
+        root!.hidden = false;
+        html.classList.add('shk-lock');
+        root!.classList.add('is-bg');
+        showCard();
+        return;
+      }
+
+      const targets = pageTargets();
+      const chips = collectChips(window.innerWidth < 768 ? 5 : 9);
+      const letters = collectLetters(window.innerWidth < 768 ? 720 : 1400, chips.map((c) => c.orig));
+      const stickerLabel = pickStickerText();
+      stickerTextEl.textContent = stickerLabel;
+
+      root!.hidden = false;
+      html.classList.add('shk-textless', 'shk-lock');
+      startPhysics(letters, chips);
+
+      // ─── Акт 1: Потрясли (0 – 650 мс) ─────────────────────────────────────
+      showStamp('трясём…', false, -4, '12%');
+      targets.forEach((el) => {
+        playAnim(el, [
+          { transform: 'none' },
+          { transform: 'translate(-8px, 2px) rotate(-0.45deg)' },
+          { transform: 'translate(9px, -2px) rotate(0.5deg)' },
+          { transform: 'translate(-7px, 1px) rotate(-0.4deg)' },
+          { transform: 'translate(6px, -1px) rotate(0.35deg)' },
+          { transform: 'translate(-4px, 0) rotate(-0.2deg)' },
+          { transform: 'none' },
+        ], { duration: 560, easing: 'linear' });
+      });
+      // Пара плашек смешно повисает на одном «гвоздике»
+      chips.filter((c) => c.group === 'pendulum').forEach((c, i) => {
+        const dir = i % 2 ? -1 : 1;
+        playAnim(c.el, [
+          { transform: 'rotate(0deg)' },
+          { transform: `rotate(${dir * 26}deg)`, offset: 0.35 },
+          { transform: `rotate(${dir * 12}deg)`, offset: 0.62 },
+          { transform: `rotate(${dir * 21}deg)`, offset: 0.84 },
+          { transform: `rotate(${dir * 17}deg)` },
+        ], { duration: 640, easing: 'ease-in-out', fill: 'forwards' });
+      });
+      later(() => releaseWave(letters, 1, 0, -90), 180, myRun);
+
+      // ─── Акт 2: Ударили (650 – 1300 мс) ───────────────────────────────────
+      later(() => {
+        showStamp('бах!', true, 5, '14%');
+        const hitX = window.innerWidth * 0.56;
+        const hitY = window.innerHeight * 0.32;
+        spawnPuffs(hitX, hitY, 10, ['#ec9b44', '#94a3b8', '#0d1a2b'], 110);
+        playAnim(shockEl, [
+          { opacity: 0.95, transform: 'scale(0.35)' },
+          { opacity: 0, transform: 'scale(11)' },
+        ], { duration: 480, easing: 'ease-out' });
+        targets.forEach((el) => {
+          playAnim(el, [
+            { transform: 'translateY(-6px) scaleY(1.01)' },
+            { transform: 'translateY(18px) scaleY(0.97) rotate(-0.9deg)', offset: 0.18 },
+            { transform: 'translateY(-5px) scaleY(1.01) rotate(0.35deg)', offset: 0.48 },
+            { transform: 'translateY(3px) rotate(-0.15deg)', offset: 0.74 },
+            { transform: 'none' },
+          ], { duration: 460, easing: 'ease-out' });
+        });
+        releaseWave(letters, 2, 0, -240);
+        chips.filter((c) => c.group === 'slap').forEach((c, i) => {
+          dropChip(c, (i % 2 ? 1 : -1) * (120 + Math.random() * 140), -180 - Math.random() * 120, (i % 2 ? 1 : -1) * 320);
+        });
+        // «Гвоздик» на первой висящей плашке не выдерживает удара — срывается!
+        const firstPend = chips.find((c) => c.group === 'pendulum');
+        if (firstPend) dropChip(firstPend, -90, -130, -260);
+      }, 650, myRun);
+
+      // ─── Акт 3: Сбили (1300 – 2050 мс) ────────────────────────────────────
+      later(() => {
+        showStamp('вжух — сбили!', false, -3, '14%');
+        root!.classList.add('is-bg');
+        playAnim(swooshEl, [
+          { opacity: 0, transform: 'translateX(35vw)' },
+          { opacity: 1, transform: 'translateX(-18vw)', offset: 0.25 },
+          { opacity: 1, transform: 'translateX(-105vw)', offset: 0.85 },
+          { opacity: 0, transform: 'translateX(-130vw)' },
+        ], { duration: 520, easing: 'ease-in-out' });
+        releaseWave(letters, 3, -520, -160);
+        chips.filter((c) => !c.falling).forEach((c, i) => {
+          dropChip(c, -520 - Math.random() * 240, -120 - i * 40, -420 - Math.random() * 160);
+        });
+        // Показываем одну упрямую «наклейку», которая не сбилась!
+        stickerEl.hidden = false;
+        stickerEl.style.opacity = '1';
+        stickerEl.style.transform = 'translate(-50%, -50%) rotate(4deg)';
+        playAnim(stickerEl, [
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(0.85) rotate(0deg)' },
+          { opacity: 1, transform: 'translate(-50%, -50%) scale(1.04) rotate(6deg)', offset: 0.55 },
+          { opacity: 1, transform: 'translate(-50%, -50%) rotate(4deg)' },
+        ], { duration: 360, easing: 'ease-out', fill: 'forwards' });
+      }, 1300, myRun);
+
+      // ─── Акт 4: Пальцем отковыряли (2050 – 3220 мс) ───────────────────────
+      later(() => {
+        const sr = stickerEl.getBoundingClientRect();
+        const tipX = sr.right - 14; // кончик указательного пальца на загнутом углу
+        const tipY = sr.bottom - 10;
+        const startX = window.innerWidth + 40;
+        const startY = window.innerHeight + 30;
+        const hx = (x: number) => `${x - 40}px`;
+        const hy = (y: number) => `${y - 14}px`;
+
+        handEl.style.opacity = '1';
+        playAnim(handEl, [
+          { opacity: 0, transform: `translate(${hx(startX)}, ${hy(startY)}) rotate(18deg)` },
+          { opacity: 1, transform: `translate(${hx(tipX + 18)}, ${hy(tipY + 18)}) rotate(-8deg)` },
+        ], { duration: 320, easing: 'ease-out', fill: 'forwards' });
+
+        // Тычок 1: «тынц!»
+        later(() => {
+          showStamp('тынц!', false, 4, '16%');
+          playAnim(handEl, [
+            { transform: `translate(${hx(tipX + 18)}, ${hy(tipY + 18)}) rotate(-8deg)` },
+            { transform: `translate(${hx(tipX - 6)}, ${hy(tipY - 12)}) rotate(-16deg)`, offset: 0.4 },
+            { transform: `translate(${hx(tipX + 14)}, ${hy(tipY + 14)}) rotate(-6deg)` },
+          ], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+          playAnim(stickerEl, [
+            { transform: 'translate(-50%, -50%) rotate(4deg)' },
+            { transform: 'translate(-50%, -52%) rotate(-2deg) skewX(-3deg)', offset: 0.4 },
+            { transform: 'translate(-50%, -50%) rotate(3deg)' },
+          ], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+        }, 280, myRun);
+
+        // Тычок 2: «тынц!» (глубже поддевает)
+        later(() => {
+          showStamp('тынц!', false, -5, '16%');
+          playAnim(handEl, [
+            { transform: `translate(${hx(tipX + 14)}, ${hy(tipY + 14)}) rotate(-6deg)` },
+            { transform: `translate(${hx(tipX - 18)}, ${hy(tipY - 22)}) rotate(-24deg)`, offset: 0.45 },
+            { transform: `translate(${hx(tipX + 10)}, ${hy(tipY + 10)}) rotate(-10deg)` },
+          ], { duration: 250, easing: 'ease-out', fill: 'forwards' });
+          playAnim(stickerEl, [
+            { transform: 'translate(-50%, -50%) rotate(3deg)' },
+            { transform: 'translate(-51%, -55%) rotate(-12deg) scaleX(0.95)', offset: 0.5 },
+            { transform: 'translate(-50%, -52%) rotate(-8deg)' },
+          ], { duration: 250, easing: 'ease-out', fill: 'forwards' });
+        }, 560, myRun);
+
+        // Рывок 3: «чпок!» — наклейка отлетает в кучу
+        later(() => {
+          showStamp('чпок!', true, 6, '14%');
+          spawnPuffs(tipX, tipY, 8, ['#ec9b44', '#0d1a2b', '#cbd5e1'], 78);
+          playAnim(handEl, [
+            { transform: `translate(${hx(tipX + 10)}, ${hy(tipY + 10)}) rotate(-10deg)` },
+            { transform: `translate(${hx(tipX - 38)}, ${hy(tipY - 52)}) rotate(-36deg)`, offset: 0.32 },
+            { transform: `translate(${hx(startX)}, ${hy(startY)}) rotate(22deg)`, opacity: 0 },
+          ], { duration: 480, easing: 'ease-in-out', fill: 'forwards' });
+          playAnim(stickerEl, [
+            { opacity: 1, transform: 'translate(-50%, -52%) rotate(-8deg)' },
+            { opacity: 1, transform: 'translate(-64%, -88%) rotate(-85deg) scale(1.02)', offset: 0.28 },
+            { opacity: 0.95, transform: `translate(-28%, ${window.innerHeight * 0.58}px) rotate(-420deg) scale(0.92)` },
+          ], { duration: 640, easing: 'ease-in', fill: 'forwards' });
+        }, 840, myRun);
+      }, 1980, myRun);
+
+      // ─── Финал: чёткая карточка «Условия, цена, возврат» ──────────────────
+      later(() => {
+        showCard();
+      }, 3220, myRun);
+    }
+
+    function restore() {
+      if (!busy) return;
+      runId++;
+      activeAnims.splice(0).forEach((a) => a.cancel());
+      cancelAnimationFrame(raf);
+      timers.splice(0).forEach((id) => clearTimeout(id));
+      window.removeEventListener('keydown', trapFocus, true);
+
+      root!.classList.remove('is-card', 'is-bg');
+      root!.hidden = true;
+      chipsLayer.textContent = '';
+      lettersLayer.textContent = '';
+      puffsLayer.textContent = '';
+      stickerEl.hidden = true;
+      stickerEl.style.opacity = '';
+      stickerEl.style.transform = '';
+      handEl.style.opacity = '';
+      handEl.style.transform = '';
+
+      hiddenOriginals.splice(0).forEach(({ el, prevVis }) => { el.style.visibility = prevVis; });
+      html.classList.remove('shk-textless', 'shk-lock');
+      window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
+      trigger!.setAttribute('aria-expanded', 'false');
+      trigger!.focus({ preventScroll: true });
+      busy = false;
+    }
+
+    // Плашка возраста (AgeBar) и cookie-баннер — кнопка обходит их по вертикали.
+    const ageBar = document.getElementById('age-bar');
+    const cookie = document.getElementById('cookieBanner');
+    const place = () => {
+      let bottom = 16;
+      if (ageBar && !ageBar.classList.contains('translate-y-full') && ageBar.offsetHeight > 0) {
+        bottom = Math.max(bottom, ageBar.offsetHeight + 12);
+      }
+      if (cookie && cookie.offsetHeight > 0) {
+        const r = cookie.getBoundingClientRect();
+        if (r.left < trigger!.getBoundingClientRect().right) bottom = Math.max(bottom, window.innerHeight - r.top + 12);
+      }
+      trigger!.style.setProperty('--shk-bottom', `${bottom}px`);
+    };
+    const mo = new MutationObserver(place);
+    if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class'] });
+    if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['style', 'class'] });
+    window.addEventListener('resize', place, { passive: true });
+    place();
+
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.addEventListener('click', open);
+    root.querySelectorAll('[data-shk-restore]').forEach((b) => b.addEventListener('click', restore));
+    root.querySelector('[data-shk-cta]')?.addEventListener('click', () => (window as any).trackGoal?.('shelukha_cta'));
+  }
+
+  if (hasTag()) mountShelukha();
+  window.addEventListener('hashchange', mountShelukha);
+</script>
