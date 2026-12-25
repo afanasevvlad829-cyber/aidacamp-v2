@@ -61,12 +61,12 @@ const gridColumns = doneShifts.length > 0
   ? `${'minmax(0, 1fr) '.repeat(activeCardCount)}minmax(0, 0.6fr)`.trim()
   : `${'minmax(0, 1fr) '.repeat(activeCardCount)}`.trim();
 
-// Обложки прошедших смен — фото из фотобанка (Immich, альбомы «Смена N — YYYY»),
-// сами файлы лежат в /var/www/aidacamp-gallery/ (общий архив dev+prod, не в репо).
-// Точечная карта id → путь, не постоянное поле данных.
-const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
-  'shift-1': '/optimized-media/proto-smena1',
-  'shift-2': '/optimized-media/proto-smena2',
+// Обложки прошедших смен — кадры 16:10 из фотобанка Immich (исходники
+// public/images/gallery/proto-smena*.webp, версионированные AVIF в /optimized-media/).
+// Точечная карта id → путь и фокус кадрирования на мобильном 1:1.
+const DONE_SHIFT_COVERS: Record<string, { stem: string; posClass: string }> = {
+  'shift-1': { stem: '/optimized-media/proto-smena1-v2', posClass: 'object-[28%_50%] md:object-center' },
+  'shift-2': { stem: '/optimized-media/proto-smena2-v2', posClass: 'object-[50%_20%] md:object-center' },
 };
 ---
 
@@ -153,21 +153,23 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
                 График роста цены — на странице каждой смены (kak-proshla-smena-N), не здесь. */}
             {doneShifts.length > 0 && (
               <div class="shifts-mq-item shrink-0 w-[calc(100vw-56px)] md:w-auto md:flex-1 self-start md:self-stretch snap-center md:snap-align-none">
-                <div class="flex md:h-full flex-col md:justify-center gap-4 rounded-[22px] border border-border-light bg-card p-5 md:p-6">
+                <div class="flex md:h-full flex-col md:justify-center gap-3.5 md:gap-3 rounded-[22px] border border-border-light bg-card p-5">
                   <p class="text-[11px] font-bold uppercase tracking-[0.15em] text-body-faint">Прошедшие смены</p>
-                  {doneShifts.map((s, i) => (
+                  {doneShifts.map((s, i) => {
+                    const cover = DONE_SHIFT_COVERS[s.id];
+                    return (
                     <Fragment>
                       {i > 0 && <div class="border-t border-border-light"></div>}
                       <a href={s.recapUrl} class="group flex items-center gap-3 no-underline pt-1 first:pt-0 md:flex-col md:items-stretch md:gap-2">
                         <picture class="contents">
-                          {DONE_SHIFT_COVER_STEMS[s.id] && <source type="image/avif" srcset={[96, 192, 320].map(w => `${DONE_SHIFT_COVER_STEMS[s.id]}-${w}.avif ${w}w`).join(', ')} sizes="(min-width: 768px) 220px, 96px" />}
+                          {cover && <source type="image/avif" srcset={[240, 320, 480, 720].map(w => `${cover.stem}-${w}.avif ${w}w`).join(', ')} sizes="(min-width: 768px) 240px, 154px" />}
                         <img
-                          src={DONE_SHIFT_COVER_STEMS[s.id] ? `${DONE_SHIFT_COVER_STEMS[s.id]}-320.avif` : '/images/gallery/camp-smile.avif'}
+                          src={cover ? `${cover.stem}-480.avif` : '/images/gallery/camp-smile.avif'}
                           alt={`Фото со смены «${s.name}»`}
-                          class="h-24 w-24 shrink-0 rounded-2xl object-cover md:h-[88px] md:w-full"
+                          class={`h-24 w-24 shrink-0 rounded-2xl object-cover md:h-auto md:w-full md:aspect-[16/10] ${cover?.posClass ?? 'object-center'}`}
                           loading="lazy"
-                          width="96"
-                          height="96"
+                          width="240"
+                          height="150"
                         />
                         </picture>
                         <span class="min-w-0 flex-1">
@@ -180,7 +182,8 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
                         </span>
                       </a>
                     </Fragment>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
