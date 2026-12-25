@@ -1,6 +1,12 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { mainShifts, shortShifts } from '../data/shifts';
+import { DEPOSIT_LETO_2027, PRICE_LETO_2027, SUMMER_2027, mainShifts, shortShifts } from '../data/shifts';
+
+interface Props {
+  isArticle?: boolean;
+}
+const { isArticle = false } = Astro.props;
+const summerYear = SUMMER_2027[0].startDate.slice(0, 4);
 
 /**
  * NudgeBanner — догрев-плашка для повторщиков (2-й+ заход на сайт).
@@ -51,7 +57,19 @@ ARMS.CORPORATE = {
   cta: 'Проверить компанию',
   href: '/korporativnye-lgoty/',
 };
-const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Object.fromEntries(Object.entries(ARMS).filter(([key]) => key !== 'CORPORATE')));
+ARMS.SUMMER_2027 = {
+  icon: 'bi-calendar-check',
+  text: `Предзапись на лето ${summerYear}: ранняя цена ${PRICE_LETO_2027}, депозит ${DEPOSIT_LETO_2027} возвращается 100% до оплаты.`,
+  cta: 'Выбрать смену',
+  href: '/lager-na-leto/#prezapis',
+};
+const armsJson = JSON.stringify(
+  isCorporate
+    ? { CORPORATE: ARMS.CORPORATE }
+    : isArticle
+      ? { SUMMER_2027: ARMS.SUMMER_2027 }
+      : Object.fromEntries(Object.entries(ARMS).filter(([key]) => key !== 'CORPORATE' && key !== 'SUMMER_2027')),
+);
 ---
 
 <div
@@ -83,7 +101,7 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
   </div>
 </div>
 
-<script define:vars={{ armsJson, isCorporate }}>
+<script define:vars={{ armsJson, isCorporate, isArticle }}>
   const ARMS = JSON.parse(armsJson);
   const SESSION_FLAG = 'ac:session_active';
   const SHOWN_FLAG = 'ac:nudge_shown';    // показано в этой сессии
@@ -113,9 +131,10 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
   function initNudge() {
     if (sessionStorage.getItem(SHOWN_FLAG) || sessionStorage.getItem(CLOSED_FLAG)) return;
     const visits = countVisit();
-    if (!isCorporate && visits < 2) return;  // только повторщик (2-й заход и далее)
+    if (!isCorporate && !isArticle && visits < 2) return;  // только повторщик (2-й заход и далее), кроме главной и статей
 
-    const arm = isCorporate ? 'CORPORATE' : pickArm();
+    const arm = isCorporate ? 'CORPORATE' : isArticle ? 'SUMMER_2027' : pickArm();
+    const placement = isCorporate ? 'corporate_popup' : isArticle ? 'article_popup' : 'returning_popup';
     const a = ARMS[arm];
     const banner = document.getElementById('nudge-banner');
     const iconEl = document.getElementById('nudge-icon');
@@ -132,7 +151,7 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
     if (ctaText) ctaText.textContent = a.cta;
 
     cta.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('ac:nudge-goal', { detail: { goal: 'nudge_click', params: { variant: arm, placement: isCorporate ? 'corporate_popup' : 'returning_popup' } } }));
+      document.dispatchEvent(new CustomEvent('ac:nudge-goal', { detail: { goal: 'nudge_click', params: { variant: arm, placement } } }));
     });
     closeBtn?.addEventListener('click', () => {
       try { sessionStorage.setItem(CLOSED_FLAG, '1'); } catch {}
@@ -141,12 +160,20 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
       setTimeout(() => banner.classList.add('hidden'), 400);
     });
 
-    let interested = window.scrollY >= 160;
+    let interested = isCorporate ? window.scrollY >= 160 : isArticle ? false : true;
+    let articleTimeReady = false;
     if (isCorporate) {
       window.addEventListener('scroll', () => { if (window.scrollY >= 160) interested = true; }, { passive: true });
       document.addEventListener('click', event => {
         if (event.target instanceof Element && event.target.closest('[data-shift-link]')) interested = true;
       });
+    }
+    if (isArticle) {
+      setTimeout(() => { articleTimeReady = true; }, 25000);
+      window.addEventListener('scroll', () => {
+        const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (window.scrollY / scrollable >= 0.35) interested = true;
+      }, { passive: true });
     }
     function showWhenReady() {
       const openDialog = [...document.querySelectorAll('[role="dialog"], #shift-modal')].some(el => {
@@ -156,7 +183,12 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
       if (openDialog) interested = true;
       const cookieBanner = document.getElementById('cookieBanner');
       const cookieVisible = cookieBanner && getComputedStyle(cookieBanner).display !== 'none';
-      if (isCorporate && (!interested || document.hidden || openDialog || cookieVisible)) {
+      const ready = isCorporate
+        ? interested
+        : isArticle
+          ? interested || articleTimeReady
+          : true;
+      if ((isCorporate || isArticle) && (!ready || document.hidden || openDialog || cookieVisible)) {
         setTimeout(showWhenReady, 5000);
         return;
       }
@@ -166,9 +198,9 @@ const armsJson = JSON.stringify(isCorporate ? { CORPORATE: ARMS.CORPORATE } : Ob
         banner.classList.remove('translate-y-full');
         banner.classList.add('translate-y-0');
       });
-      document.dispatchEvent(new CustomEvent('ac:nudge-goal', { detail: { goal: 'nudge_shown', params: { variant: arm, placement: isCorporate ? 'corporate_popup' : 'returning_popup' } } }));
+      document.dispatchEvent(new CustomEvent('ac:nudge-goal', { detail: { goal: 'nudge_shown', params: { variant: arm, placement } } }));
     }
-    setTimeout(showWhenReady, isCorporate ? 20000 : 8000);
+    setTimeout(showWhenReady, isCorporate ? 20000 : isArticle ? 10000 : 8000);
   }
 
   document.addEventListener('astro:page-load', initNudge);
