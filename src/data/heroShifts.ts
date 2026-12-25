@@ -83,7 +83,7 @@ export function getHeroShiftsBlock(
   }
 
   return {
-    label: 'Раннее бронирование и лист ожидания',
+    label: links.some((l) => l.kind === 'waitlist') ? 'Раннее бронирование и лист ожидания' : 'Раннее бронирование',
     links,
   };
 }

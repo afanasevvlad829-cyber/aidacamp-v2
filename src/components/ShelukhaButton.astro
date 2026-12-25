@@ -69,15 +69,18 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
   <button
     type="button"
     id="shk-trigger"
-    class="shk-trigger fixed left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full
-           border border-slate-200 bg-white/95 px-4 py-2.5 text-[14px] font-semibold text-slate-900
-           shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm
-           transition-colors duration-200 hover:border-primary hover:bg-primary-50 active:scale-95"
+    class="shk-trigger fixed right-4 z-40 inline-flex min-h-[48px] items-center gap-2.5 rounded-full
+           border border-white/15 bg-[#0d1a2b]/95 pl-2 pr-4 py-1.5 text-[14px] font-semibold tracking-[-0.01em] text-white
+           shadow-[0_12px_30px_rgba(13,26,43,0.28)] backdrop-blur-md
+           hover:border-primary/70 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     aria-haspopup="dialog"
     aria-controls="shk-root"
   >
-    <Icon name="bi:wind" class="bi bi-wind text-[16px] text-primary-700" aria-hidden="true" />
-    Сбить маркетинговую шелуху
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[#0d1a2b] shadow-[0_2px_8px_rgba(236,155,68,0.4)]">
+      <Icon name="bi:wind" class="bi bi-wind text-[16px]" aria-hidden="true" />
+    </span>
+    <span class="whitespace-nowrap">Сбить маркетинговую шелуху</span>
   </button>
 
   <div id="shk-root" hidden>
@@ -222,10 +225,13 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 </template>
 
 <style is:global>
-  .shk-trigger { bottom: var(--shk-bottom, 16px); }
+  .shk-trigger { bottom: var(--shk-bottom, 20px); }
+  @media (max-width: 767px) {
+    .shk-trigger { bottom: auto; top: 72px; right: 12px; }
+  }
   html.shk-textless .shk-trigger { visibility: hidden; }
   @media (prefers-reduced-motion: no-preference) {
-    .shk-trigger { transition: bottom 200ms ease-out, background-color 200ms ease, border-color 200ms ease; }
+    .shk-trigger { transition: bottom 200ms ease-out, transform 180ms ease-out, border-color 180ms ease, box-shadow 180ms ease; }
   }
 
   #shk-root { position: fixed; inset: 0; z-index: 150; overflow: hidden; }
@@ -343,6 +349,14 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 </style>
 
 <script>
+  const SESSION_KEY = 'shk_shown_v1';
+  const wasShownInSession = () => {
+    try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch { return false; }
+  };
+  const markShownInSession = () => {
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* ignore */ }
+  };
+
   const hasTag = () => {
     const sp = new URLSearchParams(window.location.search);
     return sp.has('shelukha') || window.location.hash.toLowerCase() === '#shelukha';
@@ -351,7 +365,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
   let mounted = false;
 
   function mountShelukha() {
-    if (mounted || !hasTag()) return;
+    if (mounted || !hasTag() || wasShownInSession()) return;
     const tpl = document.getElementById('shk-tpl') as HTMLTemplateElement | null;
     if (!tpl) return;
     mounted = true;
@@ -715,6 +729,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     function open() {
       if (busy) return;
       busy = true;
+      markShownInSession();
       const myRun = ++runId;
       savedY = window.scrollY;
       trigger!.setAttribute('aria-expanded', 'true');
@@ -910,26 +925,42 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       html.classList.remove('shk-textless', 'shk-lock');
       window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
       trigger!.setAttribute('aria-expanded', 'false');
-      trigger!.focus({ preventScroll: true });
+      // Один раз за сессию: после показа кнопку убираем до следующей сессии.
+      mo.disconnect();
+      window.removeEventListener('resize', place);
+      trigger!.remove();
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        if (!mainEl.hasAttribute('tabindex')) mainEl.setAttribute('tabindex', '-1');
+        mainEl.focus({ preventScroll: true });
+      }
       busy = false;
     }
 
-    // Плашка возраста (AgeBar) и cookie-баннер — кнопка обходит их по вертикали.
+    // Нижние плашки (AgeBar, SegmentAdaptiveBar и cookie-баннер) — кнопка справа всегда выше них.
     const ageBar = document.getElementById('age-bar');
+    const adaptiveBar = document.getElementById('sm-adaptive-bar');
     const cookie = document.getElementById('cookieBanner');
     const place = () => {
-      let bottom = 16;
-      if (ageBar && !ageBar.classList.contains('translate-y-full') && ageBar.offsetHeight > 0) {
-        bottom = Math.max(bottom, ageBar.offsetHeight + 12);
+      if (!trigger!.isConnected) return;
+      let bottom = 20;
+      for (const bar of [ageBar, adaptiveBar]) {
+        if (!bar || bar.classList.contains('hidden') || bar.classList.contains('translate-y-full')) continue;
+        const r = bar.getBoundingClientRect();
+        if (r.height > 0 && r.top < window.innerHeight) {
+          bottom = Math.max(bottom, window.innerHeight - r.top + 14);
+        }
       }
       if (cookie && cookie.offsetHeight > 0) {
-        const r = cookie.getBoundingClientRect();
-        if (r.left < trigger!.getBoundingClientRect().right) bottom = Math.max(bottom, window.innerHeight - r.top + 12);
+        const cr = cookie.getBoundingClientRect();
+        const tr = trigger!.getBoundingClientRect();
+        if (cr.right > tr.left && cr.left < tr.right) bottom = Math.max(bottom, window.innerHeight - cr.top + 14);
       }
       trigger!.style.setProperty('--shk-bottom', `${bottom}px`);
     };
     const mo = new MutationObserver(place);
-    if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class'] });
+    if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class', 'style'] });
+    if (adaptiveBar) mo.observe(adaptiveBar, { attributes: true, attributeFilter: ['class', 'style'] });
     if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['style', 'class'] });
     window.addEventListener('resize', place, { passive: true });
     place();
