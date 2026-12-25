@@ -335,7 +335,7 @@ export interface ShiftMeta {
   priceFixed?: boolean; // держать базовую цену без автороста
 }
 export const SHIFT_META: Record<string, ShiftMeta> = Object.fromEntries(
-  allShiftsIncludingArchived.map((s) => [
+  [...allShiftsIncludingArchived, ...SUMMER_2027].map((s) => [
     s.id,
     {
       basePrice: _priceToNum(s.price),
