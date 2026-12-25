@@ -1,23 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { mainShifts, SHIFT_META, PRICE_MIN, PRICE_MAX, PRICE_S1, PRICE_S2, PRICE_S3, PRICE_S4, PRICE_S21, PRICE_S22, VYCHET_S1, VYCHET_S2, VYCHET_S3, VYCHET_S4, VYCHET_S21, VYCHET_S22, DATES_SHORT_S1, DATES_SHORT_S2, DATES_SHORT_S3, DATES_SHORT_S4, DATES_S3, DATES_S4, DAYS_S1, DAYS_S2, DAYS_S3, DAYS_S4, DAYS_S21, DAYS_S22, DAYS_MIN, DAYS_MAX, VYCHET_MAX, VYCHET_MAX_DAYS, allShiftsIncludingArchived, shiftLine, NEAREST_OPEN_SHIFT, daysAdj, daysNum, taxDeduction, shiftDeduction, shiftDatesFull, shiftDatesShort, fmtRub, lastCompletedShift, displayShifts, type Shift } from './shifts';
+import { mainShifts, SUMMER_2027, SHIFT_META, PRICE_MIN, PRICE_MAX, PRICE_S1, PRICE_S2, PRICE_S3, PRICE_S4, PRICE_S21, PRICE_S22, VYCHET_S1, VYCHET_S2, VYCHET_S3, VYCHET_S4, VYCHET_S21, VYCHET_S22, DATES_SHORT_S1, DATES_SHORT_S2, DATES_SHORT_S3, DATES_SHORT_S4, DATES_S3, DATES_S4, DAYS_S1, DAYS_S2, DAYS_S3, DAYS_S4, DAYS_S21, DAYS_S22, DAYS_MIN, DAYS_MAX, VYCHET_MAX, VYCHET_MAX_DAYS, allShiftsIncludingArchived, shiftLine, NEAREST_OPEN_SHIFT, daysAdj, daysNum, taxDeduction, shiftDeduction, shiftDatesFull, shiftDatesShort, fmtRub, lastCompletedShift, displayShifts, type Shift } from './shifts';
 import { getCurrentPrice } from './dynamicPrices';
 
 // ── Целостность mainShifts ─────────────────────────────────────────────────
 
 describe('mainShifts', () => {
-  it('не пуст', () => {
-    expect(mainShifts.length).toBeGreaterThan(0);
-  });
-
-  // До 15.08.2026 держали строгую версию («ни одна смена не завершилась») — упала
-  // 16.08.2026: Смена 3 закончилась накануне (endDate 08-15), Смена 4 ещё не началась
-  // (startDate 08-17) — однодневный зазор между сменами, не забытые протухшие данные.
-  // Смягчили инвариант: хотя бы одна смена в mainShifts должна быть ещё не завершена —
-  // это ловит реально забытую ротацию (весь массив в прошлом), но не однодневный зазор.
-  it('хотя бы одна смена не завершилась (endDate >= сегодня)', () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect(mainShifts.some(s => s.endDate >= today)).toBe(true);
+  it('зима снята 25.12.2026: mainShifts пуст, цены/вычеты падают на SUMMER_2027', () => {
+    expect(mainShifts).toHaveLength(0);
+    expect(allShiftsIncludingArchived.some(s => s.id === 'shift-winter-1')).toBe(true);
+    expect(displayShifts.some(s => s.id === 'shift-winter-1')).toBe(false);
   });
 
   it('архивная осенняя смена shift-autumn-2 вынесена из mainShifts, но сохранена в displayShifts для SEO', () => {
@@ -48,13 +40,15 @@ describe('mainShifts', () => {
 describe('PRICE_MIN / PRICE_MAX', () => {
   const toNum = (p: string) => parseInt(p.replace(/\D/g, ''), 10);
 
-  it('PRICE_MIN — минимальная цена из mainShifts', () => {
-    const min = [...mainShifts].sort((a, b) => toNum(a.price) - toNum(b.price))[0].price;
+  it('PRICE_MIN — минимальная цена из mainShifts или SUMMER_2027', () => {
+    const pool = mainShifts.length ? mainShifts : SUMMER_2027;
+    const min = [...pool].sort((a, b) => toNum(a.price) - toNum(b.price))[0].price;
     expect(PRICE_MIN).toBe(min);
   });
 
-  it('PRICE_MAX — максимальная цена из mainShifts', () => {
-    const max = [...mainShifts].sort((a, b) => toNum(b.price) - toNum(a.price))[0].price;
+  it('PRICE_MAX — максимальная цена из mainShifts или SUMMER_2027', () => {
+    const pool = mainShifts.length ? mainShifts : SUMMER_2027;
+    const max = [...pool].sort((a, b) => toNum(b.price) - toNum(a.price))[0].price;
     expect(PRICE_MAX).toBe(max);
   });
 

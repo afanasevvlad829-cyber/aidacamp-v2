@@ -129,12 +129,11 @@ export const landingPages: LandingPage[] = [
   // 🗓 Сезонные
   { title: 'Лагерь летом', description: `IT-лагерь летом ${SEASON_YEAR} для детей 7–15 лет`, url: '/lager-letom/', icon: 'bi-sun-fill' },
   { title: 'Лагерь на каникулы', description: `Июнь, июль, август ${SEASON_YEAR}`, url: '/lager-na-kanikuly/', icon: 'bi-sun' },
-  { title: 'Лагерь на неделю', description: `Каникулы ${DAYS_ZIMA} в «Воробьях»: зима ${PRICE_ZIMA} (лист ожидания), весна ${SPRING_2027.startDate.slice(0, 4)} — ориентир ${PRICE_VESNA}`, url: '/lager-na-nedelyu/', icon: 'bi-calendar2-check' },
+  { title: 'Лагерь на неделю', description: `Каникулы ${DAYS_ZIMA} в «Воробьях»: весна ${SPRING_2027.startDate.slice(0, 4)} — ориентир ${PRICE_VESNA}`, url: '/lager-na-nedelyu/', icon: 'bi-calendar2-check' },
   { title: 'Лагерь выходного дня', description: 'Почему нет заездов на Сб–Вс: альтернативы в Москве и на каникулы', url: '/lager-vyhodnogo-dnya/', icon: 'bi-calendar-week' },
   { title: 'Лагерь на июль', description: `Июльские смены ${SEASON_YEAR} в Подмосковье`, url: '/lager-na-iyul/', icon: 'bi-sun' },
   { title: 'Лагерь на август', description: `Смены августа ${SEASON_YEAR} в Подмосковье`, url: '/lager-na-avgust-podmoskove/', icon: 'bi-sun' },
   { title: 'Лагерь на осенние каникулы', description: `IT-смена в ноябре ${SEASON_YEAR} (завершена)`, url: '/lager-na-osennie-kanikuly/', icon: 'bi-cloud-sun' },
-  { title: 'Лагерь на зимние каникулы', description: `IT-смена в январе ${SEASON_YEAR + 1}, лист ожидания`, url: '/lager-na-zimnie-kanikuly/', icon: 'bi-snow' },
   { title: 'Лагерь на весенние каникулы', description: 'IT-смена в марте 2027, предзапись открыта', url: '/lager-na-vesennie-kanikuly/', icon: 'bi-flower1' },
 
   // 🏠 Хвост коммерческих/гео (Labrika-аудит 10.07: 0 входящих, не были нигде зарегистрированы)
@@ -366,7 +365,6 @@ const SEASON_URLS = new Set([
   '/lager-na-kanikuly',
   '/lager-na-iyul',
   '/lager-na-vesennie-kanikuly',
-  '/lager-na-zimnie-kanikuly',
   '/lager-vyhodnogo-dnya',
 ]);
 

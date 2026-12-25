@@ -193,27 +193,62 @@ const _autumn2: Shift = {
   endDate: '2026-11-21',
 };
 
-export const mainShifts: Shift[] = [
-  // === Зима 2026-2027 — ЛИСТ ОЖИДАНИЯ (05.12.2026, решение владельца) ===
-  // Свободных мест не показываем (free: 0, без «0 из 20» и без ежедневного
-  // автороста цены «Завтра +500 ₽»): замеряем реальный спрос через лист ожидания,
-  // сохраняя страницы зимней смены в индексе.
+// === Зима 2026–2027 — СНЯТА (25.12.2026, решение владельца: убрать зиму со всего сайта) ===
+// Сохранена в allShiftsIncludingArchived (не в mainShifts и не в displayShifts),
+// чтобы SHIFT_META, тесты цен и исторические константы не ломались.
+const _winter1: Shift = {
+  id: 'shift-winter-1',
+  name: 'Зимняя смена',
+  dates: '2 января — 8 января',
+  duration: '7 дней',
+  status: 'завершена',
+  statusType: 'available',
+  description: 'После Нового года: нормальный режим, зимний лес, IT-проект и хакатон вместо телефона.',
+  price: '70 000 ₽',
+  free: 0,
+  occupied: 20,
+  priceFixed: true,
+  startDate: '2027-01-02',
+  endDate: '2027-01-08',
+};
+
+// Сетка лета 2027 (решение владельца 16.12.2026): 4 смены по 14 дней с 15 июня по 15 августа,
+// по 35 мест на смену. Ранняя цена — 99 000 ₽ (полная 119 000 ₽), предварительная бронь —
+// возвратный депозит 1 000 ₽ по договору из CRM (фиксирует цену и место, возвращается без вопросов).
+export const SUMMER_2027_PRELIMINARY = true;
+export const SUMMER_2027_DATES_KNOWN_AT = '2027-02-01';
+export const SUMMER_2027: Shift[] = [
   {
-    id: 'shift-winter-1',
-    name: 'Зимняя смена',
-    dates: '2 января — 8 января',
-    duration: '7 дней',
-    status: 'лист ожидания',
-    statusType: 'available',
-    description: 'После Нового года: нормальный режим, зимний лес, IT-проект и хакатон вместо телефона.',
-    price: '70 000 ₽',
-    free: 0,
-    occupied: 20,
-    priceFixed: true,
-    startDate: '2027-01-02',
-    endDate: '2027-01-08',
+    id: 'shift-2027-1', name: 'Смена 1 · Июнь', dates: '15 июня — 28 июня', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Открытие лета: полный цикл IT-проекта от идеи до финальной защиты и хакатона.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-06-15', endDate: '2027-06-28',
+  },
+  {
+    id: 'shift-2027-2', name: 'Смена 2 · Июль', dates: '1 июля — 14 июля', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Середина лета: командная работа над проектом, бассейн и игры без телефонов.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-07-01', endDate: '2027-07-14',
+  },
+  {
+    id: 'shift-2027-3', name: 'Смена 3 · Июль', dates: '17 июля — 30 июля', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Собственный проект и хакатон «Стартап из будущего» — от прототипа до питча.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-07-17', endDate: '2027-07-30',
+  },
+  {
+    id: 'shift-2027-4', name: 'Смена 4 · Август', dates: '2 августа — 15 августа', duration: '14 дней',
+    status: 'предварительная бронь', statusType: 'available',
+    description: 'Финальная летняя смена: сильный проект и уверенный настрой перед школой.',
+    price: '99 000 ₽', free: 35, occupied: 0,
+    startDate: '2027-08-02', endDate: '2027-08-15',
   },
 ];
+
+export const mainShifts: Shift[] = [];
 
 export const shortShifts: Shift[] = [];
 
@@ -229,10 +264,11 @@ export const shortShifts: Shift[] = [];
  * Приоритет: смена с флагом nearest → самая ранняя из открытых по дате →
  * самая ранняя вообще (чтобы ссылка не осталась пустой между сезонами).
  */
-const _openByDate = [...mainShifts].filter((s) => s.free > 0).sort((a, b) => a.startDate.localeCompare(b.startDate));
-const _allByDate = [...mainShifts].sort((a, b) => a.startDate.localeCompare(b.startDate));
+const _poolForNearest = mainShifts.length ? mainShifts : SUMMER_2027;
+const _openByDate = [..._poolForNearest].filter((s) => s.free > 0).sort((a, b) => a.startDate.localeCompare(b.startDate));
+const _allByDate = [..._poolForNearest].sort((a, b) => a.startDate.localeCompare(b.startDate));
 export const NEAREST_OPEN_SHIFT: Shift =
-  mainShifts.find((s) => s.nearest && s.free > 0) ?? _openByDate[0] ?? _allByDate[0];
+  _poolForNearest.find((s) => s.nearest && s.free > 0) ?? _openByDate[0] ?? _allByDate[0];
 
 export const allShifts = [...mainShifts];
 
@@ -262,7 +298,7 @@ export const shift2 = _shift2;
 
 // Полный список смен, включая архивные под-смены 2.1/2.2 — только для lookup по id
 // (модалка ShiftModal, SHIFT_META). НЕ использовать в UI-каруселях — там displayShifts/mainShifts.
-export const allShiftsIncludingArchived: Shift[] = [_shift1, _shift2, _shift21, _shift22, _shift3, _shift4, _autumn2, ...mainShifts];
+export const allShiftsIncludingArchived: Shift[] = [_shift1, _shift2, _shift21, _shift22, _shift3, _shift4, _autumn2, _winter1, ...mainShifts];
 
 /**
  * Смена по id — ЕДИНСТВЕННЫЙ способ адресовать конкретную смену в производных
@@ -312,7 +348,7 @@ export const SHIFT_META: Record<string, ShiftMeta> = Object.fromEntries(
 );
 
 // === Derived: единые цены для типовых блоков. НЕ хардкодить цифры на страницах! ===
-const _allForPrice = [...mainShifts];
+const _allForPrice = mainShifts.length ? [...mainShifts] : [...SUMMER_2027];
 const _priceNum = (p: string) => parseInt(p.replace(/[^\d]/g, ''), 10);
 const _sorted = [..._allForPrice].sort((a, b) => _priceNum(a.price) - _priceNum(b.price));
 const _cheapest = _sorted[0];
@@ -442,7 +478,8 @@ export const VYCHET_S22 = _fmtV(shiftDeduction(_shift22));
 // Было Math.max(mainShifts[0], mainShifts[1]) — та же позиционная привязка.
 // Сегодняшнее значение не меняется (максимум и так у Смены 3), меняется
 // поведение после выноса лета в архив.
-const _maxVychetShift = mainShifts.reduce((a, b) => (shiftDeduction(b) > shiftDeduction(a) ? b : a));
+const _vychetPool = mainShifts.length ? mainShifts : SUMMER_2027;
+const _maxVychetShift = _vychetPool.reduce((a, b) => (shiftDeduction(b) > shiftDeduction(a) ? b : a));
 export const VYCHET_MAX = _fmtV(shiftDeduction(_maxVychetShift));
 // Длительность смены, дающей VYCHET_MAX. Проза «до ${VYCHET_MAX} за 13-дневную
 // смену» встречается на 76 строках — без этого экспорта она врёт, как только
@@ -469,9 +506,7 @@ export const PRICE_OSEN = AUTUMN_2026.price;
 export const DAYS_OSEN = _autumn.duration;
 export const VYCHET_OSEN = _fmtV(Math.round(taxDeduction(_priceNum(AUTUMN_2026.price), AUTUMN_2026.days) / 50) * 50);
 
-// === Зима 2026–2027 — продажи открыты 27.08.2026, смена перенесена в mainShifts ===
-// Константы оставлены производными: их импортирует seasons.ts.
-const _winter1 = mainShifts.find(s => s.id === 'shift-winter-1')!;
+// === Зима 2026–2027 — снята 25.12.2026, константа сохранена для архивных импортов ===
 export const WINTER_2026 = {
   price: _winter1.price,
   startDate: _winter1.startDate,
@@ -507,41 +542,7 @@ export const SPRING_2027 = {
 // выгрузка ТОП-10 Арсенкина 07.09.2026 вернула ОДИН URL на запрос
 // (deti-travel.ru). Спрос уже идёт: «лагеря на лето 2027» — 115,
 // «детский лагерь 2027» — 69, «лагеря в подмосковье на лето 2027» — 43.
-// Сетка лета 2027 (решение владельца 16.12.2026): 4 смены по 14 дней с 15 июня по 15 августа,
-// по 35 мест на смену. Ранняя цена — 99 000 ₽ (полная 119 000 ₽), предварительная бронь —
-// возвратный депозит 1 000 ₽ по договору из CRM (фиксирует цену и место, возвращается без вопросов).
-export const SUMMER_2027_PRELIMINARY = true;
-export const SUMMER_2027_DATES_KNOWN_AT = '2027-02-01';
-export const SUMMER_2027: Shift[] = [
-  {
-    id: 'shift-2027-1', name: 'Смена 1 · Июнь', dates: '15 июня — 28 июня', duration: '14 дней',
-    status: 'предварительная бронь', statusType: 'available',
-    description: 'Открытие лета: полный цикл IT-проекта от идеи до финальной защиты и хакатона.',
-    price: '99 000 ₽', free: 35, occupied: 0,
-    startDate: '2027-06-15', endDate: '2027-06-28',
-  },
-  {
-    id: 'shift-2027-2', name: 'Смена 2 · Июль', dates: '1 июля — 14 июля', duration: '14 дней',
-    status: 'предварительная бронь', statusType: 'available',
-    description: 'Середина лета: командная работа над проектом, бассейн и игры без телефонов.',
-    price: '99 000 ₽', free: 35, occupied: 0,
-    startDate: '2027-07-01', endDate: '2027-07-14',
-  },
-  {
-    id: 'shift-2027-3', name: 'Смена 3 · Июль', dates: '17 июля — 30 июля', duration: '14 дней',
-    status: 'предварительная бронь', statusType: 'available',
-    description: 'Собственный проект и хакатон «Стартап из будущего» — от прототипа до питча.',
-    price: '99 000 ₽', free: 35, occupied: 0,
-    startDate: '2027-07-17', endDate: '2027-07-30',
-  },
-  {
-    id: 'shift-2027-4', name: 'Смена 4 · Август', dates: '2 августа — 15 августа', duration: '14 дней',
-    status: 'предварительная бронь', statusType: 'available',
-    description: 'Финальная летняя смена: сильный проект и уверенный настрой перед школой.',
-    price: '99 000 ₽', free: 35, occupied: 0,
-    startDate: '2027-08-02', endDate: '2027-08-15',
-  },
-];
+// Сетка лета 2027 объявлена выше (перед mainShifts), чтобы служить фолбэком цен/вычета.
 // Цена раннего бронирования (её платит родитель) и полная — от которой считается
 // скидка. Решение владельца 07.09.2026 после разбора конкурентов:
 //   Enjoy Camp, 14 дней:  150 000 ₽ полная / 120 000 ₽ раннее бронирование
