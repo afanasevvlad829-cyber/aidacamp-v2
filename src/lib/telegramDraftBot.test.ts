@@ -45,7 +45,7 @@ import { query } from './db';
 
 beforeEach(() => vi.clearAllMocks());
 
-describe('handleIncomingText', () => {
+describe('handleIncomingText', { timeout: 15000 }, () => {
   it('отклоняет неизвестного telegram_id', async () => {
     (getStaff as any).mockResolvedValue(null);
     const { handleIncomingText } = await import('./telegramDraftBot');

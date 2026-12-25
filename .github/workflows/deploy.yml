@@ -27,6 +27,11 @@ on:
         type: boolean
         required: false
         default: false
+      reuse_atlas:
+        description: 'Не пересобирать, если r/<sha> уже собран на Атласе (быстрый промоут)'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: deploy-aidacamp
@@ -77,6 +82,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       - name: Сборка
+        if: ${{ !inputs.reuse_atlas }}
         run: |
           set -euo pipefail
           npm ci --prefer-offline --no-audit --no-fund
@@ -89,10 +95,18 @@ jobs:
           ls -la "$RUNNER_TEMP/release.tgz"
 
       - name: Выкат на dev-стенд
+        if: ${{ !inputs.reuse_atlas }}
         run: |
           set -euo pipefail
           SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
           $SSH "$ATLAS" "upload ${GITHUB_SHA}" < "$RUNNER_TEMP/release.tgz"
+          $SSH "$ATLAS" "activate ${GITHUB_SHA}"
+
+      - name: Проверка готового релиза на Атласе (reuse_atlas)
+        if: ${{ inputs.reuse_atlas }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
           $SSH "$ATLAS" "activate ${GITHUB_SHA}"
 
       - name: Smoke dev-стенда
