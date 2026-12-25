@@ -52,6 +52,15 @@ export function isInfoPath(pathname: string): boolean {
   return INFO_PATH_RE.test(pathname);
 }
 
+// Настройки записи визита не означают, что посетитель начал заполнять заявку.
+export function isTrackedFormField(field: Pick<Element, "id" | "tagName">): boolean {
+  return (
+    /^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName) &&
+    field.id !== "atlas-record-choice" &&
+    field.id !== "atlas-record-settings"
+  );
+}
+
 export function computeLiveSegment(s: LiveSignals): VisitorSegment {
   if (
     s.formAbandoned ||
