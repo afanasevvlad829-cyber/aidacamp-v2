@@ -4,6 +4,7 @@ import LandingLayout from '../layouts/LandingLayout.astro';
 import LandingHero from '../components/LandingHero.astro';
 import LandingTwoCol from '../components/LandingTwoCol.astro';
 import Shifts from '../components/Shifts.astro';
+import SummerPreRegister from '../components/SummerPreRegister.astro';
 import FAQ from '../components/FAQ.astro';
 import RelatedPages from '../components/RelatedPages.astro';
 import { getRelatedPages } from '../data/landing-pages';
@@ -12,6 +13,7 @@ import CourseSchema from '../components/CourseSchema.astro';
 import { allLandings } from '../data/landings/index';
 import type { LandingData } from '../data/landings/types';
 import { CONTENT_OVERRIDES } from '../data/content-overrides';
+import { SUMMER_2027 } from '../data/shifts';
 
 export function getStaticPaths() {
   return allLandings.map((l) => ({
@@ -37,13 +39,13 @@ const ov = CONTENT_OVERRIDES[`/${landing.slug}/`];
   breadcrumb={landing.hero.breadcrumb}
 >
   <Fragment slot="head">
-    <CourseSchema
+    {landing.slug !== 'lager-chehov' && <CourseSchema
       name={landing.courseSchema.name}
       description={landing.courseSchema.description}
       url={landing.canonical}
       ageMin={7}
       ageMax={15}
-    />
+    />}
     {landing.educationEvent && (
       <script type="application/ld+json" set:html={JSON.stringify(landing.educationEvent)} />
     )}
@@ -55,18 +57,44 @@ const ov = CONTENT_OVERRIDES[`/${landing.slug}/`];
     keywords={landing.hero.keywords}
     image={landing.heroImage}
     imageAlt={landing.hero.imageAlt}
+    hideMeta={landing.slug === 'lager-chehov'}
+    ctaHref={landing.slug === 'lager-chehov' ? '#prezapis' : undefined}
+    ctaLabel={landing.slug === 'lager-chehov' ? 'Оставить заявку на летнюю смену' : undefined}
+    ctaNote={landing.slug === 'lager-chehov' ? 'Без оплаты при отправке. Наличие места, площадку и даты подтвердит менеджер.' : undefined}
   />
+  {landing.slug === 'lager-chehov' && (
+    <section class="mx-auto max-w-[880px] px-4 pt-8" aria-labelledby="chehov-shifts-heading">
+      <h2 id="chehov-shifts-heading" class="text-[24px] font-bold text-body">Предварительные смены лета {SUMMER_2027[0].startDate.slice(0, 4)}</h2>
+      <p class="mt-2 text-base text-body-muted">Даты могут измениться. Заявка помогает выбрать смену; место подтвердим после проверки.</p>
+      <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-labelledby="chehov-shifts-heading">
+        <table class="w-full min-w-[620px] text-left text-sm md:text-base">
+          <caption class="sr-only">Предварительные даты, цены и статус летних смен</caption>
+          <thead class="bg-slate-50 text-body"><tr><th scope="col" class="px-4 py-3">Смена</th><th scope="col" class="px-4 py-3">Даты</th><th scope="col" class="px-4 py-3">Длительность</th><th scope="col" class="px-4 py-3">Ранняя цена</th><th scope="col" class="px-4 py-3">Статус</th></tr></thead>
+          <tbody>
+            {SUMMER_2027.map((shift) => <tr class="border-t border-slate-200"><th scope="row" class="px-4 py-3 font-semibold text-body">{shift.name}</th><td class="px-4 py-3">{shift.dates}</td><td class="px-4 py-3">{shift.duration}</td><td class="px-4 py-3 whitespace-nowrap">{shift.price}</td><td class="px-4 py-3">{shift.status}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
   <LandingTwoCol sections={landing.sections} />
+  {landing.slug === 'lager-chehov' && <SummerPreRegister />}
+  {landing.slug === 'lager-chehov' && <style is:inline>
+    #prezapis input[name="summer-month"]:focus-visible + span,
+    #prezapis input[name="summer-age"]:focus-visible + span { outline: 3px solid var(--color-primary, #ec7c00); outline-offset: 3px; }
+  </style>}
   <Gallery />
-  <Shifts shiftsGuideLinkText={ov?.shiftsGuideLinkText?.value} />
+  {landing.slug !== 'lager-chehov' && <Shifts shiftsGuideLinkText={ov?.shiftsGuideLinkText?.value} />}
   {/* faqItems — вопросы этого лендинга: рендерятся первой вкладкой и уходят в FAQPage.
       Раньше они жили только в разметке (FAQSchema в slot="head") и не были видны. */}
-  {landing.faqDisplayItems
+  {landing.slug === 'lager-chehov'
+    ? <FAQ extraItems={landing.faqItems} only={[]} />
+    : landing.faqDisplayItems
     ? <FAQ extraItems={landing.faqItems} items={landing.faqDisplayItems} moreLink={{ href: '/faq/', text: 'Остальные вопросы — на странице FAQ' }} />
     : <FAQ extraItems={landing.faqItems} />}
   <div class="mx-auto max-w-[720px] px-4 py-6 text-center">
     <p class="text-base text-slate-500">
-      Подробнее о программе: <a href="/" class="text-primary hover:underline">IT-лагерь в Подмосковье</a> — <a href="/stati/kak-dobratsya-do-lagera/" class="text-primary hover:underline">как добраться до лагеря</a>{landing.relatedCities && landing.relatedCities.length > 0 && (<><br />Соседние города:{' '}{landing.relatedCities.map((l, i) => <>{i > 0 && ' — '}<a href={l.href} class="text-primary hover:underline">{l.text}</a></>)}</>)}
+      Подробнее о программе: <a href="/" class="text-primary hover:underline">IT-лагерь в Подмосковье</a>{landing.slug !== 'lager-chehov' && <> — <a href="/stati/kak-dobratsya-do-lagera/" class="text-primary hover:underline">как добраться до лагеря</a></>}{landing.relatedCities && landing.relatedCities.length > 0 && (<><br />Соседние города:{' '}{landing.relatedCities.map((l, i) => <>{i > 0 && ' — '}<a href={l.href} class="text-primary hover:underline">{l.text}</a></>)}</>)}
     </p>
     {landing.seeAlso && !landing.seeAlso.asBlock && (
       <p class="mt-3 text-base text-slate-500">
