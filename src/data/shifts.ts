@@ -623,8 +623,9 @@ export function shiftLine(s: Shift, opts?: { vychet?: boolean }): string {
 // Берём МИНИМАЛЬНУЮ startDate и МАКСИМАЛЬНУЮ endDate, а не первый и последний
 // элемент массива: порядок mainShifts — вопрос вёрстки карточек, а не хронологии,
 // и одна переставленная смена молча сдвигала бы весь диапазон месяцев.
-const _earliestStart = mainShifts.reduce((a, b) => (b.startDate < a.startDate ? b : a)).startDate;
-const _latestEnd = mainShifts.reduce((a, b) => (b.endDate > a.endDate ? b : a)).endDate;
+const _datePool = mainShifts.length ? mainShifts : SUMMER_2027;
+const _earliestStart = _datePool.reduce((a, b) => (b.startDate < a.startDate ? b : a)).startDate;
+const _latestEnd = _datePool.reduce((a, b) => (b.endDate > a.endDate ? b : a)).endDate;
 const _firstMonthIdx = _d(_earliestStart).m - 1;
 const _lastMonthIdx = _d(_latestEnd).m - 1;
 export const SEASON_MONTHS = _firstMonthIdx === _lastMonthIdx
