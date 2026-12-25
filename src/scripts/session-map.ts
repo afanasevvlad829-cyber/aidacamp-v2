@@ -9,6 +9,7 @@ import {
   isInfoPath,
   isPriceSignal,
   isTrustSignal,
+  isTrackedFormField,
   markedSection,
   trackedAction,
   trackSectionViews,
@@ -507,7 +508,7 @@ function start(): void {
 
   document.addEventListener("focusin", (e) => {
     const f = e.target as HTMLInputElement | null;
-    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) {
+    if (f && isTrackedFormField(f)) {
       if (abandonTimer !== null) {
         window.clearTimeout(abandonTimer);
         abandonTimer = null;
@@ -521,7 +522,7 @@ function start(): void {
 
   document.addEventListener("focusout", (e) => {
     const f = e.target as HTMLInputElement | null;
-    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) {
+    if (f && isTrackedFormField(f)) {
       const fk = fieldKey(f);
       lastBlurredField = fk;
       push({
