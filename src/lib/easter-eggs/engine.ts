@@ -174,10 +174,11 @@ async function jumpTo(el: HTMLElement | null, id: number): Promise<void> {
 //    eats entire real text/price/badge RIGHT->LEFT via clip-path (links stay intact!), exits LEFT edge.
 async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: string): Promise<void> {
   if (!ui || !el) return;
+  const target: HTMLElement = el;
   resetAll();
   const id = runId;
-  await jumpTo(el, id);
-  const r = el.getBoundingClientRect();
+  await jumpTo(target, id);
+  const r = target.getBoundingClientRect();
   const textMidY = r.top + r.height / 2;
 
   const pacSz = window.innerWidth < 500 ? 44 : 54;
@@ -203,12 +204,12 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
     tone(wk ? 290 : 410, wk ? 360 : 300, 80, 'triangle', 0.032);
   }, 260, id);
 
-  const prevClip = el.style.clipPath;
-  const prevTr = el.style.transition;
-  el.style.transition = 'none';
+  const prevClip = target.style.clipPath;
+  const prevTr = target.style.transition;
+  target.style.transition = 'none';
   cleanups.push(() => {
-    el.style.clipPath = prevClip;
-    el.style.transition = prevTr;
+    target.style.clipPath = prevClip;
+    target.style.transition = prevTr;
   });
 
   const t0 = performance.now();
@@ -219,7 +220,7 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
       const cx = startX - dist * p;
       pac.style.transform = `translate(${cx - pacSz / 2}px, ${textMidY - pacSz / 2}px) scaleX(-1)`;
       const cutRight = Math.max(0, r.right - cx - 2);
-      el.style.clipPath = `inset(0 ${cutRight}px 0 0)`;
+      target.style.clipPath = `inset(0 ${cutRight}px 0 0)`;
       if (p < 1) requestAnimationFrame(step);
       else res();
     }
@@ -228,11 +229,11 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
 
   clearInterval(wkInt);
   pac.remove();
-  el.style.clipPath = `inset(0 ${r.width + 4}px 0 0)`;
+  target.style.clipPath = `inset(0 ${r.width + 4}px 0 0)`;
   await wait(600, id);
 
-  el.style.transition = 'clip-path 750ms ease-out';
-  el.style.clipPath = 'inset(0 0 0 0)';
+  target.style.transition = 'clip-path 750ms ease-out';
+  target.style.clipPath = 'inset(0 0 0 0)';
   await wait(800, id);
   resetAll();
 }
