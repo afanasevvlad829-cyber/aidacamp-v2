@@ -1,5 +1,5 @@
 ---
-import { DAYS_MAX, DAYS_S1, DAYS_S2, DAYS_S21, DAYS_S22, DAYS_S3, DAYS_S4, PRICE_MAX, PRICE_S1, PRICE_S2, PRICE_S21, PRICE_S22, PRICE_S3, PRICE_S4, SEASON_YEAR, VYCHET_MAX, VYCHET_MAX_DAYS, VYCHET_S1, VYCHET_S2, VYCHET_S21, VYCHET_S22, VYCHET_S3, VYCHET_S4, daysAdj, daysNum, EDU_RESID_PER_DAY, fmtRub, mainShifts, shiftDeduction } from '../data/shifts';
+import { DAYS_MAX, DAYS_S1, DAYS_S2, DAYS_S21, DAYS_S22, DAYS_S3, DAYS_S4, PRICE_MAX, PRICE_S1, PRICE_S2, PRICE_S21, PRICE_S22, PRICE_S3, PRICE_S4, SEASON_YEAR, SUMMER_2027, VYCHET_MAX, VYCHET_MAX_DAYS, VYCHET_S1, VYCHET_S2, VYCHET_S21, VYCHET_S22, VYCHET_S3, VYCHET_S4, daysAdj, daysNum, EDU_RESID_PER_DAY, fmtRub, mainShifts, shiftDeduction } from '../data/shifts';
 import { STAT_LICENSE } from '../data/contacts';
 import '../styles/global.css';
 import LandingLayout from '../layouts/LandingLayout.astro';
@@ -19,11 +19,13 @@ const _exResid = EDU_RESID_PER_DAY * _exDays;
 const _exEdu = Math.max(parseInt(PRICE_MAX.replace(/[^\d]/g, ''), 10) - _exResid, 0);
 const EXAMPLE_SPLIT = `${_exDays} × ${fmtRub(EDU_RESID_PER_DAY).replace(' ₽', '')} = ${fmtRub(_exResid)} бытовая, ${fmtRub(_exEdu)} образовательная`;
 
-// Нижняя граница — по открытым сменам, как VYCHET_MAX (VYCHET_S4 — прошедшая смена, и диапазон выходил перевёрнутым).
-const VYCHET_MIN_OPEN = fmtRub(Math.min(...mainShifts.map(shiftDeduction)));
+// Нижняя граница — по открытым сменам (при пустом mainShifts — по SUMMER_2027), как VYCHET_MAX.
+const _openOrSummer = mainShifts.length ? mainShifts : SUMMER_2027;
+const VYCHET_MIN_OPEN = fmtRub(Math.min(..._openOrSummer.map(shiftDeduction)));
+const VYCHET_RANGE_TEXT = VYCHET_MIN_OPEN === VYCHET_MAX ? `~${VYCHET_MAX}` : `от ~${VYCHET_MIN_OPEN} до ~${VYCHET_MAX}`;
 
 // Возврат по каждой открытой смене — для FAQ (раньше там стояли прошедшие смены 3 и 4).
-const OPEN_VYCHET_LIST = mainShifts.map((s) => `${s.dates} (${s.duration}, ${s.price}) — возврат ~${fmtRub(shiftDeduction(s))}`).join('; ');
+const OPEN_VYCHET_LIST = _openOrSummer.map((s) => `${s.dates} (${s.duration}, ${s.price}) — возврат ~${fmtRub(shiftDeduction(s))}`).join('; ');
 
 const sections = [
   {
@@ -32,7 +34,7 @@ const sections = [
   },
   {
     h2: `Что изменилось в вычете за лагерь`,
-    text: `С 2024 года лимит социального вычета по ст. 219 НК РФ вырос до 110 000 ₽ в год на одного школьника (было 50 000 ₽). Возврат считается от фактически потраченной образовательной части, а не от всего лимита. Для открытых смен эта часть с запасом укладывается в лимит. Итого: от ~${VYCHET_MIN_OPEN} до ~${VYCHET_MAX}. Срок давности — 3 года.`,
+    text: `С 2024 года лимит социального вычета по ст. 219 НК РФ вырос до 110 000 ₽ в год на одного школьника (было 50 000 ₽). Возврат считается от фактически потраченной образовательной части, а не от всего лимита. Для открытых смен эта часть с запасом укладывается в лимит. Итого: ${VYCHET_RANGE_TEXT}. Срок давности — 3 года.`,
     list: [
       "Если двое детей — лимиты отдельные по каждому ребенку",
       "Срок давности — 3 года: за 2023, 2024, 2025 ещё можно подать"
