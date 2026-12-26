@@ -1,0 +1,283 @@
+---
+/**
+ * RetroEasterEggs — тихие нативные 3–5-секундные ретро-пасхалки (Марио, Пэкман,
+ * Танчик Battle City, цветная аркадная Змейка, Space Invaders).
+ *
+ * Тяжёлый движок и спрайты (engine.ts + sprites.ts) грузятся ЛЕНИВО через
+ * dynamic import() только после нажатия кнопки «Пасхалки» — нулевая нагрузка
+ * на первый экран и PageSpeed.
+ *
+ * Скрывается через ?eggs=0. Не конфликтует с AgeBar / cookieBanner / ShelukhaButton.
+ */
+interface Props {
+  page: 'home' | 'aktsii';
+}
+const { page } = Astro.props;
+---
+
+<div id="egg-fx" aria-hidden="true"></div>
+
+<div id="egg-finale" role="status" aria-live="polite">
+  <button type="button" class="ef-close" aria-label="Закрыть">&times;</button>
+  <p>А вы заметили, что на фоне прошло продвижение летнего IT-лагеря?</p>
+  <a href="/ceny/">Посмотреть смены</a>
+</div>
+
+<div id="egg-fab-wrap" data-egg-page={page}>
+  <div id="egg-drawer" role="dialog" aria-label="Ретро-пасхалки">
+    <div class="egg-dh">
+      <span>{page === 'home' ? 'Пасхалки на главной' : 'Пасхалки · Акции'}</span>
+      <button type="button" id="egg-stop" class="egg-stop">Стоп</button>
+    </div>
+    <div class="egg-grid">
+      {page === 'home' ? (
+        <>
+          <button type="button" data-egg="pacText">Пэкман · буквы</button>
+          <button type="button" data-egg="pacSeats">Пэкман · места</button>
+          <button type="button" data-egg="mario">Марио · кнопка</button>
+          <button type="button" data-egg="tank" data-desktop-only="1">Танчик · цена</button>
+          <button type="button" data-egg="snake" class="egg-span2">Змейка · по рамке</button>
+        </>
+      ) : (
+        <>
+          <button type="button" data-egg="invaders" data-desktop-only="1" class="egg-span2">Пришельцы · на шапке</button>
+          <button type="button" data-egg="pacText">Пэкман · буквы</button>
+          <button type="button" data-egg="snake">Змейка · по рамке</button>
+        </>
+      )}
+      <button type="button" id="egg-tour" class="egg-cta">Показать все подряд</button>
+    </div>
+    <div class="egg-opts">
+      <label class="egg-sound-label"><input type="checkbox" id="egg-sound" /> Звук</label>
+      <span id="egg-vp-note"></span>
+    </div>
+    <div id="egg-status" role="status" aria-live="polite"></div>
+  </div>
+  <button type="button" id="egg-fab" aria-expanded="false" aria-controls="egg-drawer">
+    Пасхалки
+  </button>
+</div>
+
+<style is:global>
+  .pixel-art { shape-rendering: crispEdges; image-rendering: pixelated; display: block; }
+  .egg-ol-light { filter: drop-shadow(0 0 1px #0f172a) drop-shadow(0 0 1px rgba(15, 23, 42, 0.6)); }
+  .egg-ol-dark { filter: drop-shadow(0 0 1px #f8fafc); }
+
+  #egg-fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }
+  .egg-sp { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+  .egg-sp svg { width: 100%; height: 100%; }
+
+  #egg-fab-wrap {
+    position: fixed;
+    left: 16px;
+    bottom: calc(var(--egg-bottom, 20px) + env(safe-area-inset-bottom, 0px));
+    z-index: 42;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  #egg-fab {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(236, 155, 68, 0.72);
+    background: rgba(13, 26, 43, 0.92);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(13, 26, 43, 0.32);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+  #egg-fab:hover { border-color: #ec9b44; transform: translateY(-1px); }
+  #egg-fab:active { transform: scale(0.96); }
+
+  #egg-drawer {
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    width: min(276px, calc(100vw - 32px));
+    padding: 11px;
+    border-radius: 16px;
+    background: rgba(13, 26, 43, 0.96);
+    border: 1.5px solid rgba(236, 155, 68, 0.62);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  #egg-drawer.is-open { display: flex; }
+  .egg-dh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #ec9b44; padding: 0 2px; }
+  .egg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #egg-drawer button {
+    min-height: 40px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  #egg-drawer button:hover { background: rgba(236, 155, 68, 0.22); border-color: #ec9b44; }
+  #egg-drawer button:disabled { opacity: 0.45; cursor: not-allowed; }
+  #egg-drawer button.egg-stop { min-height: 28px; padding: 2px 8px; font-size: 12px; }
+  #egg-drawer button.egg-span2 { grid-column: span 2; }
+  #egg-drawer button.egg-cta { grid-column: span 2; background: #ec9b44; color: #0d1a2b; border-color: #ec9b44; }
+  .egg-opts { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(255, 255, 255, 0.85); padding: 2px 2px 0; }
+  .egg-sound-label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  #egg-status { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #fef08a; min-height: 16px; }
+
+  #egg-finale {
+    position: fixed;
+    left: 50%;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%) translateY(14px);
+    z-index: 95;
+    width: min(350px, calc(100vw - 24px));
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(13, 26, 43, 0.96);
+    color: #fff;
+    border: 1.5px solid #ec9b44;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease, transform 220ms ease;
+  }
+  #egg-finale.is-open { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  #egg-finale p { margin: 0; font-size: 14px; line-height: 1.45; font-weight: 600; padding-right: 22px; }
+  #egg-finale .ef-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  #egg-finale a {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: #ec9b44;
+    color: #0d1a2b;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>
+
+<script>
+  import type { EggName, EggPage } from '../lib/easter-eggs/engine';
+
+  const wrap = document.getElementById('egg-fab-wrap');
+  const params = new URLSearchParams(window.location.search);
+  if (wrap && params.get('eggs') === '0') {
+    wrap.remove();
+  } else if (wrap) {
+    const page = (wrap.dataset.eggPage === 'aktsii' ? 'aktsii' : 'home') as EggPage;
+    const fab = document.getElementById('egg-fab') as HTMLButtonElement | null;
+    const drawer = document.getElementById('egg-drawer') as HTMLElement | null;
+    const fx = document.getElementById('egg-fx') as HTMLElement | null;
+    const statusEl = document.getElementById('egg-status') as HTMLElement | null;
+    const soundCb = document.getElementById('egg-sound') as HTMLInputElement | null;
+    const vpNote = document.getElementById('egg-vp-note') as HTMLElement | null;
+    const finaleEl = document.getElementById('egg-finale') as HTMLElement | null;
+
+    let enginePromise: Promise<typeof import('../lib/easter-eggs/engine')> | null = null;
+    const getEngine = () => {
+      if (!enginePromise) {
+        enginePromise = import('../lib/easter-eggs/engine').then((mod) => {
+          if (fx && statusEl) mod.initEngine({ fx, statusEl, soundCb, finaleEl, page });
+          return mod;
+        });
+      }
+      return enginePromise;
+    };
+
+    const syncViewport = () => {
+      const desk = window.innerWidth >= 640;
+      if (vpNote) vpNote.textContent = desk ? 'Десктоп' : 'Мобилка';
+      drawer?.querySelectorAll<HTMLButtonElement>('[data-desktop-only="1"]').forEach((b) => {
+        b.disabled = !desk;
+      });
+    };
+    syncViewport();
+    window.addEventListener('resize', syncViewport, { passive: true });
+
+    // Sit cleanly above AgeBar / SegmentAdaptiveBar / cookieBanner on left-bottom
+    const ageBar = document.getElementById('age-bar');
+    const adaptiveBar = document.getElementById('sm-adaptive-bar');
+    const cookie = document.getElementById('cookieBanner');
+    const place = () => {
+      let bottom = 20;
+      for (const bar of [ageBar, adaptiveBar]) {
+        if (!bar || bar.classList.contains('hidden') || bar.classList.contains('translate-y-full')) continue;
+        const r = bar.getBoundingClientRect();
+        if (r.height > 0 && r.top < window.innerHeight) bottom = Math.max(bottom, window.innerHeight - r.top + 14);
+      }
+      if (cookie && cookie.offsetHeight > 0) {
+        const cr = cookie.getBoundingClientRect();
+        bottom = Math.max(bottom, window.innerHeight - cr.top + 14);
+      }
+      wrap.style.setProperty('--egg-bottom', `${bottom}px`);
+    };
+    const mo = new MutationObserver(place);
+    if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class', 'style'] });
+    if (adaptiveBar) mo.observe(adaptiveBar, { attributes: true, attributeFilter: ['class', 'style'] });
+    if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['class', 'style'] });
+    window.addEventListener('resize', place, { passive: true });
+    place();
+
+    fab?.addEventListener('click', () => {
+      const open = drawer?.classList.toggle('is-open') ?? false;
+      fab.setAttribute('aria-expanded', String(open));
+      if (open) {
+        (window as unknown as { trackGoal?: (g: string) => void }).trackGoal?.('egg_open');
+        void getEngine();
+      }
+    });
+
+    finaleEl?.querySelector('.ef-close')?.addEventListener('click', () => {
+      void getEngine().then((m) => m.hideFinale());
+    });
+
+    document.getElementById('egg-stop')?.addEventListener('click', () => {
+      void getEngine().then((m) => {
+        m.hideFinale();
+        m.resetAll();
+      });
+    });
+
+    drawer?.querySelectorAll<HTMLButtonElement>('[data-egg]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const name = b.dataset.egg as EggName | undefined;
+        if (!name || b.disabled) return;
+        drawer.classList.remove('is-open');
+        fab?.setAttribute('aria-expanded', 'false');
+        void getEngine().then((m) => m.runEgg(name));
+      });
+    });
+
+    document.getElementById('egg-tour')?.addEventListener('click', () => {
+      drawer?.classList.remove('is-open');
+      fab?.setAttribute('aria-expanded', 'false');
+      void getEngine().then((m) => m.runTour(page));
+    });
+  }
+</script>
