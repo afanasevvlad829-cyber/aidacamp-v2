@@ -2,9 +2,7 @@
 /**
  * «Сбить маркетинговую мишуру» — скрытый интерактив на главной (идея владельца 24–26.12.2026).
  *
- * По умолчанию на главной НЕ виден: разметка лежит в инертном <template id="shk-tpl">
- * и монтируется только при наличии тега в адресе:
- *   https://aidacamp.ru/?shelukha=1  (или ?shelukha / #shelukha)
+ * Включён по умолчанию на главной (решение владельца 26.12.2026); скрыть можно через ?shelukha=0
  *
  * Четыре акта (около 3.3 с, всё отменяется в любой момент по Esc или «Вернуть как было»):
  *   1. Потрясли — страница дрожит, плашки перекашиваются на одном «гвоздике», падают первые буквы.
@@ -502,7 +500,8 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 
   const hasTag = () => {
     const sp = new URLSearchParams(window.location.search);
-    return sp.has('shelukha') || window.location.hash.toLowerCase() === '#shelukha';
+    if (sp.get('shelukha') === '0') return false;
+    return true;
   };
 
   let mounted = false;
