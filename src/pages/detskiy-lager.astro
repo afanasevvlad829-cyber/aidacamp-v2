@@ -4,7 +4,7 @@ import LandingLayout from '../layouts/LandingLayout.astro';
 import LandingHero from '../components/LandingHero.astro';
 import SummerPreRegister from '../components/SummerPreRegister.astro';
 import FAQ from '../components/FAQ.astro';
-import { SUMMER_2027, SUMMER_2027_PRELIMINARY, PRICE_LETO_2027, DEPOSIT_LETO_2027, shiftDatesFull, shiftDatesShort } from '../data/shifts';
+import { SUMMER_2027, SUMMER_2027_PRELIMINARY, PRICE_LETO_2027, PRICE_LETO_2027_FULL, DEPOSIT_LETO_2027, shiftDatesFull, shiftDatesShort } from '../data/shifts';
 
 const summer = SUMMER_2027;
 const year = summer[0].startDate.slice(0, 4);
@@ -22,7 +22,7 @@ const cityPages = [
 const faqItems = [
   { q: `Когда пройдут смены ${year} года?`, a: `Предварительная сетка: ${summer.map(s => `${s.name} — ${shiftDatesShort(s)}`).join('; ')}. Каждая смена длится ${duration}. Окончательные даты подтвердим ближе к сезону.` },
   { q: 'Где будет лагерь?', a: 'Летний сезон планируем в Подмосковье. Прошлые летние смены проходили в санатории «Изумруд» в Наро-Фоминском округе. Площадка будущего сезона пока не подтверждена; сообщим адрес до заключения основного договора.' },
-  { q: 'Сколько стоит путёвка и как оставить заявку?', a: `Ранняя цена на летнюю смену — ${PRICE_LETO_2027}. Заявка через форму ниже не требует оплаты. Менеджер согласует смену и предложит договор предварительной брони с возвратным депозитом ${DEPOSIT_LETO_2027}. Наличие мест уточняйте при обращении.` },
+  { q: 'Сколько стоит путёвка и как оставить заявку?', a: `Ранняя цена на летнюю смену — ${PRICE_LETO_2027}. Заявка через форму выше не требует оплаты. Менеджер согласует смену и предложит договор предварительной брони с возвратным депозитом ${DEPOSIT_LETO_2027}. Наличие мест уточняйте при обращении.` },
   { q: 'Для какого возраста подходит АйДаКемп?', a: 'Программа рассчитана на школьников 7–15 лет. При выборе смены укажите возраст участника: так менеджер проверит подходящую группу и ответит на вопросы о программе.' },
 ];
 ---
@@ -76,15 +76,27 @@ const faqItems = [
   <section class="mx-auto max-w-[1312px] px-4 pb-10" aria-labelledby="camp-dates">
     <h2 id="camp-dates" class="text-2xl font-bold text-slate-900">Предварительные смены лета {year}</h2>
     <p class="mt-2 text-base text-slate-600">{SUMMER_2027_PRELIMINARY ? 'Даты предварительные; свободные места подтверждает менеджер при заявке.' : 'Уточните доступность выбранной смены перед бронированием.'}</p>
-    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {summer.map(shift => (
-        <div class="rounded-xl border border-slate-200 bg-white p-4">
-          <h3 class="font-semibold text-slate-900">{shift.name}</h3>
-          <p class="mt-1 text-slate-700">{shiftDatesShort(shift)} · {shift.duration}</p>
-          <p class="mt-2 font-semibold text-slate-900">{shift.price}</p>
-        </div>
-      ))}
+    <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+      <table class="w-full min-w-[560px] border-collapse text-left text-base">
+        <caption class="bg-slate-50 px-4 py-3 text-left text-sm text-slate-600">Предварительная сетка лета {year}: даты и доступность уточняются перед договором.</caption>
+        <thead class="bg-slate-50 text-slate-900"><tr><th scope="col" class="px-4 py-3">Смена</th><th scope="col" class="px-4 py-3">Даты</th><th scope="col" class="px-4 py-3">Длительность</th><th scope="col" class="px-4 py-3">Ранняя цена</th></tr></thead>
+        <tbody class="text-slate-700">
+          {summer.map(shift => (
+            <tr class="border-t border-slate-200"><th scope="row" class="px-4 py-3 font-semibold text-slate-900">{shift.name}</th><td class="px-4 py-3">{shiftDatesShort(shift)}</td><td class="px-4 py-3">{shift.duration}</td><td class="px-4 py-3 font-semibold">{shift.price}</td></tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  </section>
+
+  <section class="mx-auto max-w-[1312px] px-4 pb-10" aria-labelledby="camp-booking">
+    <h2 id="camp-booking" class="text-2xl font-bold text-slate-900">Как работает ранняя бронь</h2>
+    <p class="mt-3 max-w-3xl text-base leading-relaxed text-slate-700">
+      Для четырёх предварительных смен лета {year} указана ранняя цена {PRICE_LETO_2027} за {duration}; полная цена в данных сезона — {PRICE_LETO_2027_FULL}.
+      Сначала родитель оставляет заявку без оплаты. Менеджер проверяет выбранную смену и доступность, затем предлагает договор
+      предварительной брони с возвратным депозитом {DEPOSIT_LETO_2027}. Даты пока не окончательные. Если они изменятся,
+      условия переноса или возврата обсуждаются до оплаты по договору.
+    </p>
   </section>
 
   <SummerPreRegister />
