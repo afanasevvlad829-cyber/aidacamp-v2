@@ -147,6 +147,9 @@ describe("daysNum / openShiftsDaysLabel", () => {
   it("пустой список → пустая строка", () => {
     expect(openShiftsDaysLabel([])).toBe("");
   });
+  it("вызов без аргумента при пустом mainShifts → непустая строка из SUMMER_2027", () => {
+    expect(openShiftsDaysLabel()).toMatch(/^\d+(–\d+)? дн/);
+  });
   it("одна длительность → «N дней»", () => {
     expect(openShiftsDaysLabel([mk({ duration: "7 дней" }), mk({ duration: "7 дней" })])).toBe("7 дней");
   });

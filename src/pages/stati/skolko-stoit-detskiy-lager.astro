@@ -1,6 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { SHIFT_META, mainShifts, SEASON_YEAR, openShiftsDaysLabel } from '../../data/shifts';
+import { SHIFT_META, SUMMER_2027, mainShifts, SEASON_YEAR, openShiftsDaysLabel, shiftDeduction } from '../../data/shifts';
 import { getCurrentPrice, getTaxDeduction, fmtPrice } from '../../data/dynamicPrices';
 import '../../styles/global.css';
 import Base from '../../layouts/Base.astro';
@@ -19,14 +19,18 @@ const vychetOf = (id: string) => fmtPrice(getTaxDeduction(id));
 
 // Длительности — тоже из данных, не литералом: иначе протухают при смене состава смен.
 const daysOf = (id: string) => `${SHIFT_META[id].days} дней`;
-const DAYS_RANGE_NOW = openShiftsDaysLabel(mainShifts); // «7 дней» или «7–14 дней», без «7–7»
+const _activePool = mainShifts.length ? mainShifts : SUMMER_2027;
+const DAYS_RANGE_NOW = openShiftsDaysLabel(_activePool); // «7 дней» или «7–14 дней», без «7–7»
 
-// Диапазон и максимальный вычет — по открытым сменам, тоже от текущих цен.
-const openPrices = mainShifts.map((s) => getCurrentPrice(s.id) ?? SHIFT_META[s.id].basePrice);
+// Диапазон и максимальный вычет — по открытым сменам (при пустом mainShifts — SUMMER_2027).
+const openPrices = _activePool.map((s) => getCurrentPrice(s.id) ?? SHIFT_META[s.id].basePrice);
 const PRICE_MIN_NOW = fmtPrice(Math.min(...openPrices));
 const PRICE_MAX_NOW = fmtPrice(Math.max(...openPrices));
-const VYCHET_MAX_NOW = fmtPrice(Math.max(...mainShifts.map((s) => getTaxDeduction(s.id))));
-const VYCHET_MIN_NOW = fmtPrice(Math.min(...mainShifts.map((s) => getTaxDeduction(s.id))));
+const PRICE_RANGE_NOW = PRICE_MIN_NOW === PRICE_MAX_NOW ? PRICE_MAX_NOW : `${PRICE_MIN_NOW}–${PRICE_MAX_NOW}`;
+const _openVychets = _activePool.map((s) => (getCurrentPrice(s.id) ? getTaxDeduction(s.id) : shiftDeduction(s)));
+const VYCHET_MAX_NOW = fmtPrice(Math.max(..._openVychets));
+const VYCHET_MIN_NOW = fmtPrice(Math.min(..._openVychets));
+const VYCHET_HEADLINE_NOW = VYCHET_MIN_NOW === VYCHET_MAX_NOW ? `~${VYCHET_MAX_NOW}` : `от ${VYCHET_MIN_NOW} до ${VYCHET_MAX_NOW}`;
 
 const relatedPages = [
   { title: "Налоговый вычет за лагерь", url: "/nalogovyj-vychet/", icon: "cash-coin", description: `Как вернуть до ${VYCHET_MAX_NOW} — пошаговая инструкция` },
@@ -57,7 +61,7 @@ const faqItems = [
 
 <Base
   title={`Сколько стоит детский лагерь ${SEASON_YEAR} — цены и как сэкономить`}
-  description={`Реальные цены на детские лагеря в ${SEASON_YEAR}: загородный 40–100 000 ₽, IT-лагерь ${PRICE_MIN_NOW}–${PRICE_MAX_NOW}. Что входит в стоимость, как вернуть до ${VYCHET_MAX_NOW}`}
+  description={`Реальные цены на детские лагеря в ${SEASON_YEAR}: загородный 40–100 000 ₽, IT-лагерь ${PRICE_RANGE_NOW}. Что входит в стоимость, как вернуть до ${VYCHET_MAX_NOW}`}
   ogImage="/images/articles/og-skolko-stoit-detskiy-lager.jpg"
 >
   <Fragment slot="head">
@@ -66,7 +70,7 @@ const faqItems = [
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": `Сколько стоит детский лагерь в ${SEASON_YEAR} году — цены, что входит и как сэкономить`,
-        "description": `Реальные цены на детские лагеря в ${SEASON_YEAR}: дневной от 15 000 ₽, загородный 40–100 000 ₽, IT-лагерь ${PRICE_MIN_NOW}–${PRICE_MAX_NOW}. Что входит в стоимость, как вернуть до ${VYCHET_MAX_NOW} через налоговый вычет.`,
+        "description": `Реальные цены на детские лагеря в ${SEASON_YEAR}: дневной от 15 000 ₽, загородный 40–100 000 ₽, IT-лагерь ${PRICE_RANGE_NOW}. Что входит в стоимость, как вернуть до ${VYCHET_MAX_NOW} через налоговый вычет.`,
         "author": {"@type": "Person", "name": "Дарья Афанасьева", "url": "https://aidacamp.ru/o-lagere", "sameAs": ["https://aidacamp.ru/o-lagere"]},
         "publisher": {"@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru", "logo": {"@type": "ImageObject", "url": "https://aidacamp.ru/images/logo.svg"}},
         "datePublished": "2026-05-15",
@@ -387,7 +391,7 @@ const faqItems = [
         <div class="flex items-center gap-2 mb-4">
           <div class="list-accent-dot"></div>
           <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Налоговый вычет: возвращаем от {VYCHET_MIN_NOW} до {VYCHET_MAX_NOW}
+            Налоговый вычет: возвращаем {VYCHET_HEADLINE_NOW}
           </h2>
         </div>
         <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">

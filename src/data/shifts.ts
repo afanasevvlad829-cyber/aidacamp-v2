@@ -411,7 +411,7 @@ export function daysNum(src: Shift | string): number {
  * Срок открытых для записи смен для хиро-текста: «7 дней» или «7–14 дней».
  * Берётся из mainShifts (актуальные, идёт запись), не из текста на странице.
  */
-export function openShiftsDaysLabel(shifts: Shift[] = mainShifts): string {
+export function openShiftsDaysLabel(shifts: Shift[] = mainShifts.length ? mainShifts : SUMMER_2027): string {
   const days = [...new Set(shifts.map(s => daysNum(s)))].sort((a, b) => a - b);
   if (!days.length) return '';
   const max = days[days.length - 1];
