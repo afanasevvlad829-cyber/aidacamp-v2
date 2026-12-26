@@ -66,10 +66,11 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 ---
 
 <template id="shk-tpl">
+  <div id="shk-dock" class="shk-dock fixed right-4 z-40 flex items-center gap-2">
   <button
     type="button"
     id="shk-trigger"
-    class="shk-trigger fixed right-4 z-40 inline-flex min-h-[48px] items-center gap-2.5 rounded-full
+    class="shk-trigger relative inline-flex min-h-[48px] items-center gap-2.5 rounded-full
            border border-white/15 bg-[#0d1a2b]/95 pl-2 pr-4 py-1.5 text-[14px] font-semibold tracking-[-0.01em] text-white
            shadow-[0_12px_30px_rgba(13,26,43,0.28)] backdrop-blur-md
            hover:border-primary/70 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]
@@ -118,6 +119,19 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     </span>
     <span class="shk-trigger-label whitespace-nowrap"><span class="shk-label-top">Сбить маркетинговую </span><span class="shk-label-bottom">мишуру</span></span>
   </button>
+  <button
+    type="button"
+    id="shk-dismiss"
+    class="shk-dismiss relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full
+           border border-white/25 bg-[#0d1a2b]/90 text-white/85 backdrop-blur-md
+           shadow-[0_4px_12px_rgba(13,26,43,0.28)] transition-colors
+           hover:border-primary/70 hover:bg-[#0d1a2b] hover:text-white
+           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    aria-label="Скрыть кнопку"
+  >
+    <Icon name="bi:x-lg" class="bi bi-x-lg text-[11px]" aria-hidden="true" />
+  </button>
+  </div>
 
   <div id="shk-root" hidden>
     <div class="shk-backdrop"></div>
@@ -261,7 +275,9 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 </template>
 
 <style is:global>
-  .shk-trigger { bottom: var(--shk-bottom, 20px); overflow: visible; }
+  .shk-dock { bottom: var(--shk-bottom, 20px); }
+  .shk-trigger { overflow: visible; }
+  .shk-dismiss::after { content: ''; position: absolute; inset: -9px; }
   .shk-garland {
     position: absolute;
     inset: -6px -7px;
@@ -336,16 +352,20 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     }
   }
   @media (max-width: 767px) {
-    .shk-trigger {
+    .shk-dock {
       bottom: auto;
       top: var(--shk-mobile-top, 120px);
       right: 12px;
+      gap: 6px;
+      max-width: calc(100vw - 24px);
+    }
+    .shk-trigger {
       min-height: 46px;
       border-radius: 22px;
       padding: 6px 15px 6px 8px;
       gap: 9px;
-      max-width: calc(100vw - 24px);
     }
+    .shk-dismiss { width: 26px; height: 26px; }
     .shk-trigger-label {
       display: flex;
       flex-direction: column;
@@ -372,9 +392,10 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     .shk-tinsel-top { left: 22px; right: 22px; height: 10px; background-size: 30px 10px; }
     .shk-wire-top { left: 22px; right: 22px; }
   }
-  html.shk-textless .shk-trigger { visibility: hidden; }
+  html.shk-textless .shk-dock { visibility: hidden; }
   @media (prefers-reduced-motion: no-preference) {
-    .shk-trigger { transition: bottom 200ms ease-out, top 200ms ease-out, transform 180ms ease-out, border-color 180ms ease, box-shadow 180ms ease; }
+    .shk-dock { transition: bottom 200ms ease-out, top 200ms ease-out; }
+    .shk-trigger { transition: transform 180ms ease-out, border-color 180ms ease, box-shadow 180ms ease; }
   }
 
   #shk-root { position: fixed; inset: 0; z-index: 150; overflow: hidden; }
@@ -514,9 +535,11 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     mounted = true;
     document.body.appendChild(tpl.content.cloneNode(true));
 
+    const dock = document.getElementById('shk-dock') as HTMLDivElement | null;
     const trigger = document.getElementById('shk-trigger') as HTMLButtonElement | null;
+    const dismissBtn = document.getElementById('shk-dismiss') as HTMLButtonElement | null;
     const root = document.getElementById('shk-root') as HTMLDivElement | null;
-    if (!trigger || !root) return;
+    if (!dock || !trigger || !root) return;
 
     const chipsLayer = root.querySelector('.shk-chips') as HTMLDivElement;
     const lettersLayer = root.querySelector('.shk-letters') as HTMLDivElement;
@@ -593,7 +616,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 
     function pickStickerText(): string {
       const candidates = Array.from(document.querySelectorAll<HTMLElement>('main h1, main p, header a, main button'))
-        .filter((el) => !el.closest('#shk-root, #shk-trigger, .sr-only'))
+        .filter((el) => !el.closest('#shk-root, #shk-dock, .sr-only'))
         .map((el) => {
           const r = el.getBoundingClientRect();
           if (r.width < 40 || r.height < 16 || r.top < 0 || r.bottom > window.innerHeight) return '';
@@ -633,7 +656,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       const picked: ChipClone[] = [];
       for (const el of nodes) {
         if (picked.length >= max) break;
-        if (el.closest('#shk-root, #shk-trigger, #cookieBanner, #age-bar, .sr-only')) continue;
+        if (el.closest('#shk-root, #shk-dock, #cookieBanner, #age-bar, .sr-only')) continue;
         if (picked.some((p) => p.orig.contains(el) || el.contains(p.orig))) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 46 || r.width > 360 || r.height < 26 || r.height > 92) continue;
@@ -690,7 +713,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
         acceptNode(node) {
           if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
           const p = node.parentElement;
-          if (!p || p.closest('#shk-root, #shk-trigger, .sr-only, script, style, noscript, template')) return NodeFilter.FILTER_REJECT;
+          if (!p || p.closest('#shk-root, #shk-dock, .sr-only, script, style, noscript, template')) return NodeFilter.FILTER_REJECT;
           if (skipEls.some((s) => s.contains(p))) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         },
@@ -1072,7 +1095,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       mo.disconnect();
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place);
-      trigger!.remove();
+      dock!.remove();
       const mainEl = document.getElementById('main-content');
       if (mainEl) {
         if (!mainEl.hasAttribute('tabindex')) mainEl.setAttribute('tabindex', '-1');
@@ -1086,7 +1109,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
     const adaptiveBar = document.getElementById('sm-adaptive-bar');
     const cookie = document.getElementById('cookieBanner');
     const place = () => {
-      if (!trigger!.isConnected) return;
+      if (!dock!.isConnected) return;
       let bottom = 20;
       for (const bar of [ageBar, adaptiveBar]) {
         if (!bar || bar.classList.contains('hidden') || bar.classList.contains('translate-y-full')) continue;
@@ -1097,10 +1120,10 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
       }
       if (cookie && cookie.offsetHeight > 0) {
         const cr = cookie.getBoundingClientRect();
-        const tr = trigger!.getBoundingClientRect();
-        if (cr.right > tr.left && cr.left < tr.right) bottom = Math.max(bottom, window.innerHeight - cr.top + 14);
+        const dr = dock!.getBoundingClientRect();
+        if (cr.right > dr.left && cr.left < dr.right) bottom = Math.max(bottom, window.innerHeight - cr.top + 14);
       }
-      trigger!.style.setProperty('--shk-bottom', `${bottom}px`);
+      dock!.style.setProperty('--shk-bottom', `${bottom}px`);
       // На мобильном уходим ниже H1-подписи в хиро, чтобы кнопка не перекрывала текст; если шапка ушла с экрана — прижимаемся к верху.
       if (window.innerWidth < 768) {
         const header = document.querySelector('header');
@@ -1114,8 +1137,15 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
             mTop = Math.round(r.bottom + 12);
           }
         }
-        trigger!.style.setProperty('--shk-mobile-top', `${mTop}px`);
+        dock!.style.setProperty('--shk-mobile-top', `${mTop}px`);
       }
+    };
+    const dismiss = () => {
+      markShownInSession();
+      mo.disconnect();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place);
+      dock!.remove();
     };
     const mo = new MutationObserver(place);
     if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class', 'style'] });
@@ -1127,6 +1157,7 @@ const paymentShort = PAYMENT_SPLIT.replace(/^Оплата в два этапа:\
 
     trigger.setAttribute('aria-expanded', 'false');
     trigger.addEventListener('click', open);
+    dismissBtn?.addEventListener('click', dismiss);
     root.querySelectorAll('[data-shk-restore]').forEach((b) => b.addEventListener('click', restore));
     root.querySelector('[data-shk-cta]')?.addEventListener('click', () => (window as any).trackGoal?.('shelukha_cta'));
   }
