@@ -18,6 +18,9 @@ interface Props {
   canonical?: string;
   heroImage?: string;
   noindex?: boolean;
+  /** Страница с предварительными сменами: не публиковать общую разметку лагеря
+   *  с адресом прошлой площадки и неподтверждённым наличием мест. */
+  hideCampSchema?: boolean;
   /** Сезонный лендинг (осень/зима/весна): скрыть AgeBar-плашку с летними сменами */
   hideAgeBar?: boolean;
   /** Название последнего звена BreadcrumbList. По умолчанию h1 — передавай, когда
@@ -25,7 +28,7 @@ interface Props {
   breadcrumb?: string;
 }
 
-const { title, description, h1, canonical, heroImage, noindex, hideAgeBar, breadcrumb } = Astro.props;
+const { title, description, h1, canonical, heroImage, noindex, hideAgeBar, breadcrumb, hideCampSchema = false } = Astro.props;
 
 const reviewCount = reviews.length.toString();
 
@@ -79,7 +82,7 @@ const jsonLd = {
 
 <Base title={title} description={description} ogImage={heroImage} canonical={canonical} noindex={noindex} hideAgeBar={hideAgeBar}>
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {!hideCampSchema && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <script type="application/ld+json" set:html={JSON.stringify({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
