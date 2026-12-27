@@ -1,15 +1,7 @@
 import { SPR } from './sprites';
+import type { EggName, EngineUI } from './types';
 
-export type EggPage = 'home' | 'aktsii';
-export type EggName = 'pacText' | 'pacSeats' | 'mario' | 'tank' | 'snake' | 'invaders';
-
-interface EngineUI {
-  fx: HTMLElement;
-  statusEl: HTMLElement;
-  soundCb: HTMLInputElement | null;
-  finaleEl: HTMLElement | null;
-  page: EggPage;
-}
+export type { EggName, EngineUI };
 
 let ui: EngineUI | null = null;
 let autoMode = false;
@@ -20,7 +12,7 @@ const timers = new Set<number>();
 const intervals = new Set<number>();
 const cleanups: Array<() => void> = [];
 
-const isDesktop = () => window.innerWidth >= 640;
+const isDesktop = () => window.innerWidth >= (ui?.desktopMinWidth ?? 640);
 
 const setT = (fn: () => void, ms: number, id: number) => {
   const t = window.setTimeout(() => {
@@ -88,12 +80,12 @@ export function resetAll(): void {
   }
   if (ui) {
     ui.fx.innerHTML = '';
-    ui.statusEl.textContent = '';
+    if (ui.statusEl) ui.statusEl.textContent = '';
   }
 }
 
 function setStatus(text: string): void {
-  if (ui) ui.statusEl.textContent = text;
+  if (ui?.statusEl) ui.statusEl.textContent = text;
 }
 
 function tone(f0: number, f1: number, durMs: number, type: OscillatorType = 'square', gain = 0.05): void {
@@ -243,30 +235,16 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
 
 async function playPacText(): Promise<void> {
   if (!ui) return;
-  const pickLong = (sel: string) =>
-    (Array.from(document.querySelectorAll(sel)).find((e) => isVis(e) && (e.textContent || '').trim().length > 40) as
-      | HTMLElement
-      | undefined) || null;
-  const el =
-    ui.page === 'home'
-      ? pickLong('#shifts p') || pickLong('#economy p') || (document.querySelector('#hero h1') as HTMLElement | null)
-      : pickLong('section[data-hero-bg] p') || (document.querySelector('h1') as HTMLElement | null);
-  const dark = ui.page === 'aktsii' || Boolean(el?.closest('#hero'));
-  await pacmanEatElement(el, dark, 'Пэкман · ест абзац');
+  const match = ui.targets.pacText?.();
+  if (!match?.el || !isVis(match.el)) return;
+  await pacmanEatElement(match.el, Boolean(match.dark), match.label || 'Пэкман · ест абзац');
 }
 
 async function playPacSeats(): Promise<void> {
-  const candidates = Array.from(document.querySelectorAll('#shifts .flex, #shifts span, #shifts a')).filter(isVis);
-  const el =
-    candidates.find(
-      (e) => /Бронь/i.test(e.textContent || '') && /₽/.test(e.textContent || '') && e.getBoundingClientRect().height < 64
-    ) ||
-    candidates.find((e) => /Бронь|мест|осталось/i.test(e.textContent || '') && (e.textContent || '').length < 40) ||
-    (Array.from(document.querySelectorAll('span')).find((e) => isVis(e) && /10-я за/.test(e.textContent || '')) as
-      | HTMLElement
-      | undefined) ||
-    null;
-  await pacmanEatElement(el, Boolean(el?.closest('[data-hero-bg]')), 'Пэкман · наличие мест');
+  if (!ui) return;
+  const match = ui.targets.pacSeats?.();
+  if (!match?.el || !isVis(match.el)) return;
+  await pacmanEatElement(match.el, Boolean(match.dark), match.label || 'Пэкман · наличие мест');
 }
 
 // 2. SUPER MARIO BROS. (NES 1985): runs strictly on real button edge, NO floating brick!
@@ -274,15 +252,10 @@ async function playMario(): Promise<void> {
   if (!ui) return;
   resetAll();
   const id = runId;
-  const btn =
-    Array.from(document.querySelectorAll('#hero .hero-shift-link--primary, #hero a.hero-shift-link')).find(
-      (e) => isVis(e) && e.getBoundingClientRect().width >= 120
-    ) ||
-    Array.from(document.querySelectorAll('#shifts a, #shifts button')).find(
-      (e) => isVis(e) && /Забронировать|Выбрать/i.test(e.textContent || '')
-    );
-  if (!btn || !(btn instanceof HTMLElement)) return;
-  const dark = Boolean(btn.closest('#hero'));
+  const match = ui.targets.mario?.();
+  const btn = match?.el;
+  if (!btn || !isVis(btn)) return;
+  const dark = Boolean(match.dark);
   await jumpTo(btn, id);
   const br = btn.getBoundingClientRect();
   const px = 2;
@@ -293,7 +266,7 @@ async function playMario(): Promise<void> {
   const R = Math.round(br.right - 8);
   const mid = Math.round((L + R) / 2);
   const ol = dark ? 'egg-ol-dark' : 'egg-ol-light';
-  setStatus('Марио · по кнопке');
+  setStatus(match.label || 'Марио · по кнопке');
 
   function pose(el: HTMLDivElement, key: string, x: number, botY: number) {
     el.innerHTML = SPR[key];
@@ -430,14 +403,9 @@ async function playTank(): Promise<void> {
   }
   resetAll();
   const id = runId;
-  const price =
-    (Array.from(document.querySelectorAll('#shifts .line-through')).find((e) => isVis(e) && /₽/.test(e.textContent || '')) as
-      | HTMLElement
-      | undefined) ||
-    (Array.from(document.querySelectorAll('#shifts [data-dynamic-price], #shifts span')).find(
-      (e) => isVis(e) && /₽/.test(e.textContent || '') && e.children.length === 0
-    ) as HTMLElement | undefined);
-  if (!price) return;
+  const match = ui.targets.tank?.();
+  const price = match?.el;
+  if (!price || !isVis(price)) return;
   await jumpTo(price, id);
   const pr = price.getBoundingClientRect();
   const cy = Math.round(pr.top + pr.height / 2);
@@ -447,7 +415,7 @@ async function playTank(): Promise<void> {
   const stopX = onLeft ? pr.left - sz - 34 : pr.right + 34;
   const aim = onLeft ? 90 : -90;
   const dir = onLeft ? 1 : -1;
-  setStatus('Танчик · по старой цене');
+  setStatus(match.label || 'Танчик · по старой цене');
 
   const tank = spawn(SPR.BC_SPAWN_1, startX, cy - sz / 2, sz, sz, 'egg-ol-light');
   for (let i = 0; i < 4; i++) {
@@ -583,13 +551,9 @@ async function playSnake(): Promise<void> {
   if (!ui) return;
   resetAll();
   const id = runId;
-  const card =
-    ui.page === 'home'
-      ? (Array.from(document.querySelectorAll('#stay article')).find(isVis) as HTMLElement | undefined)
-      : (Array.from(document.querySelectorAll('#merch-open, img[src*="merch-hoodie"]')).find(isVis) as
-          | HTMLElement
-          | undefined);
-  if (!card) return;
+  const match = ui.targets.snake?.();
+  const card = match?.el;
+  if (!card || !isVis(card)) return;
   await jumpTo(card, id);
   const r = card.getBoundingClientRect();
   const C = 16;
@@ -597,7 +561,7 @@ async function playSnake(): Promise<void> {
   const oy = Math.max(4, Math.floor(r.top / C) * C);
   const cols = Math.max(10, Math.min(Math.floor((window.innerWidth - ox - 6) / C), Math.round(r.width / C)));
   const rows = Math.max(8, Math.min(Math.floor((window.innerHeight - oy - 72) / C), Math.round(r.height / C)));
-  setStatus('Змейка · цветная аркада');
+  setStatus(match.label || 'Змейка · цветная аркада');
 
   const path: Array<[number, number, number]> = [];
   for (let x = 0; x < cols; x++) path.push([x, 0, 0]);
@@ -659,16 +623,15 @@ async function playInvaders(): Promise<void> {
   }
   resetAll();
   const id = runId;
-  const pill = Array.from(document.querySelectorAll('section[data-hero-bg] .rounded-full')).find(
-    (e) => isVis(e) && /10-я за/.test(e.textContent || '')
-  ) as HTMLElement | undefined;
-  if (!pill) return;
+  const match = ui.targets.invaders?.();
+  const pill = match?.el;
+  if (!pill || !isVis(pill)) return;
   await jumpTo(pill, id);
   const br = pill.getBoundingClientRect();
   const cx = br.left + br.width / 2;
   const px = 2;
   const cols = 6;
-  setStatus('Space Invaders (1978)');
+  setStatus(match.label || 'Space Invaders (1978)');
 
   const rowsSpec = [
     { w: 8 * px, h: 8 * px, a: 'SI_SQUID_W_A', b: 'SI_SQUID_W_B' },
@@ -804,7 +767,6 @@ export async function runEgg(name: EggName, opts: { auto?: boolean } = {}): Prom
     setStatus('Отключено (reduced-motion)');
     return;
   }
-  (window as unknown as { trackGoal?: (g: string) => void }).trackGoal?.(`egg_play_${name}`);
   autoMode = Boolean(opts.auto);
   try {
     await RUNNERS[name]();
@@ -816,15 +778,14 @@ export async function runEgg(name: EggName, opts: { auto?: boolean } = {}): Prom
 
 }
 
-export async function runTour(page: EggPage): Promise<void> {
+export async function runTour(order: EggName[]): Promise<void> {
   if (!ui) return;
   hideFinale();
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     showFinale();
     return;
   }
-  const seq: EggName[] = page === 'home' ? ['pacText', 'pacSeats', 'mario', 'tank', 'snake'] : ['invaders', 'pacText', 'snake'];
-  for (const k of seq) {
+  for (const k of order) {
     if ((k === 'tank' || k === 'invaders') && !isDesktop()) continue;
     try {
       await RUNNERS[k]();
@@ -833,6 +794,5 @@ export async function runTour(page: EggPage): Promise<void> {
       if (e === 'cancel') return;
     }
   }
-  (window as unknown as { trackGoal?: (g: string) => void }).trackGoal?.('egg_tour_done');
   showFinale();
 }
