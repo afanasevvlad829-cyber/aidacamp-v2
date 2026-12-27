@@ -38,8 +38,8 @@ const EXCLUDE = [/metodichki\//, /demo\//, /ask\//, /dashboard\//, /staff\//];
 
 // Классы, которые JS собирает конкатенацией (`'bg-' + color`) — токенами их не поймать.
 // Заполняется по результатам аудита скриптов (см. отчёт report-css-aidacamp.md).
-export const SAFELIST_STANDARD = [];
-export const SAFELIST_PATTERNS = [/^sfx-/];
+export const SAFELIST_STANDARD = ['pixel-art'];
+export const SAFELIST_PATTERNS = [/^sfx-/, /^egg-/];
 
 // Два экстрактора вместе: «tailwind-токен» (ловит md:flex, w-[calc(100%-2rem)], bg-red-500/50)
 // и просто слова (ловит 'open' в classList.add(open), foo,bar и т.п.).
