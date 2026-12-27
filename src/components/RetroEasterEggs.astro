@@ -1,16 +1,17 @@
 ---
 /**
- * RetroEasterEggs — тихие нативные 3–5-секундные ретро-пасхалки.
+ * RetroEasterEggs — тонкий адаптер aidacamp.ru поверх отдельного движка src/lib/retro-eggs/.
  *
- * - На проде кнопка «Пасхалки» СКРЫТА (hidden): пасхалки запускаются САМИ
- *   (один раз за сессию на каждую сцену, ТОЛЬКО когда нужный блок уже в экране,
- *   без насильного скролла и без перекрытия модалок/форм).
- * - Тестовый режим с кнопкой и панелью: ?eggs=1 или #eggs
- * - Полное отключение: ?eggs=0
- * - Тяжёлые спрайты и движок грузятся лениво (dynamic import()).
+ * - На проде кнопка «Пасхалки» СКРЫТА (hidden): движок сам запускает сцены
+ *   в рамках постоянного клиентского лимита (localStorage: не чаще 1 раза за визит,
+ *   пауза >= 6 ч, <= 2 за 24 ч, <= 5 за 7 дн., повтор сцены >= 30 дн.).
+ * - Тестовый режим с кнопкой, счётчиком и сбросом: ?eggs=1 или #eggs.
+ * - Полное отключение: ?eggs=0.
  */
+import type { EggPage } from '../lib/easter-eggs/aidacamp-config';
+
 interface Props {
-  page: 'home' | 'aktsii';
+  page: EggPage;
 }
 const { page } = Astro.props;
 ---
@@ -46,6 +47,10 @@ const { page } = Astro.props;
         </>
       )}
       <button type="button" id="egg-tour" class="egg-cta">Показать все подряд</button>
+    </div>
+    <div class="egg-counter-box">
+      <div id="egg-counter-info">—</div>
+      <button type="button" id="egg-reset-counter" class="egg-stop">Сбросить счётчик</button>
     </div>
     <div class="egg-opts">
       <label class="egg-sound-label"><input type="checkbox" id="egg-sound" /> Звук</label>
@@ -96,7 +101,7 @@ const { page } = Astro.props;
     display: none;
     flex-direction: column;
     gap: 7px;
-    width: min(276px, calc(100vw - 32px));
+    width: min(286px, calc(100vw - 32px));
     padding: 11px;
     border-radius: 16px;
     background: rgba(13, 26, 43, 0.96);
@@ -125,6 +130,16 @@ const { page } = Astro.props;
   #egg-drawer button.egg-stop { min-height: 28px; padding: 2px 8px; font-size: 12px; }
   #egg-drawer button.egg-span2 { grid-column: span 2; }
   #egg-drawer button.egg-cta { grid-column: span 2; background: #ec9b44; color: #0d1a2b; border-color: #ec9b44; }
+  .egg-counter-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  #egg-counter-info { font-size: 12px; line-height: 1.35; color: #e2e8f0; }
   .egg-opts { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(255, 255, 255, 0.85); padding: 2px 2px 0; }
   .egg-sound-label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   #egg-status { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #fef08a; min-height: 16px; }
@@ -180,45 +195,56 @@ const { page } = Astro.props;
 </style>
 
 <script>
-  import type { EggName, EggPage } from '../lib/easter-eggs/engine';
+  import { mountRetroEggs, type EggName } from '../lib/retro-eggs';
+  import {
+    AIDACAMP_EGG_FREQUENCY,
+    buildAidacampTargets,
+    getAidacampScenes,
+    getAidacampTour,
+    type EggPage,
+  } from '../lib/easter-eggs/aidacamp-config';
 
   const wrap = document.getElementById('egg-fab-wrap');
-  const params = new URLSearchParams(window.location.search);
-  const disabled = params.get('eggs') === '0';
-  const testMode = params.get('eggs') === '1' || window.location.hash.toLowerCase() === '#eggs';
+  const fx = document.getElementById('egg-fx') as HTMLElement | null;
+  const statusEl = document.getElementById('egg-status') as HTMLElement | null;
+  const soundCb = document.getElementById('egg-sound') as HTMLInputElement | null;
+  const finaleEl = document.getElementById('egg-finale') as HTMLElement | null;
 
-  if (wrap && disabled) {
-    wrap.remove();
-    document.getElementById('egg-fx')?.remove();
-    document.getElementById('egg-finale')?.remove();
-  } else if (wrap) {
-    const page = (wrap.dataset.eggPage === 'aktsii' ? 'aktsii' : 'home') as EggPage;
-    const fx = document.getElementById('egg-fx') as HTMLElement | null;
-    const statusEl = document.getElementById('egg-status') as HTMLElement | null;
-    const soundCb = document.getElementById('egg-sound') as HTMLInputElement | null;
-    const finaleEl = document.getElementById('egg-finale') as HTMLElement | null;
-
-    let enginePromise: Promise<typeof import('../lib/easter-eggs/engine')> | null = null;
-    const getEngine = () => {
-      if (!enginePromise) {
-        enginePromise = import('../lib/easter-eggs/engine').then((mod) => {
-          if (fx && statusEl) mod.initEngine({ fx, statusEl, soundCb, finaleEl, page });
-          return mod;
-        });
-      }
-      return enginePromise;
-    };
-
-    finaleEl?.querySelector('.ef-close')?.addEventListener('click', () => {
-      void getEngine().then((m) => m.hideFinale());
+  if (wrap && fx) {
+    const page: EggPage = wrap.dataset.eggPage === 'aktsii' ? 'aktsii' : 'home';
+    const eggs = mountRetroEggs({
+      siteId: 'aidacamp',
+      frequency: AIDACAMP_EGG_FREQUENCY,
+      scenes: getAidacampScenes(page),
+      targets: buildAidacampTargets(page),
+      tourOrder: getAidacampTour(page),
+      elements: { fx, statusEl, soundCb, finaleEl },
+      loadEngine: () => import('../lib/retro-eggs/engine'),
+      onEvent: (name, payload) => {
+        const tg = (window as unknown as { trackGoal?: (g: string) => void }).trackGoal;
+        if (!tg) return;
+        if (name === 'egg_play' && payload?.egg) tg(`egg_play_${String(payload.egg)}`);
+        else if (name === 'egg_auto_play' && payload?.egg) tg(`egg_auto_${String(payload.egg)}`);
+        else if (name === 'egg_tour_done') tg('egg_tour_done');
+        else if (name === 'egg_finale_shown') tg('egg_finale_shown');
+        else if (name === 'egg_skipped' && payload?.reason) tg(`egg_skip_${String(payload.reason)}`);
+      },
     });
 
-    // Test/preview UI — ONLY visible with ?eggs=1 or #eggs
-    if (testMode) {
+    if (eggs.isDisabled) {
+      wrap.remove();
+      fx.remove();
+      finaleEl?.remove();
+    } else if (eggs.isTestMode) {
       wrap.hidden = false;
       const fab = document.getElementById('egg-fab') as HTMLButtonElement | null;
       const drawer = document.getElementById('egg-drawer') as HTMLElement | null;
       const vpNote = document.getElementById('egg-vp-note') as HTMLElement | null;
+      const counterInfo = document.getElementById('egg-counter-info') as HTMLElement | null;
+
+      const refreshStats = () => {
+        if (counterInfo) counterInfo.textContent = eggs.formatStats();
+      };
 
       const syncViewport = () => {
         const desk = window.innerWidth >= 640;
@@ -228,6 +254,7 @@ const { page } = Astro.props;
         });
       };
       syncViewport();
+      refreshStats();
       window.addEventListener('resize', syncViewport, { passive: true });
 
       const ageBar = document.getElementById('age-bar');
@@ -256,13 +283,15 @@ const { page } = Astro.props;
       fab?.addEventListener('click', () => {
         const open = drawer?.classList.toggle('is-open') ?? false;
         fab.setAttribute('aria-expanded', String(open));
-        if (open) void getEngine();
+        if (open) refreshStats();
       });
       document.getElementById('egg-stop')?.addEventListener('click', () => {
-        void getEngine().then((m) => {
-          m.hideFinale();
-          m.resetAll();
-        });
+        eggs.stop();
+      });
+      document.getElementById('egg-reset-counter')?.addEventListener('click', () => {
+        eggs.resetCounter();
+        refreshStats();
+        if (statusEl) statusEl.textContent = 'Счётчик сброшен';
       });
       drawer?.querySelectorAll<HTMLButtonElement>('[data-egg]').forEach((b) => {
         b.addEventListener('click', () => {
@@ -270,128 +299,14 @@ const { page } = Astro.props;
           if (!name || b.disabled) return;
           drawer.classList.remove('is-open');
           fab?.setAttribute('aria-expanded', 'false');
-          void getEngine().then((m) => m.runEgg(name));
+          void eggs.run(name);
         });
       });
       document.getElementById('egg-tour')?.addEventListener('click', () => {
         drawer?.classList.remove('is-open');
         fab?.setAttribute('aria-expanded', 'false');
-        void getEngine().then((m) => m.runTour(page));
+        void eggs.runTour();
       });
-    } else {
-      // Production auto-mode: NO visible button! Quietly self-triggers each scene
-      // once per session ONLY when its section naturally stays in view (no scroll hijacking).
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const isBot = Boolean(navigator.webdriver) || /bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent || '');
-      if (!reduced && !isBot) {
-        const SEEN_KEY = 'ac_eggs_seen_v1';
-        const getSeen = (): string[] => {
-          try {
-            return JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]');
-          } catch {
-            return [];
-          }
-        };
-        const markSeen = (id: string) => {
-          try {
-            const list = getSeen();
-            if (!list.includes(id)) {
-              list.push(id);
-              sessionStorage.setItem(SEEN_KEY, JSON.stringify(list));
-            }
-            return list.length;
-          } catch {
-            return 1;
-          }
-        };
-        const canPlay = () =>
-          !document.querySelector('dialog[open]') &&
-          sessionStorage.getItem('form_interacted') !== '1' &&
-          !document.hidden;
-
-        let autoBusy = false;
-        let lastRunAt = 0;
-
-        const scheduleScene = (selector: string, name: EggName, delayMs: number, desktopOnly = false) => {
-          const target = document.querySelector(selector);
-          if (!target) return;
-          const sceneId = `${page}:${name}`;
-          if (getSeen().includes(sceneId)) return;
-          if (desktopOnly && window.innerWidth < 640) return;
-
-          let dwell: number | null = null;
-          const obs = new IntersectionObserver(
-            (entries) => {
-              const e = entries[0];
-              if (!e) return;
-              if (e.isIntersecting && e.intersectionRatio >= 0.35) {
-                if (dwell !== null) return;
-                dwell = window.setTimeout(async () => {
-                  dwell = null;
-                  if (autoBusy || !canPlay() || getSeen().includes(sceneId)) return;
-                  if (Date.now() - lastRunAt < 8000) return;
-                  if (desktopOnly && window.innerWidth < 640) return;
-                  autoBusy = true;
-                  obs.disconnect();
-                  const count = markSeen(sceneId);
-                  try {
-                    const mod = await getEngine();
-                    await mod.runEgg(name, { auto: true });
-                    lastRunAt = Date.now();
-                    if (count >= 3 && !getSeen().includes('finale')) {
-                      markSeen('finale');
-                      mod.showFinale();
-                    }
-                  } finally {
-                    autoBusy = false;
-                  }
-                }, delayMs);
-              } else if (dwell !== null) {
-                clearTimeout(dwell);
-                dwell = null;
-              }
-            },
-            { threshold: [0, 0.35, 0.6] }
-          );
-          obs.observe(target);
-        };
-
-        const startObservers = () => {
-          if (page === 'home') {
-            scheduleScene('#hero', 'mario', 2400, true);
-            scheduleScene('#shifts', 'pacText', 1800, false);
-            scheduleScene('#stay', 'snake', 2000, false);
-          } else {
-            scheduleScene('section[data-hero-bg]', 'invaders', 1600, true);
-            scheduleScene('section[data-hero-bg]', 'pacText', 1800, false);
-            scheduleScene('#merch-open', 'snake', 2200, false);
-          }
-        };
-
-        // Mark form interaction so auto-eggs never interrupt booking
-        document.addEventListener(
-          'focusin',
-          (ev) => {
-            const t = ev.target as HTMLElement | null;
-            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
-              try {
-                sessionStorage.setItem('form_interacted', '1');
-              } catch {
-                /* ignore */
-              }
-            }
-          },
-          { passive: true }
-        );
-
-        const boot = () => {
-          const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-          if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(startObservers, { timeout: 3000 });
-          else window.setTimeout(startObservers, 1500);
-        };
-        if (document.readyState === 'complete') boot();
-        else window.addEventListener('load', boot, { once: true });
-      }
     }
   }
 </script>
