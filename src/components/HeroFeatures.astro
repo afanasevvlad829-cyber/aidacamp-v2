@@ -3,7 +3,15 @@
  * HeroFeatures — горизонтальная полоска чипов с фактами о смене.
  * Авто-прокрутка (marquee/ticker). Тап → bottom-sheet с пояснением.
  */
-const features = [
+type FeatureChip = {
+  label: string;
+  value?: string;
+  key: string;
+  accent?: boolean;
+  logos?: { src: string; alt: string; width: number; height: number; className: string }[];
+};
+
+const features: FeatureChip[] = [
   { label: 'Возраст',    value: '7–15 лет',       key: 'age',        accent: false },
   { label: 'Группы',     value: 'до 8 чел.',       key: 'groups',     accent: false },
   { label: 'От Москвы',  value: '66 км',             key: 'distance',   accent: false },
@@ -13,6 +21,22 @@ const features = [
   { label: 'Лицензия',   value: '✓ Минобрнауки',    key: 'license',    accent: true  },
   { label: 'Медсестра',  value: '24/7',             key: 'medical',    accent: true  },
   { label: 'Питание',    value: '5-разовое',        key: 'food',       accent: false },
+  {
+    label: 'Спецусловия',
+    key: 'vtb',
+    logos: [
+      { src: '/partners/vtb-privilege-family-white.svg', alt: 'ВТБ Family', width: 173, height: 36, className: 'h-[18px] md:h-[20px] w-auto' },
+    ],
+  },
+  {
+    label: 'Корп. льготы',
+    key: 'corporate',
+    logos: [
+      { src: '/partners/bestbenefits-logo.svg', alt: 'BestBenefits', width: 1441, height: 206, className: 'h-3 md:h-3.5 w-auto' },
+      { src: '/partners/aladdin-logo-white.svg', alt: 'Аладдин', width: 146, height: 32, className: 'h-4 md:h-[18px] w-auto' },
+      { src: '/partners/premiumcode-logo.svg', alt: 'PremiumCode', width: 108, height: 108, className: 'h-[18px] w-[18px] md:h-5 md:w-5' },
+    ],
+  },
 ];
 ---
 
@@ -31,9 +55,17 @@ const features = [
             class="flex flex-col justify-center min-w-[155px] md:min-w-[180px] h-full px-5 py-4 md:px-6 md:py-5 text-left cursor-pointer hover:bg-white/5 active:bg-white/8 transition-colors duration-150"
           >
             <span class="text-[10px] md:text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">{f.label}</span>
-            <span class={`mt-1.5 text-[17px] md:text-[19px] font-extrabold leading-[1.15] tracking-[-0.01em] ${f.accent ? 'text-emerald-300' : 'text-white'}`}>
-              {f.value}
-            </span>
+            {f.logos ? (
+              <span class="mt-1.5 flex items-center gap-3 h-[20px] md:h-[22px]">
+                {f.logos.map((l) => (
+                  <img src={l.src} alt={l.alt} width={l.width} height={l.height} class={l.className} loading="lazy" decoding="async" />
+                ))}
+              </span>
+            ) : (
+              <span class={`mt-1.5 text-[17px] md:text-[19px] font-extrabold leading-[1.15] tracking-[-0.01em] ${f.accent ? 'text-emerald-300' : 'text-white'}`}>
+                {f.value}
+              </span>
+            )}
           </button>
           <span class="hf-sep" aria-hidden="true"></span>
         </li>
@@ -172,6 +204,8 @@ const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLoc
     license:    { title: 'Образовательная лицензия',      body: 'АйДаКемп работает по лицензии Министерства образования и науки РФ № Л035-01298-77/01082973. Это позволяет оформить налоговый вычет 13% от образовательной части стоимости смены. <a href="/detskiy-lager-oficialnyj/" class="hf-link">Подробнее →</a>' },
     medical:    { title: 'Медицинская помощь 24/7',       body: 'В лагере круглосуточно дежурит медсестра. При поступлении просим указать хронические заболевания и аллергии в анкете. <a href="/stati/bezopasnost-v-detskom-lagere/" class="hf-link">Как мы заботимся о безопасности →</a>' },
     food:       { title: '5-разовое питание',             body: 'Завтрак, второй завтрак, обед, полдник и ужин. Вегетарианское меню — по запросу. Питание включено в стоимость смены.' },
+    vtb:        { title: 'Спецусловия в ВТБ Family',      body: 'Для участников клиентской программы ВТБ Привилегия Family действуют специальные условия на путёвку. <a href="/korporativnye-lgoty/" data-corporate-banner-link class="hf-link">Проверить условия →</a>' },
+    corporate:  { title: 'Корпоративные льготы',          body: 'Сотрудникам крупных компаний часть или всю стоимость путёвки может оплатить работодатель через BestBenefits, Аладдин и PremiumCode. <a href="/korporativnye-lgoty/" data-corporate-banner-link class="hf-link">Проверить свою компанию →</a>' },
   };
 
   const modal    = document.getElementById('hf-modal');
@@ -210,6 +244,11 @@ const loadScrollLock = () => (scrollLockPromise ??= import('../scripts/scrollLoc
 
   backdrop?.addEventListener('click', closeModal);
   closeBtn?.addEventListener('click', closeModal);
+  bodyEl?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-corporate-banner-link]')) {
+      (window as any).trackGoal?.('nudge_click', { variant: 'CORPORATE', placement: 'hero_features' });
+    }
+  });
   document.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape') closeModal(); });
 
   // ── CSS-transform marquee (iOS Safari compatible) ──────────────
