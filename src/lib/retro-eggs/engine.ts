@@ -305,7 +305,7 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
   const pacSz = Math.round(Math.max(32, Math.min(40, avgLineH * 1.68)));
   const outline = dark ? '' : 'egg-ol-light';
   // Arcade chomp mouth edge: aligns where letters disappear right inside the V-jaw (never behind the cheek!)
-  const mouthOffset = pacSz * 0.08;
+  const mouthOffset = pacSz * 0.04;
 
   const prevVis = target.style.visibility;
   const prevOp = target.style.opacity;
@@ -457,28 +457,28 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
     await moveSeg(sx, ln.midY, ex, ln.midY, dur, tf, (cx, _cy, dx, dy, justBit) => {
       if (rtl) {
         const jawX = cx - mouthOffset;
-        // Snap cut edge strictly on bite ticks (or once completely past the line)
-        if (jawX < ln.left - 6) {
+        // Erase continuously at the jaw edge so zero letters ever leak behind Pac-Man's back
+        if (jawX < ln.left - 4) {
           eatenEdge = ln.left - 4;
-        } else if (justBit && jawX < eatenEdge) {
+        } else if (jawX < eatenEdge) {
           eatenEdge = jawX;
-          if (eatenEdge <= ln.right && eatenEdge >= ln.left && Math.abs(eatenEdge - lastCrumbX) > 10) {
-            lastCrumbX = eatenEdge;
-            spawnCrumbs(eatenEdge + dx, ln.midY + dy, inkColor, 1, id);
-          }
+        }
+        if (justBit && eatenEdge <= ln.right && eatenEdge >= ln.left && Math.abs(eatenEdge - lastCrumbX) > 10) {
+          lastCrumbX = eatenEdge;
+          spawnCrumbs(eatenEdge + dx, ln.midY + dy, inkColor, 1, id);
         }
         const cutRight = Math.max(0, baseRect.right - eatenEdge);
         clipLine(i, 0, cutRight);
       } else {
         const jawX = cx + mouthOffset;
-        if (jawX > ln.right + 6) {
+        if (jawX > ln.right + 4) {
           eatenEdge = ln.right + 4;
-        } else if (justBit && jawX > eatenEdge) {
+        } else if (jawX > eatenEdge) {
           eatenEdge = jawX;
-          if (eatenEdge >= ln.left && eatenEdge <= ln.right && Math.abs(eatenEdge - lastCrumbX) > 10) {
-            lastCrumbX = eatenEdge;
-            spawnCrumbs(eatenEdge + dx, ln.midY + dy, inkColor, -1, id);
-          }
+        }
+        if (justBit && eatenEdge >= ln.left && eatenEdge <= ln.right && Math.abs(eatenEdge - lastCrumbX) > 10) {
+          lastCrumbX = eatenEdge;
+          spawnCrumbs(eatenEdge + dx, ln.midY + dy, inkColor, -1, id);
         }
         const cutLeft = Math.max(0, eatenEdge - baseRect.left);
         clipLine(i, cutLeft, 0);
