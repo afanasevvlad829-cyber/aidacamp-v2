@@ -163,73 +163,345 @@ async function jumpTo(el: HTMLElement | null, id: number): Promise<void> {
   await wait(90, id);
 }
 
-// 1. PAC-MAN: big (44px mob / 52px desk), slow, enters from RIGHT edge of screen,
-//    eats entire real text/price/badge RIGHT->LEFT via clip-path (links stay intact!), exits LEFT edge.
+// 1. PAC-MAN (Arcade 1980): line-by-line boustrophedon eating.
+//    - Measures exact visual lines via Range.getClientRects() (zero DOM mutation inside target).
+//    - Renders independent fixed-position line clones so line 2 stays intact while line 1 is eaten.
+//    - Discrete chomp bites synced with mouth phase (PM_WIDE -> PM_HALF -> PM_CLOSED -> PM_HALF) + ink crumbs.
+//    - Turns 90deg down at end of line 1, reverses to eat line 2 left-to-right (no empty whitespace!).
+//    - Tracks live scroll delta so clones and Pac-Man stay locked to the paragraph.
+interface VisualLine {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  height: number;
+  midY: number;
+}
+
+function measureVisualLines(el: HTMLElement): VisualLine[] {
+  const raw: DOMRect[] = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  const range = document.createRange();
+  while (node) {
+    const text = node.textContent || '';
+    if (text.trim().length > 0) {
+      range.selectNodeContents(node);
+      const rects = range.getClientRects();
+      for (let i = 0; i < rects.length; i++) {
+        const cr = rects[i];
+        if (cr.width > 1 && cr.height > 2) raw.push(cr);
+      }
+    }
+    node = walker.nextNode();
+  }
+  range.detach?.();
+
+  if (!raw.length) {
+    const r = el.getBoundingClientRect();
+    return [{ top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, midY: r.top + r.height / 2 }];
+  }
+
+  raw.sort((a, b) => a.top - b.top || a.left - b.left);
+  const lines: VisualLine[] = [];
+  for (const cr of raw) {
+    const mid = cr.top + cr.height / 2;
+    const prev = lines[lines.length - 1];
+    if (prev && Math.abs(mid - prev.midY) < Math.max(prev.height, cr.height) * 0.55) {
+      prev.top = Math.min(prev.top, cr.top);
+      prev.bottom = Math.max(prev.bottom, cr.bottom);
+      prev.left = Math.min(prev.left, cr.left);
+      prev.right = Math.max(prev.right, cr.right);
+      prev.height = prev.bottom - prev.top;
+      prev.midY = (prev.top + prev.bottom) / 2;
+    } else {
+      lines.push({
+        top: cr.top,
+        bottom: cr.bottom,
+        left: cr.left,
+        right: cr.right,
+        height: cr.height,
+        midY: mid,
+      });
+    }
+  }
+  return lines;
+}
+
+function buildLineClone(target: HTMLElement, baseRect: DOMRect, line: VisualLine, idx: number, totalLines: number, nextTop?: number, prevBottom?: number): HTMLDivElement {
+  const cs = getComputedStyle(target);
+  const holder = document.createElement('div');
+  holder.className = 'egg-sp';
+  holder.style.width = `${baseRect.width}px`;
+  holder.style.height = `${baseRect.height}px`;
+  holder.style.transform = `translate(${baseRect.left}px, ${baseRect.top}px)`;
+  holder.style.overflow = 'visible';
+
+  const clone = target.cloneNode(true) as HTMLElement;
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  clone.style.margin = '0';
+  clone.style.padding = `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`;
+  clone.style.width = `${baseRect.width}px`;
+  clone.style.height = `${baseRect.height}px`;
+  clone.style.boxSizing = 'border-box';
+  clone.style.font = cs.font;
+  clone.style.letterSpacing = cs.letterSpacing;
+  clone.style.wordSpacing = cs.wordSpacing;
+  clone.style.lineHeight = cs.lineHeight;
+  clone.style.textAlign = cs.textAlign;
+  clone.style.color = cs.color;
+  clone.style.visibility = 'visible';
+  clone.style.pointerEvents = 'none';
+  clone.style.transition = 'none';
+  clone.style.clipPath = 'none';
+
+  // Vertical band strictly isolating this line (generous top/bottom for underlines/descenders without touching neighbor lines)
+  const topBound = idx === 0 ? baseRect.top - 4 : (prevBottom !== undefined ? (prevBottom + line.top) / 2 : line.top - 2);
+  const botBound = idx === totalLines - 1 ? baseRect.bottom + 6 : (nextTop !== undefined ? (line.bottom + nextTop) / 2 : line.bottom + 2);
+  const topInset = Math.max(0, topBound - baseRect.top);
+  const botInset = Math.max(0, baseRect.bottom - botBound);
+  clone.dataset.topInset = String(topInset);
+  clone.dataset.botInset = String(botInset);
+  clone.style.clipPath = `inset(${topInset}px 0px ${botInset}px 0px)`;
+
+  holder.appendChild(clone);
+  return holder;
+}
+
+function spawnCrumbs(x: number, y: number, color: string, dirX: number, id: number): void {
+  for (let i = 0; i < 2; i++) {
+    const sz = i === 0 ? 3 : 2;
+    const cy = y + (Math.random() - 0.5) * 10;
+    const c = rect(x, cy, sz, sz, color);
+    const vx = dirX * (16 + Math.random() * 24);
+    const vy = (Math.random() - 0.65) * 34;
+    c.animate(
+      [
+        { transform: `translate(${x}px, ${cy}px)`, opacity: 0.95 },
+        { transform: `translate(${x + vx}px, ${cy + vy + 10}px)`, opacity: 0 },
+      ],
+      { duration: 240, easing: 'ease-out', fill: 'forwards' },
+    );
+    setT(() => c.remove(), 260, id);
+  }
+}
+
 async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: string): Promise<void> {
   if (!ui || !el) return;
   const target: HTMLElement = el;
   resetAll();
   const id = runId;
   await jumpTo(target, id);
-  const r = target.getBoundingClientRect();
-  const textMidY = r.top + r.height / 2;
 
-  const pacSz = window.innerWidth < 500 ? 46 : 56;
+  const baseRect = target.getBoundingClientRect();
+  const lines = measureVisualLines(target);
+  if (!lines.length) return;
+
+  const cs = getComputedStyle(target);
+  const inkColor = cs.color || (dark ? '#f8fafc' : '#334155');
+  const avgLineH = lines.reduce((s, l) => s + l.height, 0) / lines.length;
+  // Scale to ~1.65x line height (34–40px): bold unmistakable Pac-Man centered on ONE line at a time
+  const pacSz = Math.round(Math.max(32, Math.min(40, avgLineH * 1.68)));
   const outline = dark ? '' : 'egg-ol-light';
-  const startX = Math.min(window.innerWidth + pacSz, r.right + pacSz + 60);
-  const endX = Math.max(-pacSz, r.left - pacSz - 40);
-  const dist = startX - endX;
-  const speed = window.innerWidth < 500 ? 105 : 155;
-  const dur = Math.min(7200, Math.max(3600, (dist / speed) * 1000));
+  // Arcade chomp mouth edge: aligns where letters disappear right inside the V-jaw (never behind the cheek!)
+  const mouthOffset = pacSz * 0.08;
+
+  const prevVis = target.style.visibility;
+  const prevOp = target.style.opacity;
+  const prevTr = target.style.transition;
+  const lineHolders: HTMLDivElement[] = [];
+  const lineClones: HTMLElement[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const holder = buildLineClone(
+      target,
+      baseRect,
+      lines[i],
+      i,
+      lines.length,
+      lines[i + 1]?.top,
+      lines[i - 1]?.bottom,
+    );
+    ui.fx.appendChild(holder);
+    lineHolders.push(holder);
+    lineClones.push(holder.firstElementChild as HTMLElement);
+  }
+
+  target.style.visibility = 'hidden';
+  cleanups.push(() => {
+    lineHolders.forEach((h) => h.remove());
+    target.style.visibility = prevVis;
+    target.style.opacity = prevOp;
+    target.style.transition = prevTr;
+  });
+
+  const getDelta = () => {
+    const cr = target.getBoundingClientRect();
+    return { dx: cr.left - baseRect.left, dy: cr.top - baseRect.top };
+  };
+
+  const syncClones = (dx: number, dy: number) => {
+    for (let i = 0; i < lineHolders.length; i++) {
+      lineHolders[i].style.transform = `translate(${baseRect.left + dx}px, ${baseRect.top + dy}px)`;
+    }
+  };
+
+  const clipLine = (idx: number, leftPx: number, rightPx: number) => {
+    const clone = lineClones[idx];
+    const ti = clone.dataset.topInset || '0';
+    const bi = clone.dataset.botInset || '0';
+    clone.style.clipPath = `inset(${ti}px ${Math.max(0, rightPx)}px ${bi}px ${Math.max(0, leftPx)}px)`;
+  };
 
   setStatus(label);
-  const pac = spawn(SPR.PM_WIDE, startX, textMidY - pacSz / 2, pacSz, pacSz, outline);
+  const pac = spawn(SPR.PM_WIDE, baseRect.right + pacSz, lines[0].midY - pacSz / 2, pacSz, pacSz, outline);
   pac.style.setProperty('width', `${pacSz}px`, 'important');
   pac.style.setProperty('height', `${pacSz}px`, 'important');
-  const frames = ['PM_CLOSED', 'PM_HALF', 'PM_WIDE', 'PM_HALF'];
+  pac.style.zIndex = '92';
+
+  // Snappy 1980 arcade chomp cycle (mouth open ~80% of the time!)
+  const chompFrames = ['PM_WIDE', 'PM_HALF', 'PM_CLOSED', 'PM_HALF'] as const;
+  const chompDurs = [82, 56, 44, 56];
   let fi = 0;
-  setI(() => {
-    fi = (fi + 1) % 4;
-    pac.innerHTML = SPR[frames[fi]];
-  }, 115, id);
+  let lastChompTs = performance.now();
+  let biteTick = false;
+
+  const updateChomp = (now: number) => {
+    if (now - lastChompTs >= chompDurs[fi]) {
+      lastChompTs = now;
+      fi = (fi + 1) % chompFrames.length;
+      pac.innerHTML = SPR[chompFrames[fi]];
+      if (chompFrames[fi] === 'PM_CLOSED') biteTick = true;
+    }
+  };
 
   let wk = true;
   const wkInt = setI(() => {
     wk = !wk;
-    tone(wk ? 290 : 410, wk ? 360 : 300, 80, 'triangle', 0.032);
-  }, 260, id);
+    tone(wk ? 290 : 410, wk ? 360 : 300, 75, 'triangle', 0.03);
+  }, 240, id);
 
-  const prevClip = target.style.clipPath;
-  const prevTr = target.style.transition;
-  target.style.transition = 'none';
-  cleanups.push(() => {
-    target.style.clipPath = prevClip;
-    target.style.transition = prevTr;
-  });
+  const totalTextW = lines.reduce((s, l) => s + (l.right - l.left), 0);
+  // Keep total eating brisk & lively even on wrapped 3-4 line mobile paragraphs
+  const baseSpeed = window.innerWidth < 500 ? 250 : 380;
+  const speed = Math.max(baseSpeed, totalTextW / 5.4);
 
-  const t0 = performance.now();
-  await new Promise<void>((res, rej) => {
-    function step(now: number) {
-      if (id !== runId) return rej('cancel');
-      const p = Math.min(1, (now - t0) / dur);
-      const cx = startX - dist * p;
-      pac.style.transform = `translate(${cx - pacSz / 2}px, ${textMidY - pacSz / 2}px) scaleX(-1)`;
-      const cutRight = Math.max(0, r.right - cx - 2);
-      target.style.clipPath = `inset(0 ${cutRight}px 0 0)`;
-      if (p < 1) requestAnimationFrame(step);
-      else res();
+  const moveSeg = async (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    durMs: number,
+    tfFn: (cx: number, cy: number) => string,
+    onTick?: (cx: number, cy: number, dx: number, dy: number, justBit: boolean) => void,
+  ) => {
+    const t0 = performance.now();
+    await new Promise<void>((res, rej) => {
+      function step(now: number) {
+        if (id !== runId) return rej('cancel');
+        updateChomp(now);
+        const justBit = biteTick;
+        biteTick = false;
+        const p = Math.min(1, (now - t0) / Math.max(1, durMs));
+        const { dx, dy } = getDelta();
+        syncClones(dx, dy);
+        const cx = x0 + (x1 - x0) * p;
+        const cy = y0 + (y1 - y0) * p;
+        pac.style.transform = tfFn(cx + dx, cy + dy);
+        onTick?.(cx, cy, dx, dy, justBit);
+        if (p < 1) requestAnimationFrame(step);
+        else res();
+      }
+      requestAnimationFrame(step);
+    });
+  };
+
+  // Boustrophedon pass: even lines RIGHT->LEFT, odd lines LEFT->RIGHT
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    const rtl = i % 2 === 0;
+    const isFirst = i === 0;
+    const isLast = i === lines.length - 1;
+    const tf = rtl
+      ? (x: number, y: number) => `translate(${x - pacSz / 2}px, ${y - pacSz / 2}px) scaleX(-1)`
+      : (x: number, y: number) => `translate(${x - pacSz / 2}px, ${y - pacSz / 2}px)`;
+
+    const padStart = isFirst ? Math.min(90, Math.max(48, window.innerWidth - ln.right + pacSz)) : pacSz * 0.45;
+    const padEnd = isLast ? Math.min(110, Math.max(54, pacSz + 36)) : pacSz * 0.35;
+    const sx = rtl ? Math.min(window.innerWidth + pacSz * 0.6, ln.right + padStart) : Math.max(-pacSz * 0.6, ln.left - padStart);
+    const ex = rtl ? Math.max(-pacSz * 0.6, ln.left - padEnd) : Math.min(window.innerWidth + pacSz * 0.6, ln.right + padEnd);
+
+    // Smooth entry snap if transitioning from previous line
+    if (!isFirst) {
+      const prev = lines[i - 1];
+      const prevEdgeX = (i - 1) % 2 === 0 ? Math.max(8, prev.left - pacSz * 0.35) : Math.min(window.innerWidth - 8, prev.right + pacSz * 0.35);
+      await moveSeg(
+        prevEdgeX,
+        prev.midY,
+        prevEdgeX,
+        ln.midY,
+        190,
+        (x, y) => `translate(${x - pacSz / 2}px, ${y - pacSz / 2}px) rotate(90deg)`,
+      );
+      if (Math.abs(sx - prevEdgeX) > 4) {
+        await moveSeg(prevEdgeX, ln.midY, sx, ln.midY, Math.min(260, (Math.abs(sx - prevEdgeX) / speed) * 1000), tf);
+      }
     }
-    requestAnimationFrame(step);
-  });
+
+    let eatenEdge = rtl ? ln.right + 2 : ln.left - 2;
+    let lastCrumbX = eatenEdge;
+    const dist = Math.abs(ex - sx);
+    const dur = Math.max(420, (dist / speed) * 1000);
+
+    await moveSeg(sx, ln.midY, ex, ln.midY, dur, tf, (cx, _cy, dx, dy, justBit) => {
+      if (rtl) {
+        const jawX = cx - mouthOffset;
+        // Snap cut edge strictly on bite ticks (or once completely past the line)
+        if (jawX < ln.left - 6) {
+          eatenEdge = ln.left - 4;
+        } else if (justBit && jawX < eatenEdge) {
+          eatenEdge = jawX;
+          if (eatenEdge <= ln.right && eatenEdge >= ln.left && Math.abs(eatenEdge - lastCrumbX) > 10) {
+            lastCrumbX = eatenEdge;
+            spawnCrumbs(eatenEdge + dx, ln.midY + dy, inkColor, 1, id);
+          }
+        }
+        const cutRight = Math.max(0, baseRect.right - eatenEdge);
+        clipLine(i, 0, cutRight);
+      } else {
+        const jawX = cx + mouthOffset;
+        if (jawX > ln.right + 6) {
+          eatenEdge = ln.right + 4;
+        } else if (justBit && jawX > eatenEdge) {
+          eatenEdge = jawX;
+          if (eatenEdge >= ln.left && eatenEdge <= ln.right && Math.abs(eatenEdge - lastCrumbX) > 10) {
+            lastCrumbX = eatenEdge;
+            spawnCrumbs(eatenEdge + dx, ln.midY + dy, inkColor, -1, id);
+          }
+        }
+        const cutLeft = Math.max(0, eatenEdge - baseRect.left);
+        clipLine(i, cutLeft, 0);
+      }
+    });
+
+    // Guarantee entire line is completely gone before moving on
+    clipLine(i, 0, baseRect.width + 6);
+  }
 
   clearInterval(wkInt);
   pac.remove();
-  target.style.clipPath = `inset(0 ${r.width + 4}px 0 0)`;
-  await wait(600, id);
+  await wait(450, id);
 
-  target.style.transition = 'clip-path 750ms ease-out';
-  target.style.clipPath = 'inset(0 0 0 0)';
-  await wait(800, id);
+  // Restore original paragraph cleanly with a soft fade-in
+  lineHolders.forEach((h) => h.remove());
+  lineHolders.length = 0;
+  target.style.transition = 'opacity 420ms ease-out';
+  target.style.opacity = '0';
+  target.style.visibility = prevVis;
+  void target.offsetWidth;
+  target.style.opacity = prevOp || '1';
+  await wait(460, id);
   resetAll();
 }
 
