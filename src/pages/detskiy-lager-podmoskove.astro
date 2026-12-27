@@ -1,200 +1,73 @@
 ---
-import { DAYS_MIN, DAYS_S3, DAYS_S4, PRICE_MAX, PRICE_MIN, PRICE_S4, SEASON_YEAR, TRANSFER_PRICE_FMT, VYCHET_MAX, daysNum } from '../data/shifts';
 import '../styles/global.css';
 import LandingLayout from '../layouts/LandingLayout.astro';
 import LandingHero from '../components/LandingHero.astro';
-import LandingTwoCol from '../components/LandingTwoCol.astro';
-import Shifts from '../components/Shifts.astro';
+import SummerPreRegister from '../components/SummerPreRegister.astro';
 import FAQ from '../components/FAQ.astro';
 import RelatedPages from '../components/RelatedPages.astro';
 import { getRelatedPages } from '../data/landing-pages';
-import Gallery from '../components/Gallery.astro';
-import { STAT_DISTANCE, STAT_RTO, STAT_LICENSE } from '../data/contacts';
-import { SEASON_SHIFTS_PHRASE, SEASON_MONTHS_NOM } from '../data/evergreen';
+import { SUMMER_2027, PRICE_LETO_2027, DEPOSIT_LETO_2027 } from '../data/shifts';
 
-const sections = [
-  {
-    h2: "Как выбрать лагерь для ребёнка в Московской области",
-    text: `При выборе детского клуба в Подмосковье важны не только даты. Вот три критерия, которые реально важны, когда выбираешь между похожими вариантами.`,
-    list: [
-      `<b>Лицензия Минобрнауки</b> — не бумажка для галочки: программа проверена, педагоги аттестованы, а родители получают налоговый вычет 13%. АйДаКемп работает по лицензии (реестровый номер РТО ${STAT_RTO}), у многих лагерей лицензии нет.`,
-      "<b>Размер группы</b> — разница между группой из 25 детей и группой из 8 огромная. В АйДаКемп — не более 8 человек на одного вожатого.",
-      "<b>Конкретный образовательный результат</b> — в АйДаКемп каждый ребёнок к концу смены защищает свой проект: Python-программу, AI-приложение или 3D-модель.",
-      "<b>Природа Подмосковья</b> — плюс 24–28°C без акклиматизации, хвойный лес, река Нара в 15 минутах. Для детей с аллергией — здесь комфортнее юга.",
-    ]
-  },
-  {
-    h2: "Где находится лагерь АйДаКемп",
-    text: "Лагерь АйДаКемп расположен в тихом уголке Подмосковья, в Наро-Фоминском районе Московской области, на лесной территории санатория «Изумруд» — загородная база отдыха с бассейном и охраняемым периметром. Это классический загородный лагерь: корпуса, столовая, спортплощадки и вожатые на территории. До клуба 66 км от МКАД по Киевскому шоссе — около часа."
-  },
-  {
-    h2: "Условия проживания и питания",
-    text: "В лагере дети живут в корпусах на территории санатория «Изумруд»: светлые детские комнаты по 2–4 человека, раздельное проживание мальчиков и девочек. Питание 5 раз в день.",
-    list: [
-      "Комнаты по 2–4 человека, раздельное проживание",
-      "Бассейн с ионизированной водой (без хлора)",
-      "5-разовое питание, учёт аллергий",
-      "Охрана территории 24/7",
-      "Медработник на протяжении всей смены в лагере"
-    ]
-  },
-  {
-    h2: "Безопасность и документы",
-    text: `АйДаКемп работает как лицензированный лагерь и туроператор детского отдыха, в реестре — РТО ${STAT_RTO}. Родители получают договор и <a href='/stati/dokumenty-dlya-rebenka-v-lager/' class='text-orange-600 underline underline-offset-2'>полный пакет документов</a>. На смене дежурит медработник, охрана — круглосуточно. Если ребёнок приболеет — <a href='/stati/rebenok-zabolel-v-lagere/' class='text-orange-600 underline underline-offset-2'>разбираем, что происходит</a>.`
-  },
-  {
-    h2: "Природа Подмосковья летом — почему это лучше Крыма и Сочи",
-    text: "В Подмосковье летом те же +24…+28 °C что в Сочи, но без южного пекла и духоты. Дети в лагере не «горят» на солнце и не теряют дни смены на акклиматизацию после перелёта. Хвойный лес — естественный ионизатор воздуха, полезно для здоровья при астме и аллергии. Река Нара — в 15 минутах ходьбы от лагеря. Такой климат отлично подходит лагерю всё лето."
-  },
-  {
-    h2: "Как добраться до детского лагеря из Москвы — 4 способа",
-    text: "Дорога до лагеря в Подмосковье занимает от 40 минут до полутора часов — выбирайте способ в зависимости от того, хотите ли проводить ребёнка сами или передать группе.",
-    list: [
-      "На машине — Киевское шоссе, 66 км от МКАД, 50–80 минут. Парковка для родителей в день заезда/выезда — бесплатно.",
-      `Организованный трансфер — автобус от метро «Солнцево» в день заезда, ~${TRANSFER_PRICE_FMT} в один конец.`,
-      "Электричка + такси — с Киевского вокзала до ст. «Бекасово-Сортировочное» (~65 минут), далее такси 10 минут. Подходит самостоятельным подросткам.",
-      "Из Новой Москвы (Троицк, Коммунарка, Внуково) до лагеря — 30–50 минут, не выезжая на МКАД.",
-      "Из городов области (Одинцово, Подольск, Балашиха, <a href='/lager-shchelkovo/' class='text-orange-600 underline underline-offset-2 hover:text-orange-700'>Щёлково</a>) — 60–110 минут на машине."
-    ]
-  },
-  {
-    h2: "Что вокруг лагеря",
-    text: "Территория санатория «Изумруд» — 15 гектаров огороженного парка, соседние детские лагеря Подмосковья тоже часто выбирают этот район, поэтому к лагерю ведёт удобная дорога. В 15 минутах ходьбы — берег реки Нары. В 5 км — музей-усадьба «Архангельское-Тюриково», куда возим детей на экскурсии. В 12 км — Наро-Фоминск с магазинами и аптеками. Районная больница — 15 минут на машине, скорая едет ~20 минут."
-  },
-  {
-    h2: "Что входит в стоимость путёвки в лагерь",
-    text: "Никаких скрытых доплат для детских групп. Точные суммы по каждой смене — на странице <a href=\"/ceny/\" class=\"text-orange-600 underline underline-offset-2\">лагерь на лето в Подмосковье цены</a>.",
-    list: [
-      "Питание 5 раз в день, с учётом аллергий",
-      "Проживание в корпусах санатория «Изумруд», комнаты по 2–4 человека",
-      "IT-занятия дважды в день в группах до 8 детей",
-      "Бассейн с ионизированной водой (без хлора) — через день по расписанию",
-      "Вечерние активности, квесты, спорт и командные игры",
-      "Трансфер от м. Солнцево туда и обратно",
-      "Медработник 24/7 и страхование Росгосстрах"
-    ]
-  },
-  {
-    h2: "Родительский чат и связь с ребёнком",
-    text: "Первые дни в лагере — самые тревожные, поэтому связь организована так, чтобы вы были в курсе без лишнего стресса. У других лагерей связь часто ограничена одним звонком в неделю — здесь на порядок больше контроля, и связаться с лагерем можно в любой момент смены.",
-    list: [
-      "Telegram-группа для родителей каждой смены — с дня заезда",
-      "Ежедневные фото в 21:00 — видите ребёнка живым и довольным",
-      "Звонок ребёнку в назначенное время — расписание в чате",
-      "В длинных сменах — визитный день для родителей",
-      "При нестандартной ситуации звоним первыми"
-    ]
-  },
-  {
-    h2: "Официальные документы для записи в лагерь",
-    text: "АйДаКемп — официальный лицензированный лагерь Подмосковья. Для записи в лагерь понадобятся стандартные справки.",
-    list: [
-      `Лицензия на образовательную деятельность ${STAT_LICENSE} — для налогового вычета 13%`,
-      "Договор-оферта: подписывается онлайн до оплаты",
-      "Медицинская справка 086/у (или 079/у), прививочная карта",
-      "Страховой полис Росгосстрах — оформляем сами",
-      "Документы для налогового вычета (ст. 219 НК РФ) — после смены"
-    ]
-  },
-  {
-    h2: `Летние смены ${SEASON_YEAR} — даты`,
-    text: `АйДаКемп работает весь летний сезон. Большой выбор: ${SEASON_SHIFTS_PHRASE} продолжительностью 7–14 дней. Принимаем детей и подростков 7–15 лет без опыта программирования.`,
-    list: [
-      `Летний сезон ${SEASON_YEAR} завершён`,
-      `Детские лагеря Подмосковья летом: от ${PRICE_MIN} за смену`,
-      `Трансфер от м. Солнцево включён (${TRANSFER_PRICE_FMT} отдельно)`,
-      "Налоговый вычет 13% на образовательные услуги"
-    ]
-  }
-];
-
+const year = SUMMER_2027[0].startDate.slice(0, 4);
+const firstDate = SUMMER_2027[0].dates.split(' — ')[0];
+const lastDate = SUMMER_2027[SUMMER_2027.length - 1].dates.split(' — ')[1];
 ---
 
 <LandingLayout
   heroImage="/images/hero/detskiy-lager-podmoskove.avif"
-  title={`Детские летние лагеря Подмосковья ${SEASON_YEAR}: цены для детей и подростков`}
-  description={`Детские лагеря Подмосковья ${SEASON_YEAR}: детский IT-лагерь для детей и подростков, цены отдыха от ${PRICE_MIN}. Python, AI, бассейн, группы до 8 человек, проект за смену.`}
-  h1={`Детские летние лагеря в Подмосковье ${SEASON_YEAR} года`}
+  title={`Детский лагерь в Подмосковье — АйДаКемп, лето ${year}: смены и цена`}
+  description={`АйДаКемп: предварительная бронь летних смен ${year} для детей 7–15 лет. ${SUMMER_2027.length} смены по ${SUMMER_2027[0].duration}, ранняя цена ${PRICE_LETO_2027}. Площадку и окончательные даты подтвердим позже.`}
+  h1={`Детский лагерь в Подмосковье — АйДаКемп, лето ${year}`}
   canonical="https://aidacamp.ru/detskiy-lager-podmoskove"
-  breadcrumb="Детский лагерь Московская область"
+  breadcrumb="Детский лагерь в Подмосковье"
 >
-  <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "EducationEvent",
-      "name": `Детский лагерь в Московской области — АйДаКемп ${SEASON_YEAR}`,
-      "description": `Загородный детский лагерь в Московской области, 66 км от МКАД. IT-программирование, бассейн, 5-разовое питание, охрана. Лицензия Минобрнауки, группы до 8 чел. Смены ${SEASON_MONTHS_NOM} ${SEASON_YEAR}.`,
-      "startDate": "2026-05-30",
-      "endDate": "2026-08-26",
-      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-      "eventStatus": "https://schema.org/EventScheduled",
-      "location": {
-        "@type": "Place",
-        "name": "Санаторий Изумруд, Наро-Фоминский район",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Наро-Фоминский район",
-          "addressRegion": "Московская область",
-          "addressCountry": "RU"
-        },
-        "geo": { "@type": "GeoCoordinates", "latitude": 55.265643, "longitude": 36.724185 }
-      },
-      "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-      "offers": {
-        "@type": "Offer",
-        "priceCurrency": "RUB",
-        "price": "48000",
-        "availability": "https://schema.org/InStock",
-        "url": "https://aidacamp.ru/ceny"
-      }
-    })} />
-  </Fragment>
   <LandingHero slot="hero"
-    h1={`Детские летние лагеря в Подмосковье ${SEASON_YEAR} года`}
-    subtitle={`${STAT_DISTANCE} от Москвы, Наро-Фоминский район. Лицензия Минобрнауки, малые группы, IT-программа — и ребёнок уезжает с собственным проектом. Смены лето ${SEASON_YEAR}, с 30 мая по 26 августа.`}
-    breadcrumb="Детский лагерь Московская область"
-    keywords={[`${STAT_DISTANCE} от Москвы по Киевскому шоссе, Санаторий Изумруд`, "Лицензия Минобрнауки, группы до 8 чел., медработник 24/7", "IT: Python, AI, Minecraft, 3D — свой проект к концу смены"]}
+    h1={`Детский лагерь в Подмосковье — АйДаКемп, лето ${year}`}
+    subtitle={`Один загородный IT-лагерь для детей 7–15 лет. Открыта предварительная бронь: ${SUMMER_2027.length} смены по ${SUMMER_2027[0].duration} с ${firstDate} по ${lastDate}, ранняя цена ${PRICE_LETO_2027}. Даты предварительные; площадку лета ${year} подтвердим позже. Прошлые летние смены проходили в санатории «Изумруд» в Наро-Фоминском округе.`}
+    breadcrumb="Детский лагерь в Подмосковье"
+    hideMeta
+    keywords={[
+      `Ранняя цена ${PRICE_LETO_2027} за ${SUMMER_2027[0].duration}`,
+      `Заявка без оплаты на сайте; депозит ${DEPOSIT_LETO_2027} — после договора`,
+      'Даты и площадка будущих смен пока не подтверждены',
+    ]}
     image="/images/hero/detskiy-lager-podmoskove.avif"
-    imageAlt="Детский лагерь в Московской области АйДаКемп"
+    imageAlt="АйДаКемп — загородный детский IT-лагерь"
   />
-  <LandingTwoCol sections={sections} />
-  <Gallery />
-  <Shifts />
 
-  <!-- Детский лагерь по городам Подмосковья — топик-кластер -->
-  <section class="mx-auto max-w-[1100px] px-5 pb-10 md:pb-12">
-    <h2 class="text-[22px] font-bold text-slate-800 mb-5">Детский лагерь рядом с вашим городом Подмосковья</h2>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <a href="/lager-naro-fominsk/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Наро-Фоминск</a>
-      <a href="/lager-istra/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Истра</a>
-      <a href="/lager-odintsovo/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Одинцово</a>
-      <a href="/lager-podolsk/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Подольск</a>
-      <a href="/lager-himki/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Химки</a>
-      <a href="/lager-mytishchi/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Мытищи</a>
-      <a href="/lager-klin/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Клин</a>
-      <a href="/lager-troitsk/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Троицк</a>
-      <a href="/lager-solnechnogorsk/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Солнечногорск</a>
-      <a href="/lager-zvenigorod/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Звенигород</a>
-      <a href="/lager-ruza/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Руза</a>
-      <a href="/lager-serpuhov/" class="rounded-[12px] border border-slate-200 bg-white px-3 py-3 text-center text-base font-semibold text-slate-800 hover:border-primary hover:text-primary transition-colors">Серпухов</a>
-    </div>
+  <section class="mx-auto max-w-[1100px] px-5 pt-8 pb-6">
+    <h2 class="text-[22px] font-bold text-slate-900 mb-3">Что можно забронировать сейчас</h2>
+    <p class="max-w-[850px] text-base leading-[1.65] text-slate-700">
+      АйДаКемп принимает предварительные заявки на лето {year}. В программе — IT-занятия, командный проект и загородный отдых для детей 7–15 лет. Ранняя цена — {PRICE_LETO_2027} за {SUMMER_2027[0].duration}. Заявка через форму ниже не требует оплаты: сначала менеджер уточнит смену и условия, затем предложит договор с возвратным депозитом {DEPOSIT_LETO_2027}. Окончательные даты и площадку сообщим до оформления путёвки.
+    </p>
+    <a href="#prezapis" class="mt-5 inline-flex min-h-[48px] items-center rounded-xl bg-primary px-6 py-3 font-semibold text-slate-900 hover:bg-primary-hover">Оставить заявку на лето {year} →</a>
   </section>
 
+  <section class="mx-auto max-w-[1100px] px-5 py-8" aria-labelledby="summer-dates">
+    <h2 id="summer-dates" class="text-[22px] font-bold text-slate-900 mb-3">Предварительные смены лета {year}</h2>
+    <p class="mb-4 text-base text-slate-700">Даты взяты из текущей сетки смен. Это план заездов, а не подтверждение свободных мест. Наличие места уточним после заявки.</p>
+    <div class="overflow-x-auto rounded-xl border border-slate-200">
+      <table class="w-full min-w-[560px] border-collapse text-left text-base">
+        <thead class="bg-slate-50 text-slate-800"><tr><th class="p-3">Смена</th><th class="p-3">Предварительные даты</th><th class="p-3">Длительность</th><th class="p-3">Ранняя цена</th></tr></thead>
+        <tbody>
+          {SUMMER_2027.map((shift) => <tr class="border-t border-slate-200"><th scope="row" class="p-3 font-semibold">{shift.name}</th><td class="p-3">{shift.dates}</td><td class="p-3">{shift.duration}</td><td class="p-3 font-semibold">{shift.price}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <a href="#prezapis" class="mt-4 inline-block font-semibold text-primary underline">Выбрать смену в форме предварительной брони →</a>
+  </section>
 
-  <FAQ items={['medicine:0', 'safety:0', 'food:0', 'communication:0', 'about2026:0', 'about2026:2', 'about2026:1', 'about2026:3']} extraItems={[
-    { q: "Где находится и как добраться до АйДаКемп в Подмосковье?", a: `Наро-Фоминский район, 66 км от МКАД по Киевскому шоссе — 40–60 минут на машине. Организованный трансфер от м. Солнцево, ${TRANSFER_PRICE_FMT} в одну сторону.` },
-    { q: "С какого возраста принимают?", a: "Принимаем детей от 7 до 17 лет: Scratch 7–9, Python и Minecraft 9–12, AI-проекты 12–17." },
-    { q: "Чем IT-программа отличается от обычного отдыха в Подмосковье?", a: "Программирование дважды в день, итоговый хакатон, каждый ребёнок уходит с реальным проектом." },
-    { q: `Сколько стоит детский лагерь в Подмосковье ${SEASON_YEAR}?`, a: `От ${PRICE_MIN} за ${DAYS_MIN}. Смены ${daysNum(DAYS_S4)} и ${DAYS_S3}: ${PRICE_S4}–${PRICE_MAX}. Включено: проживание, питание, IT-программа, бассейн. Налоговый вычет 13% возвращает до ${VYCHET_MAX}.` },
-    { q: "Когда начинается смена в Подмосковье?", a: "С 30 мая по 26 августа. Летние смены: июнь с 10-го, июль с 1-го, август с 3-го." },
-    { q: "Есть ли в детском лагере бассейн?", a: "Да, закрытый бассейн через день по расписанию." },
-    { q: "Как оформить налоговый вычет?", a: `Путёвка — образовательная услуга. Возврат 13% НДФЛ, до ${VYCHET_MAX} на ребёнка.` },
-    { q: "Какой рейтинг лагеря на Яндекс.Картах?", a: "5.0, более 200 отзывов от родителей — лучший рейтинг среди IT-лагерей Подмосковья." },
-    { q: "Чем загородный лагерь лучше дневного городского?", a: "Полное погружение: смена среды, самостоятельность, общение с ровесниками. Дневной формат подходит дошкольникам, для подростков загородная смена даёт больше." },
-    { q: "Можно ли купить путёвку онлайн?", a: "Да, бронирование через сайт. Предоплата 5 000 ₽, остаток за 14 дней до заезда." }
+  <section class="mx-auto max-w-[1100px] px-5 py-8">
+    <h2 class="text-[22px] font-bold text-slate-900 mb-3">Программа и место проведения</h2>
+    <p class="max-w-[850px] text-base leading-[1.65] text-slate-700 mb-4">АйДаКемп — загородная программа с проживанием, питанием, IT-занятиями и работой над собственным проектом. Ребёнку не нужен опыт программирования. Подробный состав путёвки и условия будущей смены менеджер подтвердит при оформлении договора.</p>
+    <p class="max-w-[850px] text-base leading-[1.65] text-slate-700">Прошлые летние смены проходили в санатории «Изумруд» в Наро-Фоминском округе Московской области. Точную площадку лета {year}, адрес и трансфер ещё подтвердим. Если вам нужен лагерь именно в определённом районе Подмосковья, укажите это в заявке: сообщим место до оформления путёвки.</p>
+  </section>
+
+  <SummerPreRegister />
+  <FAQ only={[]} extraItems={[
+    { q: `Где пройдут смены АйДаКемп летом ${year}?`, a: `Площадку лета ${year} ещё не подтвердили. Прошлые летние смены проходили в санатории «Изумруд» в Наро-Фоминском округе Московской области. Точный адрес и трансфер сообщим до оформления путёвки.` },
+    { q: `Сколько стоит детский лагерь летом ${year}?`, a: `Ранняя цена — ${PRICE_LETO_2027} за ${SUMMER_2027[0].duration}. Заявка на сайте бесплатна. После согласования смены менеджер предложит договор предварительной брони с возвратным депозитом ${DEPOSIT_LETO_2027}.` },
+    { q: `Есть ли свободные места на лето ${year}?`, a: 'Форма принимает предварительные заявки. Наличие места на нужную смену уточнит менеджер; данные о фактически свободных местах на этой странице не публикуются.' },
   ]} />
   <RelatedPages pages={getRelatedPages(Astro.url.pathname)} />
-  <section class="mx-auto max-w-[1312px] px-4 pb-8">
-    <p class="text-[16px] leading-[1.65] text-slate-600">Современные площадки и спортивный комплекс санатория подходят для активного отдыха детей: каникулы проходят в игровой и проектной форме. Навыки работы в команде, творческий подход, развитие самостоятельности и программа мероприятий помогают ребятам проявить себя, а наша IT-школа заранее отвечает на вопросы родителей про путёвку: в игровых и футбольных секциях, на сцене и в зале на настоящих проектах работают опытные наставники.</p>
-  </section>
 </LandingLayout>
