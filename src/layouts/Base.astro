@@ -63,6 +63,8 @@ interface Props {
   hideDotPattern?: boolean;
   /** Скрыть кнопку наверх и её scroll listener. */
   hideBackToTop?: boolean;
+  /** Для страницы, где прежний адрес лагеря нельзя показывать как адрес будущей смены. */
+  hideOrganizationSchema?: boolean;
 }
 
 const {
@@ -88,6 +90,7 @@ const {
   hideNudgeBanner: hideNudgeBannerProp,
   hideDotPattern: hideDotPatternProp,
   hideBackToTop: hideBackToTopProp,
+  hideOrganizationSchema = false,
 } = Astro.props;
 const resolvedOgImage = ogImage.startsWith('http') ? ogImage : `https://aidacamp.ru${ogImage}`;
 // canonical/og:url — на финальный слеш-URL (см. src/utils/canonical.ts, инцидент 03.07.2026).
@@ -294,7 +297,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
     {/* Organization JSON-LD — на всех страницах, кроме главной: там уже есть более
         полный Organization внутри SchemaOrg.astro (src/pages/index.astro), совпадающий @id.
         Держим вне <head>, чтобы не задерживать критичный preload/CSS-парсинг. */}
-    {Astro.url.pathname !== '/' && <OrganizationSchema />}
+    {Astro.url.pathname !== '/' && !hideOrganizationSchema && <OrganizationSchema />}
 
     <!-- Cookie Banner -->
     <div id="cookieBanner" class="fixed bottom-4 left-4 right-4 z-50 md:left-auto md:right-4 md:bottom-[90px] md:w-[340px]" style="display:none">
