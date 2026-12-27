@@ -1,13 +1,13 @@
 ---
 /**
- * RetroEasterEggs — тихие нативные 3–5-секундные ретро-пасхалки (Марио, Пэкман,
- * Танчик Battle City, цветная аркадная Змейка, Space Invaders).
+ * RetroEasterEggs — тихие нативные 3–5-секундные ретро-пасхалки.
  *
- * Тяжёлый движок и спрайты (engine.ts + sprites.ts) грузятся ЛЕНИВО через
- * dynamic import() только после нажатия кнопки «Пасхалки» — нулевая нагрузка
- * на первый экран и PageSpeed.
- *
- * Скрывается через ?eggs=0. Не конфликтует с AgeBar / cookieBanner / ShelukhaButton.
+ * - На проде кнопка «Пасхалки» СКРЫТА (hidden): пасхалки запускаются САМИ
+ *   (один раз за сессию на каждую сцену, ТОЛЬКО когда нужный блок уже в экране,
+ *   без насильного скролла и без перекрытия модалок/форм).
+ * - Тестовый режим с кнопкой и панелью: ?eggs=1 или #eggs
+ * - Полное отключение: ?eggs=0
+ * - Тяжёлые спрайты и движок грузятся лениво (dynamic import()).
  */
 interface Props {
   page: 'home' | 'aktsii';
@@ -23,16 +23,16 @@ const { page } = Astro.props;
   <a href="/ceny/">Посмотреть смены</a>
 </div>
 
-<div id="egg-fab-wrap" data-egg-page={page}>
-  <div id="egg-drawer" role="dialog" aria-label="Ретро-пасхалки">
+<div id="egg-fab-wrap" data-egg-page={page} hidden>
+  <div id="egg-drawer" role="dialog" aria-label="Тест ретро-пасхалок">
     <div class="egg-dh">
-      <span>{page === 'home' ? 'Пасхалки на главной' : 'Пасхалки · Акции'}</span>
+      <span>{page === 'home' ? 'Тест пасхалок · /' : 'Тест пасхалок · /aktsii/'}</span>
       <button type="button" id="egg-stop" class="egg-stop">Стоп</button>
     </div>
     <div class="egg-grid">
       {page === 'home' ? (
         <>
-          <button type="button" data-egg="pacText">Пэкман · буквы</button>
+          <button type="button" data-egg="pacText">Пэкман · абзац</button>
           <button type="button" data-egg="pacSeats">Пэкман · места</button>
           <button type="button" data-egg="mario">Марио · кнопка</button>
           <button type="button" data-egg="tank" data-desktop-only="1">Танчик · цена</button>
@@ -41,7 +41,7 @@ const { page } = Astro.props;
       ) : (
         <>
           <button type="button" data-egg="invaders" data-desktop-only="1" class="egg-span2">Пришельцы · на шапке</button>
-          <button type="button" data-egg="pacText">Пэкман · буквы</button>
+          <button type="button" data-egg="pacText">Пэкман · абзац</button>
           <button type="button" data-egg="snake">Змейка · по рамке</button>
         </>
       )}
@@ -65,8 +65,9 @@ const { page } = Astro.props;
 
   #egg-fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }
   .egg-sp { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
-  .egg-sp svg { width: 100%; height: 100%; }
+  .egg-sp svg { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; display: block; }
 
+  #egg-fab-wrap[hidden] { display: none !important; }
   #egg-fab-wrap {
     position: fixed;
     left: 16px;
@@ -90,11 +91,7 @@ const { page } = Astro.props;
     box-shadow: 0 8px 24px rgba(13, 26, 43, 0.32);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    transition: transform 140ms ease, border-color 140ms ease;
   }
-  #egg-fab:hover { border-color: #ec9b44; transform: translateY(-1px); }
-  #egg-fab:active { transform: scale(0.96); }
-
   #egg-drawer {
     display: none;
     flex-direction: column;
@@ -187,16 +184,18 @@ const { page } = Astro.props;
 
   const wrap = document.getElementById('egg-fab-wrap');
   const params = new URLSearchParams(window.location.search);
-  if (wrap && params.get('eggs') === '0') {
+  const disabled = params.get('eggs') === '0';
+  const testMode = params.get('eggs') === '1' || window.location.hash.toLowerCase() === '#eggs';
+
+  if (wrap && disabled) {
     wrap.remove();
+    document.getElementById('egg-fx')?.remove();
+    document.getElementById('egg-finale')?.remove();
   } else if (wrap) {
     const page = (wrap.dataset.eggPage === 'aktsii' ? 'aktsii' : 'home') as EggPage;
-    const fab = document.getElementById('egg-fab') as HTMLButtonElement | null;
-    const drawer = document.getElementById('egg-drawer') as HTMLElement | null;
     const fx = document.getElementById('egg-fx') as HTMLElement | null;
     const statusEl = document.getElementById('egg-status') as HTMLElement | null;
     const soundCb = document.getElementById('egg-sound') as HTMLInputElement | null;
-    const vpNote = document.getElementById('egg-vp-note') as HTMLElement | null;
     const finaleEl = document.getElementById('egg-finale') as HTMLElement | null;
 
     let enginePromise: Promise<typeof import('../lib/easter-eggs/engine')> | null = null;
@@ -210,74 +209,189 @@ const { page } = Astro.props;
       return enginePromise;
     };
 
-    const syncViewport = () => {
-      const desk = window.innerWidth >= 640;
-      if (vpNote) vpNote.textContent = desk ? 'Десктоп' : 'Мобилка';
-      drawer?.querySelectorAll<HTMLButtonElement>('[data-desktop-only="1"]').forEach((b) => {
-        b.disabled = !desk;
-      });
-    };
-    syncViewport();
-    window.addEventListener('resize', syncViewport, { passive: true });
-
-    // Sit cleanly above AgeBar / SegmentAdaptiveBar / cookieBanner on left-bottom
-    const ageBar = document.getElementById('age-bar');
-    const adaptiveBar = document.getElementById('sm-adaptive-bar');
-    const cookie = document.getElementById('cookieBanner');
-    const place = () => {
-      let bottom = 20;
-      for (const bar of [ageBar, adaptiveBar]) {
-        if (!bar || bar.classList.contains('hidden') || bar.classList.contains('translate-y-full')) continue;
-        const r = bar.getBoundingClientRect();
-        if (r.height > 0 && r.top < window.innerHeight) bottom = Math.max(bottom, window.innerHeight - r.top + 14);
-      }
-      if (cookie && cookie.offsetHeight > 0) {
-        const cr = cookie.getBoundingClientRect();
-        bottom = Math.max(bottom, window.innerHeight - cr.top + 14);
-      }
-      wrap.style.setProperty('--egg-bottom', `${bottom}px`);
-    };
-    const mo = new MutationObserver(place);
-    if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class', 'style'] });
-    if (adaptiveBar) mo.observe(adaptiveBar, { attributes: true, attributeFilter: ['class', 'style'] });
-    if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['class', 'style'] });
-    window.addEventListener('resize', place, { passive: true });
-    place();
-
-    fab?.addEventListener('click', () => {
-      const open = drawer?.classList.toggle('is-open') ?? false;
-      fab.setAttribute('aria-expanded', String(open));
-      if (open) {
-        (window as unknown as { trackGoal?: (g: string) => void }).trackGoal?.('egg_open');
-        void getEngine();
-      }
-    });
-
     finaleEl?.querySelector('.ef-close')?.addEventListener('click', () => {
       void getEngine().then((m) => m.hideFinale());
     });
 
-    document.getElementById('egg-stop')?.addEventListener('click', () => {
-      void getEngine().then((m) => {
-        m.hideFinale();
-        m.resetAll();
-      });
-    });
+    // Test/preview UI — ONLY visible with ?eggs=1 or #eggs
+    if (testMode) {
+      wrap.hidden = false;
+      const fab = document.getElementById('egg-fab') as HTMLButtonElement | null;
+      const drawer = document.getElementById('egg-drawer') as HTMLElement | null;
+      const vpNote = document.getElementById('egg-vp-note') as HTMLElement | null;
 
-    drawer?.querySelectorAll<HTMLButtonElement>('[data-egg]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const name = b.dataset.egg as EggName | undefined;
-        if (!name || b.disabled) return;
-        drawer.classList.remove('is-open');
+      const syncViewport = () => {
+        const desk = window.innerWidth >= 640;
+        if (vpNote) vpNote.textContent = desk ? 'Десктоп' : 'Мобилка';
+        drawer?.querySelectorAll<HTMLButtonElement>('[data-desktop-only="1"]').forEach((b) => {
+          b.disabled = !desk;
+        });
+      };
+      syncViewport();
+      window.addEventListener('resize', syncViewport, { passive: true });
+
+      const ageBar = document.getElementById('age-bar');
+      const adaptiveBar = document.getElementById('sm-adaptive-bar');
+      const cookie = document.getElementById('cookieBanner');
+      const place = () => {
+        let bottom = 20;
+        for (const bar of [ageBar, adaptiveBar]) {
+          if (!bar || bar.classList.contains('hidden') || bar.classList.contains('translate-y-full')) continue;
+          const r = bar.getBoundingClientRect();
+          if (r.height > 0 && r.top < window.innerHeight) bottom = Math.max(bottom, window.innerHeight - r.top + 14);
+        }
+        if (cookie && cookie.offsetHeight > 0) {
+          const cr = cookie.getBoundingClientRect();
+          bottom = Math.max(bottom, window.innerHeight - cr.top + 14);
+        }
+        wrap.style.setProperty('--egg-bottom', `${bottom}px`);
+      };
+      const mo = new MutationObserver(place);
+      if (ageBar) mo.observe(ageBar, { attributes: true, attributeFilter: ['class', 'style'] });
+      if (adaptiveBar) mo.observe(adaptiveBar, { attributes: true, attributeFilter: ['class', 'style'] });
+      if (cookie) mo.observe(cookie, { attributes: true, attributeFilter: ['class', 'style'] });
+      window.addEventListener('resize', place, { passive: true });
+      place();
+
+      fab?.addEventListener('click', () => {
+        const open = drawer?.classList.toggle('is-open') ?? false;
+        fab.setAttribute('aria-expanded', String(open));
+        if (open) void getEngine();
+      });
+      document.getElementById('egg-stop')?.addEventListener('click', () => {
+        void getEngine().then((m) => {
+          m.hideFinale();
+          m.resetAll();
+        });
+      });
+      drawer?.querySelectorAll<HTMLButtonElement>('[data-egg]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const name = b.dataset.egg as EggName | undefined;
+          if (!name || b.disabled) return;
+          drawer.classList.remove('is-open');
+          fab?.setAttribute('aria-expanded', 'false');
+          void getEngine().then((m) => m.runEgg(name));
+        });
+      });
+      document.getElementById('egg-tour')?.addEventListener('click', () => {
+        drawer?.classList.remove('is-open');
         fab?.setAttribute('aria-expanded', 'false');
-        void getEngine().then((m) => m.runEgg(name));
+        void getEngine().then((m) => m.runTour(page));
       });
-    });
+    } else {
+      // Production auto-mode: NO visible button! Quietly self-triggers each scene
+      // once per session ONLY when its section naturally stays in view (no scroll hijacking).
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const isBot = Boolean(navigator.webdriver) || /bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent || '');
+      if (!reduced && !isBot) {
+        const SEEN_KEY = 'ac_eggs_seen_v1';
+        const getSeen = (): string[] => {
+          try {
+            return JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]');
+          } catch {
+            return [];
+          }
+        };
+        const markSeen = (id: string) => {
+          try {
+            const list = getSeen();
+            if (!list.includes(id)) {
+              list.push(id);
+              sessionStorage.setItem(SEEN_KEY, JSON.stringify(list));
+            }
+            return list.length;
+          } catch {
+            return 1;
+          }
+        };
+        const canPlay = () =>
+          !document.querySelector('dialog[open]') &&
+          sessionStorage.getItem('form_interacted') !== '1' &&
+          !document.hidden;
 
-    document.getElementById('egg-tour')?.addEventListener('click', () => {
-      drawer?.classList.remove('is-open');
-      fab?.setAttribute('aria-expanded', 'false');
-      void getEngine().then((m) => m.runTour(page));
-    });
+        let autoBusy = false;
+        let lastRunAt = 0;
+
+        const scheduleScene = (selector: string, name: EggName, delayMs: number, desktopOnly = false) => {
+          const target = document.querySelector(selector);
+          if (!target) return;
+          const sceneId = `${page}:${name}`;
+          if (getSeen().includes(sceneId)) return;
+          if (desktopOnly && window.innerWidth < 640) return;
+
+          let dwell: number | null = null;
+          const obs = new IntersectionObserver(
+            (entries) => {
+              const e = entries[0];
+              if (!e) return;
+              if (e.isIntersecting && e.intersectionRatio >= 0.35) {
+                if (dwell !== null) return;
+                dwell = window.setTimeout(async () => {
+                  dwell = null;
+                  if (autoBusy || !canPlay() || getSeen().includes(sceneId)) return;
+                  if (Date.now() - lastRunAt < 8000) return;
+                  if (desktopOnly && window.innerWidth < 640) return;
+                  autoBusy = true;
+                  obs.disconnect();
+                  const count = markSeen(sceneId);
+                  try {
+                    const mod = await getEngine();
+                    await mod.runEgg(name, { auto: true });
+                    lastRunAt = Date.now();
+                    if (count >= 3 && !getSeen().includes('finale')) {
+                      markSeen('finale');
+                      mod.showFinale();
+                    }
+                  } finally {
+                    autoBusy = false;
+                  }
+                }, delayMs);
+              } else if (dwell !== null) {
+                clearTimeout(dwell);
+                dwell = null;
+              }
+            },
+            { threshold: [0, 0.35, 0.6] }
+          );
+          obs.observe(target);
+        };
+
+        const startObservers = () => {
+          if (page === 'home') {
+            scheduleScene('#hero', 'mario', 2400, true);
+            scheduleScene('#shifts', 'pacText', 1800, false);
+            scheduleScene('#stay', 'snake', 2000, false);
+          } else {
+            scheduleScene('section[data-hero-bg]', 'invaders', 1600, true);
+            scheduleScene('section[data-hero-bg]', 'pacText', 1800, false);
+            scheduleScene('#merch-open', 'snake', 2200, false);
+          }
+        };
+
+        // Mark form interaction so auto-eggs never interrupt booking
+        document.addEventListener(
+          'focusin',
+          (ev) => {
+            const t = ev.target as HTMLElement | null;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+              try {
+                sessionStorage.setItem('form_interacted', '1');
+              } catch {
+                /* ignore */
+              }
+            }
+          },
+          { passive: true }
+        );
+
+        const boot = () => {
+          const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+          if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(startObservers, { timeout: 3000 });
+          else window.setTimeout(startObservers, 1500);
+        };
+        if (document.readyState === 'complete') boot();
+        else window.addEventListener('load', boot, { once: true });
+      }
+    }
   }
 </script>

@@ -12,6 +12,7 @@ interface EngineUI {
 }
 
 let ui: EngineUI | null = null;
+let autoMode = false;
 let runId = 0;
 let audioCtx: AudioContext | null = null;
 let finaleTimer: number | null = null;
@@ -165,7 +166,7 @@ function isVis(el: Element | null): el is HTMLElement {
 }
 
 async function jumpTo(el: HTMLElement | null, id: number): Promise<void> {
-  if (!el) return;
+  if (!el || autoMode) return;
   el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'center' });
   await wait(90, id);
 }
@@ -181,16 +182,18 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
   const r = target.getBoundingClientRect();
   const textMidY = r.top + r.height / 2;
 
-  const pacSz = window.innerWidth < 500 ? 44 : 54;
+  const pacSz = window.innerWidth < 500 ? 46 : 56;
   const outline = dark ? '' : 'egg-ol-light';
-  const startX = window.innerWidth + pacSz;
-  const endX = -pacSz;
+  const startX = Math.min(window.innerWidth + pacSz, r.right + pacSz + 60);
+  const endX = Math.max(-pacSz, r.left - pacSz - 40);
   const dist = startX - endX;
   const speed = window.innerWidth < 500 ? 105 : 155;
   const dur = Math.min(7200, Math.max(3600, (dist / speed) * 1000));
 
   setStatus(label);
   const pac = spawn(SPR.PM_WIDE, startX, textMidY - pacSz / 2, pacSz, pacSz, outline);
+  pac.style.setProperty('width', `${pacSz}px`, 'important');
+  pac.style.setProperty('height', `${pacSz}px`, 'important');
   const frames = ['PM_CLOSED', 'PM_HALF', 'PM_WIDE', 'PM_HALF'];
   let fi = 0;
   setI(() => {
@@ -240,15 +243,16 @@ async function pacmanEatElement(el: HTMLElement | null, dark: boolean, label: st
 
 async function playPacText(): Promise<void> {
   if (!ui) return;
+  const pickLong = (sel: string) =>
+    (Array.from(document.querySelectorAll(sel)).find((e) => isVis(e) && (e.textContent || '').trim().length > 40) as
+      | HTMLElement
+      | undefined) || null;
   const el =
     ui.page === 'home'
-      ? (document.querySelector('#shifts p') as HTMLElement | null) ||
-        (document.querySelector('#economy p') as HTMLElement | null) ||
-        (document.querySelector('#hero h1') as HTMLElement | null)
-      : (document.querySelector('section[data-hero-bg] p') as HTMLElement | null) ||
-        (document.querySelector('h1') as HTMLElement | null);
+      ? pickLong('#shifts p') || pickLong('#economy p') || (document.querySelector('#hero h1') as HTMLElement | null)
+      : pickLong('section[data-hero-bg] p') || (document.querySelector('h1') as HTMLElement | null);
   const dark = ui.page === 'aktsii' || Boolean(el?.closest('#hero'));
-  await pacmanEatElement(el, dark, 'Пэкман · ест всю строку');
+  await pacmanEatElement(el, dark, 'Пэкман · ест абзац');
 }
 
 async function playPacSeats(): Promise<void> {
@@ -793,7 +797,7 @@ const RUNNERS: Record<EggName, () => Promise<void>> = {
   invaders: playInvaders,
 };
 
-export async function runEgg(name: EggName): Promise<void> {
+export async function runEgg(name: EggName, opts: { auto?: boolean } = {}): Promise<void> {
   if (!ui) return;
   hideFinale();
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -801,11 +805,15 @@ export async function runEgg(name: EggName): Promise<void> {
     return;
   }
   (window as unknown as { trackGoal?: (g: string) => void }).trackGoal?.(`egg_play_${name}`);
+  autoMode = Boolean(opts.auto);
   try {
     await RUNNERS[name]();
   } catch (e) {
     if (e !== 'cancel') console.error(e);
+  } finally {
+    autoMode = false;
   }
+
 }
 
 export async function runTour(page: EggPage): Promise<void> {
