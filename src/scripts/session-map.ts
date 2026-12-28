@@ -221,6 +221,7 @@ function start(): void {
   let priceHesitationSent = false;
   let abandonTimer: number | null = null;
   let lastBlurredField = "";
+  let fieldFocusedThisPage = false;
 
   let metrikaClientId = "";
   const queue: Record<string, unknown>[] = [];
@@ -509,6 +510,7 @@ function start(): void {
   document.addEventListener("focusin", (e) => {
     const f = e.target as HTMLInputElement | null;
     if (f && isTrackedFormField(f)) {
+      fieldFocusedThisPage = true;
       if (abandonTimer !== null) {
         window.clearTimeout(abandonTimer);
         abandonTimer = null;
@@ -630,7 +632,7 @@ function start(): void {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       if (
-        sig.fieldFocused &&
+        fieldFocusedThisPage &&
         !sig.submitted &&
         !sig.leadSent &&
         !sig.formAbandoned
