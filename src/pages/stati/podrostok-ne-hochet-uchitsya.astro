@@ -1,5 +1,5 @@
 ---
-import { SEASON_YEAR } from '../../data/shifts';
+import { SEASON_YEAR, SUMMER_2027, shiftDatesShort } from '../../data/shifts';
 import FAQSchema from '../../components/FAQSchema.astro';
 import '../../styles/global.css';
 import Base from '../../layouts/Base.astro';
@@ -11,6 +11,13 @@ import ArticleBottomCta from '../../components/ArticleBottomCta.astro';
 import StatCallout from '../../components/StatCallout.astro';
 import BlogCTA from '../../components/BlogCTA.astro';
 import RelatedArticlesAuto from '../../components/RelatedArticlesAuto.astro';
+import ShiftBookModal from '../../components/shifts/ShiftBookModal.astro';
+
+// Вход из статьи ведёт только к открытой смене с проектом перед учебным годом.
+const studyShift = SUMMER_2027.find((shift) =>
+  shift.id === 'shift-2027-4' && shift.status === 'предварительная бронь' && shift.free > 0 && shift.startDate >= new Date().toISOString().slice(0, 10)
+);
+const studyShiftShortDates = studyShift ? shiftDatesShort(studyShift) : '';
 
 const relatedPages = [
   { title: "Низкая самооценка у ребёнка", url: "/stati/nizkaya-samootsenka-u-rebenka/", icon: "chat", description: "Часто причина нежелания учиться" },
@@ -64,6 +71,41 @@ const faqItems = [
     breadcrumbsLast="Подросток не стремится заниматься"
     daryaQuote="В школе дочь не готова осваивать уроки, в лагере — сама бежит на утренний блок. Разница не в теме, а в подаче: здесь видно результат своего труда каждый день."
   />
+
+  {studyShift && (
+    <section aria-labelledby="study-shift-heading" class="relative z-10 mx-auto -mt-7 max-w-[860px] px-4">
+      <div class="card-shadow grid rounded-2xl border border-orange-200 bg-white p-4 md:grid-cols-[minmax(0,1fr)_13rem] md:gap-x-6 md:p-5">
+        <div class="min-w-0">
+          <p class="text-xs font-bold uppercase tracking-wide text-orange-700">Практика вместо ещё одного урока</p>
+          <h2 id="study-shift-heading" class="mt-1 text-lg font-bold leading-tight text-slate-900">Августовская IT-смена {studyShift.startDate.slice(0, 4)}</h2>
+          <p class="mt-1 text-base font-semibold text-slate-900">{studyShiftShortDates} · {studyShift.duration} · ранняя цена {studyShift.price}</p>
+        </div>
+        <div class="mt-3 flex flex-col gap-2 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0 md:self-center">
+          <button type="button"
+            data-shift-book={studyShift.id}
+            data-shift-mode="preregister"
+            data-shift-book-pick={`${studyShift.name} (${studyShiftShortDates})`}
+            data-shift-book-name={`Ранняя бронь · Лето ${studyShift.startDate.slice(0, 4)}`}
+            data-shift-book-dates={studyShiftShortDates}
+            data-shift-book-duration={studyShift.duration}
+            data-shift-book-price={studyShift.price}
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-2 text-center text-base font-bold text-navy-950 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >Выбрать августовскую смену</button>
+          <a href="/zapisatsya/#shifts" class="inline-flex min-h-11 items-center justify-center text-base font-semibold text-orange-700 underline underline-offset-2 hover:text-orange-900">Сравнить все даты</a>
+        </div>
+        <p class="mt-3 text-base leading-relaxed text-slate-700 md:col-start-1 md:row-start-2 md:mt-2">
+          Если подростку не хватает смысла в учёбе, попробуйте формат с собственным результатом. На августовской смене АйДаКемп ребёнок делает IT-проект. Это возможность попробовать дело на практике и обсудить выбор вместе с подростком до бронирования. Даты пока предварительные; открыта предварительная бронь. Заявка не требует оплаты сейчас.
+        </p>
+      </div>
+    </section>
+  )}
+
+  {studyShift && <ShiftBookModal />}
+  <script>
+    import { initBookingModal } from '../../scripts/shifts/bookingModal';
+    initBookingModal();
+    document.addEventListener('astro:page-load', initBookingModal);
+  </script>
 
   <main id="main-content" class="mx-auto max-w-[860px] px-4 pt-8 pb-0 md:pt-12">
     <article>
