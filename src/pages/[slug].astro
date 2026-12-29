@@ -34,16 +34,17 @@ const ov = CONTENT_OVERRIDES[`/${landing.slug}/`];
   description={landing.description}
   h1={landing.h1}
   canonical={landing.canonical}
+  hideCampSchema={landing.slug === 'lager-istra'}
   breadcrumb={landing.hero.breadcrumb}
 >
   <Fragment slot="head">
-    <CourseSchema
+    {landing.slug !== 'lager-istra' && <CourseSchema
       name={landing.courseSchema.name}
       description={landing.courseSchema.description}
       url={landing.canonical}
       ageMin={7}
       ageMax={15}
-    />
+    />}
     {landing.educationEvent && (
       <script type="application/ld+json" set:html={JSON.stringify(landing.educationEvent)} />
     )}
@@ -55,10 +56,12 @@ const ov = CONTENT_OVERRIDES[`/${landing.slug}/`];
     keywords={landing.hero.keywords}
     image={landing.heroImage}
     imageAlt={landing.hero.imageAlt}
+    hideMeta={landing.hero.hideMeta}
+    cta={landing.hero.cta}
   />
   <LandingTwoCol sections={landing.sections} />
   <Gallery />
-  <Shifts shiftsGuideLinkText={ov?.shiftsGuideLinkText?.value} />
+  <Shifts shiftsGuideLinkText={ov?.shiftsGuideLinkText?.value} summerLocationLabel={landing.slug === 'lager-istra' ? 'Подмосковье, площадка уточняется' : undefined} />
   {/* faqItems — вопросы этого лендинга: рендерятся первой вкладкой и уходят в FAQPage.
       Раньше они жили только в разметке (FAQSchema в slot="head") и не были видны. */}
   {landing.faqDisplayItems

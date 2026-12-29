@@ -100,6 +100,8 @@ export interface LandingData {
     breadcrumb: string;
     keywords: string[];
     imageAlt: string;
+    hideMeta?: boolean;
+    cta?: { href: string; label: string };
   };
   sections: Section[];
   relatedCities?: RelatedCityLink[];
