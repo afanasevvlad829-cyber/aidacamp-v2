@@ -18,8 +18,9 @@ interface Props {
   compactPastShifts?: boolean;
   /** Переопределение текста бейджа ShiftsGuideLink для конкретной страницы. */
   shiftsGuideLinkText?: string;
+  summerLocationLabel?: string;
 }
-const { hideFriendBanner = true, compactPastShifts = true, shiftsGuideLinkText } = Astro.props;
+const { hideFriendBanner = true, compactPastShifts = true, shiftsGuideLinkText, summerLocationLabel } = Astro.props;
 const isCenyPage = Astro.url.pathname.replace(/\/+$/, '') === '/ceny';
 
 // Фаза смены считается по датам (getShiftPhase): upcoming → live → done.
@@ -146,7 +147,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
           <Fragment>
             {/* ─── Новая раскладка: актуальные смены слева (шире), «как прошли» справа (компактно) ─── */}
             {activeShifts.map((shift) => <ShiftCardSlot shift={shift} now={nowDate} />)}
-            {showSummerPreRegister && <SummerPreRegisterCard />}
+            {showSummerPreRegister && <SummerPreRegisterCard locationLabel={summerLocationLabel} />}
 
             {/* Прошедшие смены справа — один компактный слот с прямыми ссылками на рекапы,
                 фото со смены (Immich) вместо голого текста — жизнь лагеря видна сразу.
@@ -191,7 +192,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
             {/* Колесо фортуны рендерится скрытым у ближайшей смены; показывается
                 клиентским скриптом ниже по правилу (последние 3 дня + ≤3 места) или по ?fortune=wheel. */}
             {displayShifts.map((shift) => <ShiftCardSlot shift={shift} now={nowDate} />)}
-            {showSummerPreRegister && <SummerPreRegisterCard />}
+            {showSummerPreRegister && <SummerPreRegisterCard locationLabel={summerLocationLabel} />}
           </Fragment>
         )}
 

@@ -42,6 +42,8 @@ interface Props {
   preloadFonts?: boolean;
   /** Запрет индексации страницы поисковиками (robots: noindex, follow) */
   noindex?: boolean;
+  /** Для страницы предварительного сезона без подтверждённой площадки. */
+  hideOrganizationSchema?: boolean;
   /** Запрет обхода ссылок на странице (robots: ..., nofollow) */
   nofollow?: boolean;
   /** Полностью исключить страницу (включая title и body) из индекса Pagefind */
@@ -78,6 +80,7 @@ const {
   heroPreloadDesktopSrcset,
   preloadFonts = true,
   noindex = false,
+  hideOrganizationSchema = false,
   nofollow = false,
   excludeFromSearch = false,
   canonical: canonicalProp,
@@ -294,7 +297,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
     {/* Organization JSON-LD — на всех страницах, кроме главной: там уже есть более
         полный Organization внутри SchemaOrg.astro (src/pages/index.astro), совпадающий @id.
         Держим вне <head>, чтобы не задерживать критичный preload/CSS-парсинг. */}
-    {Astro.url.pathname !== '/' && <OrganizationSchema />}
+    {Astro.url.pathname !== '/' && !hideOrganizationSchema && <OrganizationSchema />}
 
     <!-- Cookie Banner -->
     <div id="cookieBanner" class="fixed bottom-3 left-3 right-3 z-50 md:left-auto md:right-4 md:bottom-[90px] md:w-auto" style="display:none">
