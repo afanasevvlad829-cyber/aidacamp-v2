@@ -26,6 +26,7 @@ import { SUMMER_2027_YEAR, SUMMER_2027_DURATION } from '../data/evergreen';
 import { getCurrentPrice, fmtPrice } from '../data/dynamicPrices';
 
 import ShiftsGuideLink from './ShiftsGuideLink.astro';
+import { ARTICLE_REVIEW_PRESETS } from '../data/articleReviews';
 
 interface ReviewQuote {
   name: string;
@@ -34,6 +35,7 @@ interface ReviewQuote {
 
 interface Props {
   reviewQuotes?: ReviewQuote[];
+  reviewPreset?: keyof typeof ARTICLE_REVIEW_PRESETS;
   bookingTitle?: string;
   bookingSubtitle?: string;
   title?: string;
@@ -49,6 +51,7 @@ interface Props {
 
 const {
   reviewQuotes,
+  reviewPreset,
   bookingTitle: bookingTitleProp,
   bookingSubtitle: bookingSubtitleProp,
   title,
@@ -75,7 +78,7 @@ const defaultReviews: ReviewQuote[] = [
     quote: 'Первый раз сын был в лагере, выбрали именно этот, тк именно ИТ-направление. Я как мама очень довольна, сын сказал, что ещё обязательно поедет.',
   },
 ];
-const reviewsToShow = reviewQuotes && reviewQuotes.length > 0 ? reviewQuotes : defaultReviews;
+const reviewsToShow = reviewQuotes && reviewQuotes.length > 0 ? reviewQuotes : (reviewPreset && ARTICLE_REVIEW_PRESETS[reviewPreset] ? ARTICLE_REVIEW_PRESETS[reviewPreset] : defaultReviews);
 
 // Live shifts: 2 nearest available
 const today = new Date().toISOString().slice(0, 10);
