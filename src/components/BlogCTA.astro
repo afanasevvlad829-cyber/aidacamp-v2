@@ -1,44 +1,75 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { PRICE_MIN } from '../data/shifts';
-import { OPEN_MONTHS_RANGE_NOM } from '../data/evergreen';
+import {
+  mainShifts,
+  PRICE_MIN,
+  SUMMER_2027,
+  PRICE_LETO_2027,
+  PRICE_LETO_2027_FULL,
+  DEPOSIT_LETO_2027,
+  DISCOUNT_LETO_2027,
+} from '../data/shifts';
+import {
+  OPEN_MONTHS_RANGE_NOM,
+  SUMMER_2027_YEAR,
+  SUMMER_2027_DURATION,
+  SUMMER_2027_MONTHS_RANGE_NOM,
+  SUMMER_2027_SHIFTS_PHRASE,
+} from '../data/evergreen';
 
 interface Props {
   variant?: 'default' | 'addiction' | 'summer' | 'detox';
 }
 const { variant = 'default' } = Astro.props;
 
+const isSummerPrebook = mainShifts.length === 0 && SUMMER_2027.length > 0;
+const summerDatesCap = SUMMER_2027_SHIFTS_PHRASE.charAt(0).toUpperCase() + SUMMER_2027_SHIFTS_PHRASE.slice(1);
+const summerDatesNote = `${summerDatesCap} по ${SUMMER_2027_DURATION} (${SUMMER_2027_MONTHS_RANGE_NOM} ${SUMMER_2027_YEAR}, даты предварительные до 1 февраля)`;
+
 const variants = {
-  default: {
-    title: 'Хочешь, чтобы каникулы прошли с пользой?',
-    text: `АйДаКемп — IT-лагерь в Подмосковье. Дети создают игры и ботов, а не смотрят чужие. Ближайшие смены — ${OPEN_MONTHS_RANGE_NOM}, от ${PRICE_MIN}.`,
-    cta: 'Посмотреть смены',
-    href: '/lager-na-leto/',
-  },
+  default: isSummerPrebook
+    ? {
+        title: `Предзапись на лето ${SUMMER_2027_YEAR} — без оплаты сейчас`,
+        text: `АйДаКемп — IT-лагерь в Подмосковье: дети создают игры и ботов, а не скроллят чужие. ${summerDatesNote}. Ранняя цена ${PRICE_LETO_2027} вместо ${PRICE_LETO_2027_FULL} (экономия ${DISCOUNT_LETO_2027}); фиксация цены — возвратный депозит ${DEPOSIT_LETO_2027} по договору (100% возврат до основной оплаты).`,
+        cta: 'Оставить заявку — 0 ₽ сейчас',
+        href: '/lager-na-leto/#prezapis',
+      }
+    : {
+        title: 'Хочешь, чтобы каникулы прошли с пользой?',
+        text: `АйДаКемп — IT-лагерь в Подмосковье. Дети создают игры и ботов, а не смотрят чужие. Ближайшие смены — ${OPEN_MONTHS_RANGE_NOM}, от ${PRICE_MIN}.`,
+        cta: 'Посмотреть смены',
+        href: '/lager-na-leto/',
+      },
   addiction: {
     title: 'Лагерь без телефонов — один из способов перезагрузки',
-    text: `В АйДаКемп телефоны сдают при заезде. За 10 дней дети сами начинают общаться и делать что-то настоящее. Ближайшие смены — ${OPEN_MONTHS_RANGE_NOM}.`,
+    text: isSummerPrebook
+      ? `В АйДаКемп телефоны сдают при заезде. За ${SUMMER_2027_DURATION} дети сами начинают общаться и делать живые проекты, а родители каждый день получают фото и видео в Telegram. Предзапись на лето ${SUMMER_2027_YEAR} — ${SUMMER_2027_MONTHS_RANGE_NOM}.`
+      : `В АйДаКемп телефоны сдают при заезде. За смену дети сами начинают общаться и делать что-то настоящее. Ближайшие смены — ${OPEN_MONTHS_RANGE_NOM}.`,
     cta: 'Узнать про лагерь без телефонов',
     href: '/lager-bez-telefonov/',
   },
-  summer: {
-    title: 'Куда поехать на каникулах?',
-    text: `IT-лагерь АйДаКемп: Python, AI, Minecraft — реальный проект за смену. Подмосковье, 66 км от МКАД. Ближайшие смены — ${OPEN_MONTHS_RANGE_NOM}.`,
-    cta: 'Посмотреть смены',
-    href: '/lager-na-leto/',
-  },
+  summer: isSummerPrebook
+    ? {
+        title: `Планируете лето ${SUMMER_2027_YEAR}?`,
+        text: `IT-лагерь АйДаКемп в Подмосковье: Python, AI, Minecraft — свой проект за смену. ${summerDatesNote}. Ранняя цена ${PRICE_LETO_2027} вместо ${PRICE_LETO_2027_FULL}. Сейчас ничего списываться не будет — депозит ${DEPOSIT_LETO_2027} вносится только по договору после согласования смены.`,
+        cta: 'Предзапись — 0 ₽ сейчас',
+        href: '/lager-na-leto/#prezapis',
+      }
+    : {
+        title: 'Куда поехать на каникулах?',
+        text: `IT-лагерь АйДаКемп: Python, AI, Minecraft — реальный проект за смену. Подмосковье, 66 км от МКАД. Ближайшие смены — ${OPEN_MONTHS_RANGE_NOM}.`,
+        cta: 'Посмотреть смены',
+        href: '/lager-na-leto/',
+      },
   detox: {
     title: 'Когда экранное время становится наградой, а не правом',
-    text: 'В АйДаКемп телефоны сдают при заезде — честно. Но не навсегда: в лагере есть внутренняя валюта, и экранное время на ней нужно заработать. За прогресс в проекте, помощь команде, зарядку. Когда телефон стоит дорого, подросток сам начинает думать, тратить ли заработанное на скролл.',
+    text: 'В АйДаКемп телефоны сдают при заезде — честно. Но связь с родителями остаётся: ежедневные фото и видео в Telegram, звонки по расписанию и экстренный контакт вожатого. А свободное экранное время ребята зарабатывают за внутреннюю валюту лагеря: прогресс в проекте, помощь команде, зарядку.',
     cta: 'Посмотреть, как устроена смена →',
     href: '/detox-ot-telefona/',
   },
 };
 
 const v = variants[variant];
-// «Посмотреть смены»-варианты (default/summer) ведут на каталог смен — это и есть
-// цель Метрики «Посмотреть смены» (check_places). Остальные (addiction/detox) ведут
-// на тематические лендинги, не на каталог — им эта цель не соответствует.
 const isViewShiftsCta = variant === 'default' || variant === 'summer';
 ---
 
@@ -50,9 +81,13 @@ const isViewShiftsCta = variant === 'default' || variant === 'summer';
   data-rss-strip
   onclick={isViewShiftsCta ? `window.trackGoal && window.trackGoal('check_places', {source:'blog_cta_${variant}'})` : undefined}
 >
-  <p class="font-bold text-body text-[20px] md:text-[22px] leading-[1.25] tracking-[-0.01em]">{v.title}</p>
-  <p class="mt-3 text-[16px] text-body-muted leading-[1.6]">{v.text}</p>
-  <span class="mt-5 inline-flex items-center gap-1.5 text-base font-semibold text-primary group-hover:text-primary-hover">
+  <p class="text-[19px] md:text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-body group-hover:text-primary transition-colors">
+    {v.title}
+  </p>
+  <p class="mt-2.5 text-base leading-[1.6] text-body-muted max-w-[600px]">
+    {v.text}
+  </p>
+  <span class="mt-4 inline-flex items-center gap-2 text-base font-semibold text-primary">
     {v.cta}
     <Icon name="bi:arrow-right" class="bi bi-arrow-right icon-arrow-right-hover" aria-hidden="true" />
   </span>
