@@ -12,6 +12,7 @@
  *   ageMin     — минимальный возраст ученика
  *   ageMax     — максимальный возраст ученика
  */
+import { PRICE_LETO_2027, SUMMER_2027 } from '../data/shifts';
 
 interface Props {
   name: string;
@@ -20,6 +21,7 @@ interface Props {
   level?: string;
   ageMin?: number;
   ageMax?: number;
+  useSummer2027?: boolean;
 }
 
 const {
@@ -29,6 +31,7 @@ const {
   level = 'Beginner',
   ageMin = 7,
   ageMax = 14,
+  useSummer2027 = false,
 } = Astro.props;
 
 const SITE_URL = 'https://aidacamp.ru';
@@ -48,7 +51,17 @@ const schema = {
   educationalLevel: level,
   teaches: name,
   courseMode: 'onsite',
-  hasCourseInstance: {
+  hasCourseInstance: useSummer2027 ? SUMMER_2027.map((shift) => ({
+    '@type': 'CourseInstance',
+    courseMode: 'onsite',
+    location: {
+      '@type': 'Place',
+      name: 'Санаторий Изумруд, Наро-Фоминский округ, Московская область',
+    },
+    startDate: shift.startDate,
+    endDate: shift.endDate,
+    instructor: { '@id': `${SITE_URL}/#organization` },
+  })) : {
     '@type': 'CourseInstance',
     courseMode: 'onsite',
     location: {
@@ -72,9 +85,9 @@ const schema = {
   offers: {
     '@type': 'Offer',
     priceCurrency: 'RUB',
-    price: '74900',
-    availability: 'https://schema.org/InStock',
-    url: `${SITE_URL}/#shifts`,
+    price: useSummer2027 ? PRICE_LETO_2027.replace(/\D/g, '') : '74900',
+    availability: useSummer2027 ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock',
+    url: useSummer2027 ? `${SITE_URL}/ceny/` : `${SITE_URL}/#shifts`,
   },
 };
 ---

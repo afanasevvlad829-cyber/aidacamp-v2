@@ -55,6 +55,8 @@ interface Props {
   /** Скрыть конверсионные виджеты (DynamicPrices, AgeBar, ShiftModal, ReferralModal,
    *  NudgeBanner) — для страниц без воронки записи (404, юридические документы). */
   hideMarketingWidgets?: boolean;
+  hideReferralModal?: boolean;
+  hideDynamicPricesConfig?: boolean;
   /** Скрыть глобальную модалку карточек смен, когда страница использует свой booking-flow. */
   hideGlobalShiftModal?: boolean;
   /** Скрыть глобальный поиск, когда страница не показывает search trigger и не нуждается в overlay. */
@@ -86,6 +88,8 @@ const {
   canonical: canonicalProp,
   hideAgeBar = false,
   hideMarketingWidgets = false,
+  hideReferralModal = false,
+  hideDynamicPricesConfig = false,
   hideGlobalShiftModal = false,
   hideSiteSearch: hideSiteSearchProp,
   hideNudgeBanner: hideNudgeBannerProp,
@@ -313,7 +317,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
     {!hideMarketingWidgets && (
       <Fragment>
         {/* DynamicPrices: единый скрипт динамических цен для всех страниц */}
-        <DynamicPrices />
+        {!hideDynamicPricesConfig && <DynamicPrices />}
         {/* AgeBar: мобильная плашка выбора возраста.
              ⛔ ВЫКЛЮЧЕНА ЦЕЛИКОМ 07.09.2026 по решению владельца («отключи пока»).
              Причина: после конца летнего сезона плашка предлагала родителю
@@ -329,7 +333,7 @@ const markdownUrl = (isArticlePage || isShiftPage || isGuideMdPage)
         {hideGlobalShiftModal ? null : <ShiftModal />}
       </Fragment>
     )}
-    {!hideMarketingWidgets && <ReferralModal />}
+    {!hideMarketingWidgets && !hideReferralModal && <ReferralModal />}
     <!-- <ExitIntentPopup /> отключён -->
     <!-- Debug: ?modal=referral → обработано в page-globals.ts -->
 
