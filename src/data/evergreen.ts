@@ -12,7 +12,7 @@
  * Страж `npm run check:evergreen` роняет билд при литеральном «июнь–август» /
  * «N смен» / «месяц прошёл» вне этого файла и shifts.ts.
  */
-import { allShiftsIncludingArchived, upcomingShifts, SEASON_YEAR, type Shift } from './shifts';
+import { allShiftsIncludingArchived, upcomingShifts, SUMMER_2027, SEASON_YEAR, type Shift } from './shifts';
 
 // Дата сборки. Статический сайт: «сегодня» = момент билда (как в Shifts.astro).
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -104,9 +104,18 @@ export const OPEN_MONTHS_PREP = 'в ' + joinRu(_openMonths.map(i => MONTH_PREP[i
 /** Диапазон месяцев открытых смен через тире: «октябрь–январь». Короткая
  *  замена SEASON_MONTHS_NOM в продающих фразах: тот считает по всему сезону,
  *  включая уже прошедшие смены, и обещает месяцы, которых нет в продаже. */
+const _summer2027Months = monthsOf(SUMMER_2027);
+export const SUMMER_2027_YEAR = SUMMER_2027[0] ? Number(SUMMER_2027[0].startDate.slice(0, 4)) : 2027;
+export const SUMMER_2027_DURATION = SUMMER_2027[0]?.duration ?? '';
+export const SUMMER_2027_SHIFTS_PHRASE = shiftsPhrase(SUMMER_2027.length);
+export const SUMMER_2027_MONTHS_RANGE_NOM = _summer2027Months.length > 1
+  ? `${MONTH_NOM[_summer2027Months[0]]}–${MONTH_NOM[_summer2027Months[_summer2027Months.length - 1]]}`
+  : MONTH_NOM[_summer2027Months[0]] ?? '';
 export const OPEN_MONTHS_RANGE_NOM = _openMonths.length > 1
   ? `${MONTH_NOM[_openMonths[0]]}–${MONTH_NOM[_openMonths[_openMonths.length - 1]]}`
-  : MONTH_NOM[_openMonths[0]] ?? '';
+  : _openMonths.length === 1
+    ? MONTH_NOM[_openMonths[0]]
+    : (SUMMER_2027_MONTHS_RANGE_NOM ? `${SUMMER_2027_MONTHS_RANGE_NOM} ${SUMMER_2027_YEAR}` : '');
 /** Прилагательные месяцев открытых смен: «августовские». Для «открыты августовские смены». */
 export const OPEN_MONTHS_ADJ = joinRu(_openMonths.map(i => MONTH_ADJ[i]));
 
