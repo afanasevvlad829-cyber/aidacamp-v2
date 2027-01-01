@@ -6,11 +6,12 @@ import LandingLayout from '../layouts/LandingLayout.astro';
 
 import FAQSchema from '../components/FAQSchema.astro';
 import { WHATSAPP_URL, TELEGRAM_URL, PHONE_MOBILE, STAT_COUNSELOR_RATIO } from '../data/contacts';
-import { SEASON_YEAR } from '../data/shifts';
+import { SUMMER_2027, SUMMER_2027_DATES_KNOWN_AT } from '../data/shifts';
 
-const title = `Вакансии: работа в летнем лагере — вожатые, IT-преподаватели, видеограф | АйДаКемп ${SEASON_YEAR}`;
-const description = `Вакансии и работа в лагере АйДаКемп летом ${SEASON_YEAR}: вожатым, IT-преподавателем, видеографом. Узнайте, сколько зарабатывает вожатый — проживание, питание и трансфер включены.`;
-const h1 = 'Вакансии: сколько зарабатывает вожатый в лагере';
+const seasonYear = SUMMER_2027[0].startDate.slice(0, 4);
+const title = `Работа в лагере летом ${seasonYear}: вакансии вожатого, сколько платят | АйДаКемп`;
+const description = `Работа в лагере АйДаКемп летом ${seasonYear}: вакансии вожатого, IT-преподавателя и видеографа. Сколько платят за смену? Единой ставки нет: условия согласуют до начала работы.`;
+const h1 = `Вакансии в лагере летом ${seasonYear}: сколько зарабатывает вожатый?`;
 
 const positions = [
   {
@@ -68,14 +69,14 @@ const conditions = [
   { icon: 'bag-check-fill', text: '5-разовое питание, как у ребят' },
   { icon: 'truck', text: 'Трансфер Москва — лагерь — Москва' },
   { icon: 'award-fill', text: 'Оплата обсуждается на собеседовании' },
-  { icon: 'heart-pulse-fill', text: 'Медработник и страховка на смену' },
+  { icon: 'heart-pulse-fill', text: 'Медработник на территории лагеря' },
   { icon: 'moon-stars', text: 'Атмосфера, которую запомнишь навсегда' },
 ];
 
 const faqItems = [
   {
     q: 'Когда начинаются смены?',
-    a: `Смены идут всё лето — набираем команду на каждую смену отдельно, актуальные даты и наличие мест уточняйте при отклике. Можно работать на одной или нескольких сменах подряд.`
+    a: `На лето ${seasonYear} запланированы ${SUMMER_2027.length} смены по ${SUMMER_2027[0].duration}. Даты предварительные до ${SUMMER_2027_DATES_KNOWN_AT.split('-').reverse().join('.')}; потребность в сотрудниках на конкретную смену уточняйте при отклике.`
   },
   {
     q: 'Нужен ли опыт для работы вожатым?',
@@ -83,7 +84,7 @@ const faqItems = [
   },
   {
     q: 'Можно ли работать на нескольких сменах?',
-    a: 'Да, и это приветствуется. Лагерь работает всё лето, поэтому многие сотрудники работают по 2–4 смены за сезон — некоторые остаются работать на весь сезон. Оплата за каждую смену в лагере отдельно.'
+    a: 'Можно обсудить работу на одной или нескольких сменах. График и оплату согласуем отдельно для выбранных дат.'
   },
   {
     q: 'Как подать заявку?',
@@ -103,38 +104,10 @@ const faqItems = [
   },
 ];
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "JobPosting",
-      "title": "Вожатый в детский IT-лагерь",
-      "description": "Ищем вожатых в летний IT-лагерь АйДаКемп (Подмосковье). Проживание, питание, трансфер включены.",
-      "datePosted": "2026-04-01",
-      "validThrough": "2026-08-01",
-      "employmentType": "TEMPORARY",
-      "hiringOrganization": {
-        "@type": "Organization",
-        "name": "АйДаКемп",
-        "sameAs": "https://aidacamp.ru"
-      },
-      "jobLocation": {
-        "@type": "Place",
-        "name": "Детский лагерь АйДаКемп",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Наро-Фоминский округ",
-          "addressRegion": "Московская область",
-          "addressCountry": "RU"
-        }
-      }
-    }
-  ]
-};
+
 ---
 
 <LandingLayout title={title} description={description} h1={h1} breadcrumb="Вакансии">
-  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
 
   <!-- Hero — тёмный блок с пульсирующими орбами (как на страницах статей) -->
   <section class="relative overflow-hidden bg-navy-950 min-h-[440px] md:min-h-[480px] flex">
@@ -154,7 +127,7 @@ const jsonLd = {
         <div>
           <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1.5">
             <Icon name="bi:people-fill" class="bi bi-people-fill text-base text-primary" aria-hidden="true" />
-            <span class="text-base font-bold uppercase tracking-[0.12em] text-white/90">Набор в команду · Сезон {SEASON_YEAR}</span>
+            <span class="text-base font-bold uppercase tracking-[0.12em] text-white/90">Набор в команду · Сезон {seasonYear}</span>
           </div>
 
           <nav class="text-base text-white/70 mb-3">
@@ -170,7 +143,7 @@ const jsonLd = {
           <p class="mt-4 text-[16px] md:text-[18px] text-white/85 leading-[1.55] max-w-[600px] [text-shadow:0_1px_8px_rgba(0,0,0,0.4)]">
             Лагерь — это место, где взрослые заряжаются не меньше детей. Самое время
             снова собрать команду, которая работает на совесть и делает смену
-            незабываемой. Открыты позиции для IT-преподавателей и видеографа в лагере этим летом.
+            незабываемой. Если хотите работать на одной из летних смен 2027 года, расскажите о своём опыте. Потребность по ролям уточняйте при отклике.
           </p>
 
           <div class="mt-5 flex flex-wrap gap-3">
@@ -185,7 +158,7 @@ const jsonLd = {
           </div>
 
           <p class="mt-4 text-base text-white/60">
-            3 открытые позиции · проживание, питание и трансфер включены
+            Вожатые, IT-преподаватели, видеографы · условия по роли
           </p>
         </div>
 
@@ -221,9 +194,8 @@ const jsonLd = {
     <div class="container">
       <h2 class="section-title text-center mb-3">Открытые позиции</h2>
       <p class="text-center text-muted mb-5" style="max-width:640px;margin-inline:auto">
-        Ищем троих в команду смены: вожатым, IT-преподавателем или видеографом.
-        Все вакансии открыты уже сейчас — если есть такой опыт или только присматриваетесь к этой роли, откликайтесь ниже.
-        Особенно ждём отклик от вожатого — вакансии в нашем лагере закрываются быстро.
+        Рассказываем, чем занимаются вожатый, IT-преподаватель и видеограф.
+        Уточните, какие позиции нужны на выбранную смену, и отправьте короткий рассказ о своём опыте.
       </p>
       <div class="vak-grid">
         {positions.map(pos => (
@@ -280,75 +252,37 @@ const jsonLd = {
       <div class="vak-conditions__note">
         <strong>Оплата:</strong> сумма обсуждается индивидуально на собеседовании.
         Зависит от опыта, роли, требований к позиции и количества смен за сезон. Работа у нас разная по нагрузке,
-        но оплата всегда справедливая. Не стесняйтесь называть свои ожидания —
+        поэтому назовите свои ожидания —
         мы за честный разговор о работе.
-        Вакансия вожатого в лагере открыта на каждую смену сезона.
+        Открытые позиции и условия по каждой смене уточняйте перед откликом.
       </div>
     </div>
   </section>
 
-  <!-- Salary -->
+  <!-- Оплата зависит от роли и согласуется до начала смены. -->
   <section class="vak-salary section-padding">
     <div class="container">
-      <h2 class="section-title text-center mb-2">Зарплата вожатых и команды</h2>
-      <p class="text-center text-muted mb-5" style="max-width:580px;margin-inline:auto;font-size:0.95rem">
-        Ниже — средние рыночные ставки по Москве и Подмосковью (по данным hh.ru и профильных чатов вожатых)
-        и ответ на вопрос, сколько платят за работу этим летом.
-        Мы стараемся платить выше рынка — но и требуем соответственно.
-        Оплата — по сменам, а не помесячно — учитывайте это, если работаете несколько смен подряд.
+      <h2 class="section-title text-center mb-2">Как узнать оплату за смену</h2>
+      <p class="text-center text-muted mb-5" style="max-width:680px;margin-inline:auto;font-size:0.95rem">
+        Единой суммы за смену нет: оплата зависит от роли, опыта, обязанностей и числа заездов.
+        До начала работы согласуем график, задачи и сумму в договоре. Напишите, на какую роль и даты вы рассчитываете, чтобы получить конкретные условия.
       </p>
+    </div>
+  </section>
 
-      <div class="salary-grid">
-        <div class="salary-card">
-          <div class="salary-role">Вожатый</div>
-          <div class="salary-market">
-            <span class="salary-label">Рынок</span>
-            <span class="salary-range">25 000 — 45 000 руб. / смена</span>
-            <span class="salary-day">≈ 1 800 — 3 200 руб./сутки</span>
-          </div>
-          <div class="salary-us">
-            <Icon name="bi:arrow-up-circle-fill" class="bi bi-arrow-up-circle-fill" />
-            Мы — выше рынка. Конкретная сумма зависит от опыта и обсуждается на собеседовании.
-          </div>
-        </div>
+  <section class="section-padding bg-light-subtle">
+    <div class="container" style="max-width:800px">
+      <h2 class="section-title text-center mb-3">Что обсудить перед работой вожатым</h2>
+      <p class="text-muted mb-3">Детский лагерь — работа на всю смену. Вожатый сопровождает отряд, помогает детям освоиться и проводит мероприятия вместе с командой. При отклике расскажите о своём образовании, опыте с детьми и подготовке к работе. Если вы впервые пробуете себя в этой роли, назовите курсы или практику, которые уже прошли.</p>
+      <p class="text-muted">Уточните даты заезда, график, проживание, питание, обязанности и сумму оплаты до оформления. На лето {seasonYear} запланированы {SUMMER_2027.length} предварительные смены по {SUMMER_2027[0].duration}; потребность в сотрудниках на каждую из них подтверждаем отдельно.</p>
+    </div>
+  </section>
 
-        <div class="salary-card">
-          <div class="salary-role">Преподаватель IT</div>
-          <div class="salary-market">
-            <span class="salary-label">Рынок</span>
-            <span class="salary-range">45 000 — 80 000 руб. / смена</span>
-            <span class="salary-day">≈ 3 200 — 5 700 руб./сутки</span>
-          </div>
-          <div class="salary-us">
-            <Icon name="bi:arrow-up-circle-fill" class="bi bi-arrow-up-circle-fill" />
-            Мы — выше рынка. Зависит от стека, уровня и количества смен.
-          </div>
-        </div>
-
-        <div class="salary-card">
-          <div class="salary-role">Видеограф</div>
-          <div class="salary-market">
-            <span class="salary-label">Рынок</span>
-            <span class="salary-range">35 000 — 60 000 руб. / смена</span>
-            <span class="salary-day">≈ 2 500 — 4 300 руб./сутки</span>
-          </div>
-          <div class="salary-us">
-            <Icon name="bi:arrow-up-circle-fill" class="bi bi-arrow-up-circle-fill" />
-            Мы — выше рынка. Итоговый ролик + рилсы = реальное портфолио на выходе.
-          </div>
-        </div>
-      </div>
-
-      <div class="salary-note">
-        <strong>Почему выше рынка?</strong> Потому что мы требуем больше.
-        Маленькие группы (до 8 ребят) — команда знает каждого ребёнка по имени и характеру.
-        Преподаватель не читает скрипт — он адаптирует программу под конкретных детей.
-        Видеограф снимает с 7 утра до позднего вечера. Это настоящий труд, а не лёгкая прогулка.
-        Работать в лагере — значит быть на месте всю смену, а не заезжать на пару часов.
-        Мы платим честно — называйте свои ожидания, и мы ответим честно.
-        И ещё важное про деньги: проживание, пятиразовое питание и трансфер уже входят в условия, поэтому
-        почти всю сумму вожатый получает на руки — без привычных трат на жильё, еду и дорогу до работы.
-      </div>
+  <section class="section-padding">
+    <div class="container" style="max-width:800px">
+      <h2 class="section-title text-center mb-3">Какие навыки пригодятся в лагере</h2>
+      <p class="text-muted mb-3">Вожатому важны педагогический опыт, умение организовать творческие и спортивные мероприятия, умение сохранять спокойствие в сложной ситуации и внимание к безопасности детей. Если опыта немного, расскажите об обучении и практике: какие занятия вы уже проводили, с какой возрастной группой работали и что умеете делать вместе с отрядом. Организатор смены сможет оценить конкретные навыки, а не только строку в резюме.</p>
+      <p class="text-muted">Преподаватель IT готовит программу занятий и помогает ребёнку довести проект до результата. Видеограф снимает события и собирает итоговое видео. Эти роли требуют разного опыта и нагрузки, поэтому зарплата и график обсуждаются для каждой позиции отдельно. Работа проходит в Московской области, в детском лагере с проживанием. До оформления спросите, какие документы необходимы, требуется ли дополнительная справка и кто будет руководителем на смене.</p>
     </div>
   </section>
 
@@ -357,7 +291,7 @@ const jsonLd = {
     <div class="container">
       <div class="vak-apply__inner">
         <h2 class="section-title">Как откликнуться</h2>
-        <p class="text-muted mb-4">Вакансии открыты весь сезон — чтобы начать работать этим летом, сделайте три шага:</p>
+        <p class="text-muted mb-4">Чтобы узнать о наборе на лето 2027 года, сделайте три шага:</p>
         <ol class="vak-apply__steps">
           <li>
             <span class="vak-apply__num">1</span>
