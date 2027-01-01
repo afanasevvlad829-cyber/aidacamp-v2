@@ -1,37 +1,5 @@
 ---
-import {
-  DAYS_OSEN,
-  DAYS_S4,
-  DAYS_VESNA,
-  DAYS_ZIMA,
-  PRICE_LETO_2027,
-  PRICE_OSEN,
-  PRICE_S4,
-  PRICE_VESNA,
-  PRICE_ZIMA,
-  SEASON_YEAR,
-  SPRING_2027,
-  SUMMER_2027,
-  SUMMER_2027_PRELIMINARY,
-  VYCHET_MAX,
-  VYCHET_VESNA,
-  VYCHET_ZIMA,
-  allShiftsIncludingArchived,
-  mainShifts,
-  shiftYearLabel,
-} from '../data/shifts';
-import {
-  STAT_COUNSELOR_RATIO,
-  STAT_DISTANCE,
-  STAT_GROUP_MAX,
-  STAT_LESSONS_PER_DAY,
-  STAT_MEALS_PER_DAY,
-  STAT_MEDIC_24_7,
-  STAT_ROOMS_IZUMRUD,
-  STAT_ROOMS_VOROBI,
-  STAT_TEACHER_RATIO,
-} from '../data/contacts';
-import { VOROBI } from '../data/locations';
+import { SUMMER_2027, SUMMER_2027_PRELIMINARY, SUMMER_2027_DATES_KNOWN_AT, SPRING_2027, PRICE_LETO_2027_EARLY, PRICE_LETO_2027_FULL, DEPOSIT_LETO_2027 } from '../data/shifts';
 import '../styles/global.css';
 import LandingLayout from '../layouts/LandingLayout.astro';
 import LandingHero from '../components/LandingHero.astro';
@@ -42,90 +10,63 @@ import RelatedPages from '../components/RelatedPages.astro';
 import { getRelatedPages } from '../data/landing-pages';
 import Gallery from '../components/Gallery.astro';
 
-const SUMMER_YEAR = SUMMER_2027[0].startDate.slice(0, 4);
-const SUMMER_DURATION = SUMMER_2027[0].duration;
-const SUMMER_COUNT = SUMMER_2027.length;
-const SUMMER_PRELIM_TAG = SUMMER_2027_PRELIMINARY ? ' (предварительная сетка дат)' : '';
-const SUMMER_SCHED_LABEL = SUMMER_2027_PRELIMINARY ? 'в предварительном расписании' : 'в расписании';
-const SPRING_YEAR = SPRING_2027.startDate.slice(0, 4);
-const WINTER_SHIFT = allShiftsIncludingArchived.find((s) => s.id === 'shift-winter-1') ?? mainShifts[0];
-const ACTIVE_YEAR = shiftYearLabel(WINTER_SHIFT);
-
+const summerDays = SUMMER_2027[0].duration;
+const summerCount = SUMMER_2027.length;
+const summerPeriod = `${new Date(`${SUMMER_2027[0].startDate}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })} — ${new Date(`${SUMMER_2027.at(-1)!.endDate}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
+const datesNote = SUMMER_2027_PRELIMINARY ? `Даты предварительные; уточним их к ${new Date(SUMMER_2027_DATES_KNOWN_AT).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
+const springYear = SPRING_2027.startDate.slice(0, 4);
 const sections = [
   {
-    h2: "Лагерь на неделю — для кого этот формат",
-    text: "Это частый запрос родителей из Москвы и Подмосковья, которые впервые отправляют ребёнка в выездной лагерь или не готовы оставлять его надолго: достаточно, чтобы школьник прожил самостоятельный опыт, завёл друзей и сделал собственный проект, и не настолько долго, чтобы устать от поездки.",
+    h2: 'Есть ли лагерь на неделю летом 2027 года?',
+    text: `В предварительной летней сетке АйДаКемп недельных смен нет. Запланированы ${summerCount} заезда по ${summerDays} для ребят 7–15 лет. Программа и стоимость рассчитаны на полный срок: ребёнок знакомится с группой, выбирает IT-направление и работает над проектом. ${datesNote}`,
+  },
+  {
+    h2: 'Когда возможен короткий формат',
+    text: `Недельные заезды у АйДаКемп бывали на школьных каникулах вне лета. В данных на весну ${springYear} есть предварительная неделя с ${new Date(SPRING_2027.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })} по ${new Date(SPRING_2027.endDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}; это ориентир, а не подтверждённая открытая продажа. Если вам нужен именно лагерь на неделю, уточните у команды, будет ли этот заезд утверждён, прежде чем планировать поездку.`,
+  },
+  {
+    h2: 'Неделя или две: что обсудить с ребёнком',
+    text: 'Короткий выезд может быть удобен для знакомства с лагерем. За 14 дней у ребёнка больше времени освоиться в группе, попробовать IT-направление и поработать над проектом. Решение зависит от того, готов ли он к проживанию без родителей и подходит ли семье полный срок. Мы не обещаем одинаковую скорость адаптации каждому.',
     list: [
-      `Первый опыт — смена на ${DAYS_ZIMA} комфортнее длинной поездки`,
-      "Подростку, который сомневается, короткий заезд на каникулы предложить проще",
-      "Если вы искали <a href=\"/lager-vyhodnogo-dnya/\" class=\"text-primary underline underline-offset-2\">лагерь выходного дня на 2 дня (Сб–Вс)</a> — у нас такого формата нет: минимальный выезд начинается со смены на неделю"
-    ]
+      'Покажите ребёнку программу и фотографии места, где пройдёт смена.',
+      'Спросите, какое направление ему интересно: программирование, Minecraft или другой IT-трек.',
+      'Если 14 дней пока слишком долго, дождитесь подтверждённого короткого заезда.'
+    ],
   },
   {
-    h2: "Какие недельные смены есть сейчас и где они проходят",
-    text: `Недельные смены (${DAYS_ZIMA}) на каникулах проходят по Киевскому шоссе в пансионате «Воробьи» (Калужская область, ${VOROBI.distance}, ${VOROBI.driveTime} — сразу за границей Московской области). Сейчас в расписании предварительная весенняя неделя. В Подмосковье (санаторий «Изумруд», ${STAT_DISTANCE} от МКАД по Киевскому шоссе) на лето ${SUMMER_YEAR} запланированы ${SUMMER_COUNT} смены по ${SUMMER_DURATION}${SUMMER_PRELIM_TAG}; недельных заездов в летней сетке ${SUMMER_YEAR} сейчас нет (в сезоне ${SEASON_YEAR} в Подмосковье был короткий заезд на ${DAYS_S4}).`,
+    h2: 'Летние смены 2027: даты и цена',
+    text: `Заезды запланированы в период ${summerPeriod}: ${summerCount} смены по ${summerDays}, до 35 мест на каждую. Ранняя цена — ${PRICE_LETO_2027_EARLY}, полная — ${PRICE_LETO_2027_FULL}. Предварительная бронь по договору оформляется с возвратным депозитом ${DEPOSIT_LETO_2027} до основной оплаты. ${datesNote}`,
     list: [
-      `Осень ${SEASON_YEAR} («Воробьи»): смена на ${DAYS_OSEN} в ноябре уже прошла (стоила ${PRICE_OSEN})`,
-      `Зима («Воробьи»): новогодняя смена на ${DAYS_ZIMA} — открыт лист ожидания (${PRICE_ZIMA}, вычет до ${VYCHET_ZIMA})`,
-      `Весна ${SPRING_YEAR} («Воробьи»): предварительная неделя на ${DAYS_VESNA} — ориентир ${PRICE_VESNA} (вычет до ${VYCHET_VESNA})`,
-      `Лето ${SUMMER_YEAR} (Подмосковье, «Изумруд»): ${SUMMER_SCHED_LABEL} заезды по ${SUMMER_DURATION} (${PRICE_LETO_2027} по ранней брони)`
-    ]
-  },
-  {
-    h2: "Что ребёнок успевает за неделю",
-    text: `${STAT_LESSONS_PER_DAY.charAt(0).toUpperCase() + STAT_LESSONS_PER_DAY.slice(1)}, прогулки и спорт на территории, командный хакатон в середине смены и защита собственного проекта в конце. Плюс лагерная экономика: ребята зарабатывают лагерные рубли и учатся ими распоряжаться.`,
-    list: [
-      "Первые трое суток: адаптация и старт трека (Scratch, Minecraft, Python или Roblox — по возрасту); четвёртые сутки: хакатон; пятые и шестые: проект и защита; последние сутки: выезд домой с работающей игрой или ботом"
-    ]
-  },
-  {
-    h2: "Короткая или полная смена — что выбрать",
-    text: `Если ребёнок едет впервые на ближайшие каникулы — следите за подтверждением предварительной весенней недели в «Воробьях»: этого хватает на цикл «адаптация → проект → защита». Если планируете лето ${SUMMER_YEAR} в Подмосковье — как альтернатива есть <a href="/lager-na-leto/" class="text-primary underline underline-offset-2">летние смены по ${SUMMER_DURATION}</a>${SUMMER_PRELIM_TAG} в санатории «Изумруд»: программа глубже, проект серьёзнее, а также работает крытый бассейн.`
-  },
-  {
-    h2: "Условия — без скидок на короткий срок",
-    text: `Тёплые корпуса в сосновом лесу: в «Воробьях» комнаты на ${STAT_ROOMS_VOROBI} (в летних сменах в подмосковном «Изумруде» — на ${STAT_ROOMS_IZUMRUD}), ${STAT_MEALS_PER_DAY}, ${STAT_MEDIC_24_7}, группы до ${STAT_GROUP_MAX} человек (${STAT_TEACHER_RATIO}), ${STAT_COUNSELOR_RATIO}. Летом в «Изумруде» работает крытый бассейн; в межсезонье в «Воробьях» — лес, спортплощадка и горка.`,
-    list: [
-      `Охрана и ${STAT_MEDIC_24_7}, закрытая территория`,
-      `Лицензия Минобрнауки на программу лагеря — налоговый вычет 13% (до ${VYCHET_MAX} по действующим сменам)`
-    ]
-  },
-  {
-    h2: 'Короткий заезд для первого опыта',
-    text: `Каникулярный заезд на ${DAYS_ZIMA} помогает школьнику мягко познакомиться с самостоятельной поездкой, новыми друзьями и проектной работой при поддержке вожатых (${STAT_COUNSELOR_RATIO}).`,
+      '<a href="/ceny/" class="text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">Посмотреть цены и условия →</a>',
+      '<a href="/zapisatsya/" class="text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2">Как записаться →</a>'
+    ],
   },
 ];
 ---
 
 <LandingLayout
   heroImage="/images/hero/detskiy-lager.avif"
-  title={`Детский лагерь на неделю (${DAYS_ZIMA}) ${ACTIVE_YEAR} — «Воробьи», Калужская область | АйДаКемп`}
-  description={`Ищете лагерь на неделю (${DAYS_ZIMA})? Недельные заезды зимой (${PRICE_ZIMA}, лист ожидания) и весной ${SPRING_YEAR} (ориентир ${PRICE_VESNA}) проходят в «Воробьях» (Калужская область, ${VOROBI.distance}). Летом ${SUMMER_YEAR} в Подмосковье («Изумруд», ${STAT_DISTANCE} от МКАД) — ${SUMMER_COUNT} смены по ${SUMMER_DURATION}${SUMMER_PRELIM_TAG}.`}
-  h1={`Лагерь на неделю (${DAYS_ZIMA}) в «Воробьях», Калужская область`}
-  canonical="https://aidacamp.ru/lager-na-nedelyu"
+  title="Есть ли лагерь на неделю в Подмосковье летом 2027? | АйДаКемп"
+  description={`Ищете детский лагерь на неделю (7 дней) в Подмосковье? Летом 2027 у АйДаКемп запланированы ${summerCount} предварительные смены по ${summerDays}; недельных заездов в летней сетке нет. О коротком формате и условиях брони.`}
+  h1="Лагерь на неделю в Подмосковье: можно ли приехать на 7 дней летом 2027?"
+  canonical="https://aidacamp.ru/lager-na-nedelyu/"
   breadcrumb="Короткая смена"
 >
   <LandingHero slot="hero"
-    h1={`Лагерь на неделю (${DAYS_ZIMA}) в «Воробьях», Калужская область`}
-    subtitle={`Недельные заезды (${DAYS_ZIMA}) проходят на каникулах в пансионате «Воробьи» (Калужская область, ${VOROBI.distance}): сейчас лист ожидания на зиму и предварительная весна ${SPRING_YEAR}. Летом ${SUMMER_YEAR} в Подмосковье («Изумруд») недельных смен нет — запланированы ${SUMMER_COUNT} смены по ${SUMMER_DURATION}${SUMMER_PRELIM_TAG}.`}
+    h1="Лагерь на неделю в Подмосковье: можно ли приехать на 7 дней летом 2027?"
+    subtitle={`Летних заездов на 7 дней сейчас нет. Запланированы ${summerCount} предварительные смены по ${summerDays} для детей 7–15 лет. Короткий формат возможен на других каникулах после подтверждения расписания.`}
     breadcrumb="Короткая смена"
-    keywords={[
-      "Полный цикл за неделю: трек, хакатон, свой проект",
-      `Тёплые корпуса в сосновом лесу, ${STAT_MEALS_PER_DAY}`,
-      `${VOROBI.distance} (${VOROBI.driveTime}) — удобно привезти и забрать`
-    ]}
+    keywords={[`Лето 2027: ${summerCount} смены по ${summerDays}`, `Ранняя цена ${PRICE_LETO_2027_EARLY}, полная ${PRICE_LETO_2027_FULL}`, `Возвратный депозит ${DEPOSIT_LETO_2027} до основной оплаты`]}
     image="/images/hero/detskiy-lager.avif"
     imageAlt="Занятия АйДаКемп на каникулах"
   />
   <LandingTwoCol sections={sections} />
   <Gallery />
-  <Shifts />
-  <FAQ items={['medicine:0', 'safety:0', 'food:0', 'communication:0', 'about2026:3', 'about2026:6', 'food:1']} extraItems={[
-      { q: "Есть ли короткие смены?", a: `Да, недельные смены (${DAYS_ZIMA}) проходят на каникулах в пансионате «Воробьи» (Калужская область, ${VOROBI.distance}): запланирована предварительная весенняя неделя (ориентир ${PRICE_VESNA}). Осенняя смена ${SEASON_YEAR} в «Воробьях» (Калужская область) и летние смены ${SEASON_YEAR} в Подмосковье уже прошли, а ${SUMMER_SCHED_LABEL} лета ${SUMMER_YEAR} в Подмосковье («Изумруд») недельных заездов нет — там ${SUMMER_COUNT} смены по ${SUMMER_DURATION}.` },
-      { q: "Что входит в стоимость недельной путёвки?", a: `Всё включено: проживание в пансионате «Воробьи» (Калужская область, ${VOROBI.distance}) в комнатах на ${STAT_ROOMS_VOROBI} с душем и туалетом, ${STAT_MEALS_PER_DAY}, ${STAT_LESSONS_PER_DAY} в группах до ${STAT_GROUP_MAX} человек (${STAT_TEACHER_RATIO}), ${STAT_COUNSELOR_RATIO}, ноутбуки и оборудование, спортплощадка, прогулки в лесу и ${STAT_MEDIC_24_7}. В межсезонье в «Воробьях» бассейна нет.` },
-      { q: "Что ребёнок успеет за это время?", a: "Адаптация, IT-трек по возрасту, командный хакатон и защита собственного проекта — игры или бота — перед всей сменой. Домой уезжает с работающим проектом." },
-      { q: "Сколько стоит недельная смена?", a: `Весна ${SPRING_YEAR} в «Воробьях» — ориентир ${PRICE_VESNA} за ${DAYS_VESNA}; осенняя смена ${SEASON_YEAR} стоила ${PRICE_OSEN}, августовская в Подмосковье (${DAYS_S4}) — ${PRICE_S4}. В цену входят проживание, ${STAT_MEALS_PER_DAY} и IT-программа.` },
-      { q: "Неделя — не слишком мало для первого раза?", a: "Наоборот, это рабочий формат знакомства с лагерем на каникулах: достаточно для самостоятельного опыта и новых друзей, но без перегруза длинной поездки." }
-    ]} />
+  <Shifts priceLinkText="Цены и условия смен →" />
+  <FAQ items={['medicine:0', 'safety:0', 'food:0', 'communication:0']} extraItems={[
+    { q: 'Когда у вас бывает лагерь на неделю?', a: `Короткие смены возможны на каникулах вне лета. Весенняя неделя ${springYear} пока предварительная: уточните её статус у команды до планирования поездки.` },
+    { q: 'Можно ли уехать после первой недели?', a: 'Смена и её стоимость рассчитаны на полный срок. Если семье подходит только неделя, дождитесь подтверждённого короткого заезда и уточните условия до бронирования.' },
+    { q: 'Когда подтвердят летние даты?', a: datesNote }
+  ]} moreLink={{ href: '/faq/', text: 'Другие вопросы о лагере' }} />
   <RelatedPages pages={getRelatedPages(Astro.url.pathname)} />
 </LandingLayout>
