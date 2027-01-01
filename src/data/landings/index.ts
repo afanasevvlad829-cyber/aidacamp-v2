@@ -10,7 +10,6 @@ import lagerLubertsy from './lager-lubertsy';
 import lagerHimki from './lager-himki';
 import lagerShchelkovo from './lager-shchelkovo';
 import lagerNogink from './lager-nogink';
-import lagerVidnoe from './lager-vidnoe';
 import lagerLobnya from './lager-lobnya';
 import lagerBalashiha from './lager-balashiha';
 import lagerMytishchi from './lager-mytishchi';
@@ -29,7 +28,6 @@ export const allLandings: LandingData[] = [
   lagerHimki,
   lagerShchelkovo,
   lagerNogink,
-  lagerVidnoe,
   lagerLobnya,
   lagerBalashiha,
   lagerMytishchi,
