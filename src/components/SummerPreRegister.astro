@@ -10,6 +10,8 @@ import {
 } from '../data/shifts';
 import { PHONE_MOBILE, PHONE_MOBILE_HREF, TELEGRAM_URL } from '../data/contacts';
 
+interface Props { program?: string }
+const { program = '' } = Astro.props;
 const year = SUMMER_2027[0]?.startDate?.slice(0, 4) ?? '2027';
 const shiftOptions = [
   ...SUMMER_2027.map((s) => ({
@@ -30,13 +32,13 @@ const ageOptions = [
     <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-primary mb-3">Предварительная бронь · Лето {year}</p>
 
     <h2 class="text-[26px] md:text-[32px] font-extrabold tracking-[-0.02em] leading-[1.15] text-body mb-3">
-      Зафиксируйте цену {PRICE_LETO_2027} на лето {year} — депозит {DEPOSIT_LETO_2027}
+      Зафиксируйте цену {PRICE_LETO_2027} на лето — депозит {DEPOSIT_LETO_2027}
     </h2>
 
     <p class="text-base leading-[1.6] text-body-muted mb-6">
       Ранняя стоимость путёвки — <strong class="font-semibold text-body">{PRICE_LETO_2027}</strong> вместо <span class="line-through">{PRICE_LETO_2027_FULL}</span> (выгода {DISCOUNT_LETO_2027}).
-      <strong class="font-semibold text-body"> Сейчас платить не нужно:</strong> оставьте заявку — согласуем смену, оформим официальный договор на <strong class="font-semibold text-body">{DEPOSIT_LETO_2027}</strong> и пришлём ссылку на оплату в мессенджер или SMS.
-      Остаток — за 3 недели до заезда. <strong class="font-semibold text-body">100% возврат депозита в любой момент до основной оплаты (в течение 10 рабочих дней).</strong>
+      <strong class="font-semibold text-body"> Сейчас платить не нужно:</strong> {program ? `оставьте заявку — сначала проверим, на какой смене доступна программа ${program}, затем согласуем смену` : 'оставьте заявку — согласуем смену'}, оформим договор на <strong class="font-semibold text-body">{DEPOSIT_LETO_2027}</strong> и пришлём ссылку на оплату в мессенджер или SMS.
+      <strong class="font-semibold text-body">Депозит возвратный до основной оплаты.</strong> Срок основной оплаты указан в договоре.
     </p>
 
     <!-- Бейдж выбранной конкретной смены из таблицы выше -->
@@ -50,7 +52,7 @@ const ageOptions = [
       </button>
     </div>
 
-    <form id="summer-prereg-form" class="flex flex-col gap-4" novalidate data-year={year} data-price={PRICE_LETO_2027} data-deposit={DEPOSIT_LETO_2027}>
+    <form id="summer-prereg-form" class="flex flex-col gap-4" novalidate data-year={year} data-price={PRICE_LETO_2027} data-deposit={DEPOSIT_LETO_2027} data-program={program}>
       <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none">
         <label>Сайт <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
       </div>
@@ -93,8 +95,8 @@ const ageOptions = [
 
       <!-- Шаг 3: контакты -->
       <fieldset>
-        <legend class="text-base font-semibold text-body mb-1">3. Контакт для договора и ссылки на {DEPOSIT_LETO_2027}</legend>
-        <p class="text-sm text-body-muted mb-2.5">Пришлём договор и ссылку на оплату в Telegram/WhatsApp по этому номеру или уточним удобный канал при звонке.</p>
+        <legend class="text-base font-semibold text-body mb-1">3. Контакт для согласования смены</legend>
+        <p class="text-sm text-body-muted mb-2.5">{program ? `Сначала уточним доступность программы ${program}. После согласования пришлём договор и ссылку на оплату по этому номеру или уточним удобный канал при звонке.` : 'После согласования пришлём договор и ссылку на оплату по этому номеру или уточним удобный канал при звонке.'}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="flex h-12 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/40 transition-colors">
             <label for="summer-phone" class="sr-only">Телефон</label>
@@ -124,10 +126,6 @@ const ageOptions = [
         </div>
         <p id="summer-hint-phone" class="hidden mt-2 text-sm text-red-600">Введите номер полностью — 11 цифр (+7 …)</p>
       </fieldset>
-
-      <p class="text-sm text-body-muted">
-        Ранняя цена {PRICE_LETO_2027} уже включает максимальную скидку сезона {DISCOUNT_LETO_2027} и с промокодами не суммируется.
-      </p>
 
       <!-- 152-ФЗ -->
       <div class="flex flex-col gap-2">
@@ -165,9 +163,9 @@ const ageOptions = [
         <div class="flex items-start gap-3">
           <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-emerald-600 text-[22px] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <p class="text-[18px] font-semibold text-body mb-1">Заявка на раннюю бронь {year} принята</p>
+            <p class="text-[18px] font-semibold text-body mb-1">Заявка на раннюю бронь принята</p>
             <p id="summer-success-summary" class="text-base text-body-muted leading-[1.55]">
-              Менеджер подготовит официальный договор предварительного бронирования на {DEPOSIT_LETO_2027} с фиксацией цены {PRICE_LETO_2027} и пришлёт ссылку на оплату в мессенджер или SMS.
+              {program ? `Менеджер проверит доступность программы ${program} на выбранной смене. Если она подойдёт, согласует условия и подготовит договор с возвратным депозитом ${DEPOSIT_LETO_2027}.` : `Менеджер подготовит договор предварительного бронирования на ${DEPOSIT_LETO_2027} с фиксацией цены ${PRICE_LETO_2027} и пришлёт ссылку на оплату в мессенджер или SMS.`}
             </p>
             <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <a href={TELEGRAM_URL} target="_blank" rel="noopener" class="font-semibold text-primary underline">Задать вопрос в Telegram</a>
@@ -192,6 +190,7 @@ const ageOptions = [
     const year = form.dataset.year || '2027';
     const price = form.dataset.price || '99 000 ₽';
     const deposit = form.dataset.deposit || '1 000 ₽';
+    const program = form.dataset.program || '';
     const ageRadios = form.querySelectorAll<HTMLInputElement>('input[name="summer-age"]');
     const phoneInput = document.getElementById('summer-phone') as HTMLInputElement | null;
     const nameInput = document.getElementById('summer-name') as HTMLInputElement | null;
@@ -275,12 +274,14 @@ const ageOptions = [
 
       const shiftVal = form.querySelector<HTMLInputElement>('input[name="summer-month"]:checked')?.value || 'Пока не определились';
       const shiftDetail = pickedShift || shiftVal;
-      const shiftLabel = `Ранняя бронь Лето ${year} — ${shiftDetail} (${price}, депозит ${deposit})`;
+      const shiftLabel = `Ранняя бронь Лето ${year} — ${shiftDetail}${program ? `; программа ${program}` : ''} (${price}, депозит ${deposit})`;
       const dedupKey = `${phone.replace(/\D/g, '')}|${shiftLabel}`;
 
       const showSuccess = () => {
         if (successSummary) {
-          successSummary.textContent = `Зафиксировали заявку (${shiftDetail}, возраст: ${selectedAge} лет). Менеджер подготовит официальный договор предварительного бронирования на ${deposit} с фиксацией цены ${price} и пришлёт ссылку на оплату.`;
+          successSummary.textContent = program
+            ? `Зафиксировали заявку (${shiftDetail}, возраст: ${selectedAge} лет). Менеджер сначала проверит доступность программы ${program} на смене; после согласования предложит договор на возвратный депозит ${deposit}.`
+            : `Зафиксировали заявку (${shiftDetail}, возраст: ${selectedAge} лет). Менеджер подготовит договор предварительного бронирования на ${deposit} с фиксацией цены ${price} и пришлёт ссылку на оплату.`;
         }
         form.classList.add('hidden');
         pickedWrap?.classList.add('hidden');
@@ -312,7 +313,7 @@ const ageOptions = [
           source: 'prezapis',
           form: `prezapis-leto-${year}`,
           promo: getStoredPromoCode(),
-          note_extra: promoNoteForLead(),
+          note_extra: [program ? `Интерес: программа ${program}; проверить доступность на выбранной смене до договора` : '', promoNoteForLead()].filter(Boolean).join('; '),
         });
         if (!ok) throw new Error('lead not accepted');
         try {
