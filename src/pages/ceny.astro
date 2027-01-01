@@ -1,6 +1,5 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { OPEN_MONTHS_RANGE_NOM } from '../data/evergreen';
 import LandingLayout from '../layouts/LandingLayout.astro';
 import LandingHero from '../components/LandingHero.astro';
 import LandingTwoCol from '../components/LandingTwoCol.astro';
@@ -8,518 +7,161 @@ import Shifts from '../components/Shifts.astro';
 import FAQ from '../components/FAQ.astro';
 import RelatedPages from '../components/RelatedPages.astro';
 import Gallery from '../components/Gallery.astro';
-import TaxCalculator from '../components/TaxCalculator.astro';
-import BenefitCalculator from '../components/BenefitCalculator.astro';
-import { getRelatedPages } from '../data/landing-pages';
-import { DAYS_MAX, DAYS_MIN, DAYS_S1, DAYS_S2, DAYS_S21, DAYS_S22, DAYS_S3, DAYS_S4, DEPOSIT_LETO_2027, PRICE_LETO_2027, PRICE_LETO_2027_FULL, PRICE_MAX, PRICE_MIN, PRICE_S1, PRICE_S2, PRICE_S21, PRICE_S22, PRICE_S3, PRICE_S4, SEASON_YEAR, SUMMER_2027, TRANSFER_PRICE_FMT, VYCHET_MAX, VYCHET_S1, VYCHET_S2, VYCHET_S21, VYCHET_S22, VYCHET_S3, VYCHET_S4, mainShifts, shortShifts } from '../data/shifts';
 import AskCta from '../components/AskCta.astro';
-import { isSalesOpen, getOpenShifts } from '../data/dynamicPrices';
-import { getNextSeason } from '../data/seasons';
+import { getRelatedPages } from '../data/landing-pages';
+import {
+  SUMMER_2027,
+  SUMMER_2027_DATES_KNOWN_AT,
+  SUMMER_2027_PRELIMINARY,
+  PRICE_LETO_2027,
+  PRICE_LETO_2027_FULL,
+  DEPOSIT_LETO_2027,
+  TRANSFER_PRICE_FMT,
+} from '../data/shifts';
 
-/* Сезон закрыт (ни одной смены в фазе 'upcoming') — таблица остаётся справкой
-   по ценам завершившегося сезона, но продающие элементы гаснут: кнопка брони
-   и счётчик свободных мест. Проверка по датам через isSalesOpen(), не хардкодом. */
-const salesOpen = isSalesOpen();
-const nextSeason = getNextSeason();
-
-/* Цены в заголовках — только по сменам, которые реально можно купить.
-   PRICE_MIN/PRICE_MAX считаются по всему mainShifts, включая завершённые:
-   до 08.09.2026 подзаголовок звал «до 89 400 ₽ за 13 дней» — на Смену 3,
-   закрытую с августа. Диапазон схлопывается в одну цену, если она одна. */
-const _openShifts = getOpenShifts();
-const hasOpenSpots = _openShifts.some((s) => s.free > 0);
-const _openNum = (p: string) => parseInt(p.replace(/[^\d]/g, ''), 10);
-const _openSorted = [..._openShifts].sort((a, b) => _openNum(a.price) - _openNum(b.price));
-const OPEN_PRICE_MIN = _openSorted[0]?.price ?? PRICE_MIN;
-const OPEN_PRICE_MAX = _openSorted[_openSorted.length - 1]?.price ?? PRICE_MAX;
-const OPEN_PRICE_RANGE = OPEN_PRICE_MIN === OPEN_PRICE_MAX
-  ? OPEN_PRICE_MIN
-  : `от ${OPEN_PRICE_MIN} до ${OPEN_PRICE_MAX}`;
-import { getCurrentPrice } from '../data/dynamicPrices';
-import { PAYMENT_SPLIT, STAT_RATING } from '../data/contacts';
-
-const schemaPrice = {
-  s1:   String(getCurrentPrice('shift-1')   ?? 74900),
-  s2:   String(getCurrentPrice('shift-2')   ?? 99000),
-  s21:  String(getCurrentPrice('shift-2-1') ?? 48000),
-  s22:  String(getCurrentPrice('shift-2-2') ?? 75000),
-  s3:   String(getCurrentPrice('shift-3')   ?? 89400),
-  s4:   String(getCurrentPrice('shift-4')   ?? 74900),
-};
-
-function freeLabel(free: number): string {
-  if (free === 0) return 'Мест нет';
-  const word = free === 1 ? 'место' : free >= 2 && free <= 4 ? 'места' : 'мест';
-  return `Осталось ${free} ${word}`;
-}
-function freeBadgeClass(free: number): string {
-  if (free === 0) return 'inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[12px] font-medium text-red-700';
-  if (free <= 5) return 'inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-[12px] font-medium text-orange-700';
-  return 'inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[12px] font-medium text-emerald-700';
-}
-
-// Таблица цен — формируем из data/shifts.ts, чтобы источник правды был один.
-function shiftPrice(s: { id: string; price: string }): string {
-  const cur = getCurrentPrice(s.id);
-  return cur ? cur.toLocaleString('ru-RU') + ' ₽' : s.price;
-}
-
-const tableShifts = salesOpen ? _openShifts : mainShifts;
-const priceRows = [
-  ...tableShifts.map((s) => ({
-    id: s.id,
-    name: s.name,
-    dates: s.dates,
-    duration: s.duration,
-    price: shiftPrice(s),
-    free: s.free,
-    freeLabel: freeLabel(s.free),
-    freeBadgeClass: freeBadgeClass(s.free),
-    note: s.popular ? 'популярная' : '',
-  })),
-  ...shortShifts.map((s) => ({
-    id: s.id,
-    name: s.name,
-    dates: s.dates,
-    duration: s.duration,
-    price: shiftPrice(s),
-    free: s.free,
-    freeLabel: freeLabel(s.free),
-    freeBadgeClass: freeBadgeClass(s.free),
-    note: 'короткая',
-  })),
-];
-
+const seasonYear = SUMMER_2027[0].startDate.slice(0, 4);
+const datesKnownAt = SUMMER_2027_DATES_KNOWN_AT.split('-').reverse().join('.');
+const firstDate = SUMMER_2027[0].dates.split(' — ')[0];
+const lastDate = SUMMER_2027.at(-1)?.dates.split(' — ')[1];
+const priceNumber = PRICE_LETO_2027.replace(/[^\d]/g, '');
 const sections = [
   {
-    h2: salesOpen ? 'Актуальные заезды' : 'Заезды прошедшего сезона',
-    text: `Последние смены летнего сезона прошли: ${DAYS_S4} — ${PRICE_S4}, ${DAYS_S3} — ${PRICE_S3}. Сумма была указана за ребёнка в лагере и включала проживание, питание, программу и бассейн, без доплат. Детский лагерь находится в Подмосковье, в Наро-Фоминском округе; оформление проходило по официальному договору с оплатой в рублях.`,
+    h2: 'Сколько стоит смена летом 2027 года',
+    text: `Предварительная цена путёвки в детский лагерь АйДаКемп — ${PRICE_LETO_2027} за ${SUMMER_2027[0].duration}. Полная цена, указанная для этой программы, — ${PRICE_LETO_2027_FULL}. Первая смена запланирована на ${firstDate}, заключительная смена заканчивается ${lastDate} ${seasonYear} года. Условия предварительной брони и окончательные даты сверяйте с договором: сетка пока предварительная до ${datesKnownAt}.`,
   },
   {
-    h2: 'Что входит в программу',
-    text: 'В программу входит всё необходимое, включая IT-образование: ребёнок создаст проект и уедет из лагеря не только с воспоминаниями, но и с навыками.',
+    h2: 'Что входит в стоимость путёвки',
+    text: 'В сумму входят проживание ребёнка на площадке в Подмосковье, питание, IT-программа, занятия и активности смены. Ноутбуки и учебное оборудование предоставляются на месте. Перед оплатой сверьте точный перечень услуг в договоре для своей смены.',
     list: [
-      'Проживание в комнатах по 2–4 человека с санузлом и душем',
-      '5-разовое питание (завтрак, 2-й завтрак, обед, полдник, ужин)',
-      'Образовательная программа: 2 раза в день по 90 минут — Python, AI, Minecraft, 3D',
-      'Бассейн с ионизированной водой — через день',
-      'Вожатые 1:8, медработник на территории лагеря 24/7',
-      'Ноутбуки и всё оборудование — предоставляются в лагере',
-      'Родительский чат с ежедневными фото и сообщениями',
+      'Проживание в жилом корпусе на весь период выбранной смены.',
+      'Питание и программа занятий по расписанию группы.',
+      'Работа педагогов, вожатых и организация досуга.',
+      'Оборудование для занятий программированием и проектами.',
     ],
   },
   {
     h2: 'Что оплачивается отдельно',
-    text: 'В путевку не входит — но можно заказать как опцию.',
+    text: `Трансфер от Москвы до площадки — отдельная опция, ориентир цены ${TRANSFER_PRICE_FMT} в одну сторону. Дополнительное страхование, если оно нужно семье, оформляется отдельно. Уточните состав дополнительных услуг и их стоимость до заключения договора.`,
+  },
+  {
+    h2: 'Как работает предварительная бронь',
+    text: `Возвратный депозит ${DEPOSIT_LETO_2027} по договору фиксирует место и цену предварительной брони. Дальнейший порядок оплаты указан в договоре. Если планы меняются, условия возврата смотрите там же. Подтверждение заявки и платежа — разные этапы: сохраните договор и подтверждение оплаты.`,
+  },
+  {
+    h2: 'Как выбрать дату заезда',
+    text: `Каждая смена рассчитана на ${SUMMER_2027[0].duration}; всего запланировано ${SUMMER_2027.length} заезда. Сравните даты с семейным календарём, началом учебного года и поездками. Для первого заезда ребёнка проверьте, останется ли время на оформление документов и спокойные сборы. Если нужна помощь с выбором, напишите команде перед внесением депозита.`,
+  },
+  {
+    h2: 'Чем отличаются летние заезды',
+    text: 'Продолжительность и предварительная стоимость одинаковы. Выбирайте период, который подходит семье, и посмотрите акцент программы в описании каждого заезда. Окончательный план занятий уточняют перед стартом.',
+    list: SUMMER_2027.map(s => `${s.name} (${s.dates}) — ${s.description}`),
+  },
+  {
+    h2: 'Что уточнить до внесения депозита',
+    text: 'Попросите договор для выбранного периода. Проверьте даты, сумму, график платежей и порядок возврата. Отдельно узнайте, нужен ли трансфер, какие документы подготовить ребёнку и когда сообщить об особенностях питания или здоровья. Так итоговая стоимость поездки будет понятна до оплаты, а не в день заезда.',
+  },
+  {
+    h2: 'Документы и подготовка к поездке',
+    text: 'После выбора смены уточните пакет документов для ребёнка и медицинские сроки к дате заезда. Справку 079/у и сведения об эпидокружении готовят с разным запасом времени. Отдельные памятки на сайте помогут составить план без спешки.',
     list: [
-      'Трансфер из Москвы к лагерю — опция',
-      'Страховка на время заезда в лагере — оформляется отдельно, выгодоприобретатель — родители, полный контроль над выплатами.',
+      '<a href="/stati/spravki-dlya-lagera/">Справки и сроки оформления</a> перед заездом.',
+      '<a href="/stati/chto-vzyat-v-lager/">Список вещей</a> на смену.',
+      '<a href="/stati/dokumenty-dlya-rebenka-v-lager/">Полный пакет документов</a> для ребёнка.',
     ],
   },
   {
-    h2: 'Способы оплаты',
-    text: 'Путевки — удобно, без давления. Оплата лагеря принимается несколькими способами.',
-    list: [
-      '100% оплата одним платежом за путевку — стандарт',
-      `Ранняя бронь лета: возвратный депозит ${DEPOSIT_LETO_2027} по договору (фиксирует цену ${PRICE_LETO_2027}), остаток за 3 недели до заезда`,
-      '50% предоплата при бронировании обычных смен, остаток за 3 недели до заезда',
-      'Банковский перевод, карта, СБП',
-      'Оплата через работодателя по безналу — предоставляем договор и акты',
-    ],
+    h2: 'Налоговый вычет за образовательную часть',
+    text: 'Если оплата образовательной программы соответствует условиям вычета, вернуть часть НДФЛ можно с образовательной составляющей. Проживание и питание в расчёт не входят. Итоговую сумму подтверждают договор, платёжные документы и справка об оплате образовательных услуг.',
   },
-  {
-    h2: 'Налоговый вычет 13%',
-    text: 'АйДаКемп работает по лицензии Минобрнауки — можно вернуть 13% от образовательной части взноса (бытовая составляющая — проживание и питание — в вычет не входит). Документы высылаем автоматически после оплаты, расчёт — в калькуляторе ниже. Подробнее: <a href=\'/nalogovyj-vychet/\' class=\'text-orange-600 underline underline-offset-2\'>как оформить налоговый вычет за лагерь</a>. Пошагово, <a href=\'/stati/nalogovyj-vychet-za-lager-poshagovaya-instrukciya/\' class=\'text-orange-600 underline underline-offset-2\'>как вернуть 13% за лагерь</a> — в отдельной инструкции.',
-    list: [
-      `Смена 4 (${DAYS_S4}, ${PRICE_S4}) — возврат ~${VYCHET_S4}`,
-      `Смена 3 (${DAYS_S3}, ${PRICE_S3}) — возврат ~${VYCHET_S3}`,
-      `Смена 1 (завершена, ${DAYS_S1}, ${PRICE_S1}) — возврат ~${VYCHET_S1}`,
-      `Смена 2.1 (завершена, ${DAYS_S21}, ${PRICE_S21}) — возврат ~${VYCHET_S21}`,
-      `Смена 2.2 (завершена, ${DAYS_S22}, ${PRICE_S22}) — возврат ~${VYCHET_S22}`,
-      `Смена 2 (завершена, ${DAYS_S2}, ${PRICE_S2}) — возврат ~${VYCHET_S2} (максимум сезона)`,
-      'Оформляется через ФНС — декларация 3-НДФЛ или через Госуслуги',
-    ],
-  },
-  {
-    h2: 'Из чего складывается стоимость путёвки в детский лагерь',
-    text: 'Расходы складываются из постоянных статей: педагоги-IT, вожатые 1:8, проживание в санатории «Изумруд», медработник круглосуточно. Питание, бассейн и оборудование — без доплат. Для сравнения: детские лагеря в Подмосковье — от 30 000 до 120 000 ₽ за заезд, АйДаКемп — детский лагерь среднего сегмента, но с IT-программой. Итоговая стоимость <a href="/putevka-v-lager/" class="text-orange-600 underline underline-offset-2">путёвки в лагерь</a> зависит от длительности смены: короткие 10-дневные заезды стоят меньше двухнедельных, но день в длинной смене выходит выгоднее.',
-  },
-  {
-    h2: 'Когда лучше бронировать',
-    text: `Популярные заезды закрываются за 2–3 месяца до старта: в апреле свободно 60–80% мест, в мае — только 20–30%. ${hasOpenSpots ? `Открыты смены ${OPEN_MONTHS_RANGE_NOM}` : `На ближайший заезд (${OPEN_MONTHS_RANGE_NOM}) открыт лист ожидания`}, рейтинг ${STAT_RATING} на Яндекс.Картах. 72 часа на размышление после звонка менеджера, без предоплаты. Как уложиться в комфортный бюджет за счёт рассрочки и вычета — на странице <a href="/lager-nedorogo/" class="text-primary hover:underline">недорогого детского лагеря в Подмосковье</a>.`,
-  },
-  {
-    h2: 'Лагерь vs городской детский кружок — что дороже в пересчёте на час',
-    text: `<p class="text-slate-600 mb-4">«Почему лагерь дороже кружка?» — считаем честно:</p>
-<div class="overflow-x-auto rounded-xl border border-slate-200 mb-4">
-  <table class="w-full text-base border-collapse">
-    <thead>
-      <tr class="bg-slate-50 text-slate-500 text-[12px] uppercase tracking-wide font-semibold">
-        <th class="px-4 py-3 text-left">Формат</th>
-        <th class="px-4 py-3 text-right">Сумма</th>
-        <th class="px-4 py-3 text-right">IT-часов</th>
-        <th class="px-4 py-3 text-right">₽/час</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr class="border-t border-slate-100 text-slate-700">
-        <td class="px-4 py-3">Городской IT-кружок (2 нед.)</td>
-        <td class="px-4 py-3 text-right">~21 000 ₽</td>
-        <td class="px-4 py-3 text-right">~28 ч</td>
-        <td class="px-4 py-3 text-right font-semibold text-slate-800">~750 ₽/ч</td>
-      </tr>
-      <tr class="border-t border-slate-100 text-slate-700 bg-orange-50">
-        <td class="px-4 py-3 font-semibold text-slate-900">АйДаКемп 13 дней</td>
-        <td class="px-4 py-3 text-right">${PRICE_MAX}</td>
-        <td class="px-4 py-3 text-right">~104 ч</td>
-        <td class="px-4 py-3 text-right font-semibold text-primary">~848 ₽/ч</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-<p class="text-slate-600 text-base">Дороже, но включает 8 часов IT-занятий <em>плюс</em> питание, проживание, бассейн и хакатон. Час в лагере выгоднее.</p>`,
-  },
-  {
-    h2: 'Рассрочка и корпоративная оплата путёвок',
-    text: '',
-    list: [
-      'Рассрочка 50/50: первый платёж при бронировании фиксирует место в лагере, второй — за 2 недели до заезда',
-      'Оплата от юрлица или ИП: возможна, нужен договор — уточните при оформлении, всё сделаем',
-      'Корпоративный соцпакет: уточните у своего HR — часть компаний компенсирует поездку сотрудникам',
-      'Отправляете сразу <a href="/dlya-kompaniy/" class="text-primary hover:underline">лагерь для группы ребят</a> сотрудников — оформляем одним договором',
-    ],
-  },
-  {
-    h2: `Лист ожидания и раннее бронирование`,
-    text: `Если на ближайший заезд свободных мест уже нет, оставьте контакт в листе ожидания — свяжемся при появлении места или открытии нового набора на весну и лето.`,
-  },
-  {
-    h2: 'Частые вопросы про детский лагерь',
-    text: 'Отвечаем на частые вопросы о лагере: что входит в программу и как снизить расходы.',
-    list: [
-      'В программу входит всё, что нужно ребятам летом: проживание, 5-разовое питание, IT-программа, бассейн, охрана — без скрытых доплат',
-      `Самая доступная открытая программа — ${DAYS_MIN} от ${PRICE_MIN}`,
-      `Налоговый вычет 13% возвращается из бюджета — от ${VYCHET_S21} до ${VYCHET_MAX} в зависимости от даты заезда`,
-      'Рассрочка по карте Т-банк — делим оплату на 3–6 месяцев без переплат',
-      `Трансфер от м. Солнцево — ${TRANSFER_PRICE_FMT} в одну сторону, бронируется отдельно`,
-    ],
-  },
-  {
-    h2: 'Фиксация стоимости при ранней записи',
-    text: 'Планируя поездку заранее, семьи фиксируют стоимость путёвки договором без доплат. Подробный состав каждой смены и условия бронирования указаны в договоре, а предварительное расписание на следующий сезон собрано на странице <a href="/lager-na-leto/" class="text-primary hover:underline">лагеря на лето</a>.',
-  },
+];
+
+const faqItems = [
+  { q: `Сколько стоит путёвка в детский лагерь летом ${seasonYear} года?`, a: `Предварительная цена АйДаКемп — ${PRICE_LETO_2027} за ${SUMMER_2027[0].duration}. Условия и даты предварительные до ${datesKnownAt}.` },
+  { q: 'Можно ли забронировать место заранее?', a: `Да, предварительная бронь оформляется по договору с возвратным депозитом ${DEPOSIT_LETO_2027}. До оплаты ознакомьтесь с условиями договора.` },
+  { q: 'Сколько летних заездов запланировано?', a: `Всего ${SUMMER_2027.length} заезда. Каждая смена длится ${SUMMER_2027[0].duration}: ${SUMMER_2027.map(s => s.dates).join('; ')} ${seasonYear} года. Даты предварительные.` },
+  { q: 'Как оплачивается остаток после депозита?', a: 'График и сумма дальнейших платежей указаны в договоре для выбранной смены. Сверьте его до внесения депозита.' },
+  { q: 'Что входит в цену?', a: 'Проживание, питание, IT-программа и оборудование для занятий. Трансфер из Москвы оплачивается отдельно, если семья выбирает эту опцию.' },
 ];
 ---
 
 <LandingLayout
-  title={`Сколько стоит путёвка в детский летний лагерь Подмосковья — цены ${SEASON_YEAR}–${SEASON_YEAR + 1} | АйДаКемп`}
-  description={`Цены на путёвки в детский летний лагерь АйДаКемп в Подмосковье ${SEASON_YEAR}–${SEASON_YEAR + 1}: сколько стоит смена (${OPEN_PRICE_RANGE}), всё включено, рассрочка 50/50 и налоговый вычет 13%.`}
-  h1={`Цены на путёвки в детский летний лагерь в Подмосковье ${SEASON_YEAR}–${SEASON_YEAR + 1}`}
+  title={`Стоимость путёвки в летний детский лагерь: смена в Подмосковье, цены ${seasonYear} | АйДаКемп`}
+  description={`Сколько стоит путевка в детский летний лагерь в Подмосковье в ${seasonYear} году: ${SUMMER_2027.length} предварительные смены по ${SUMMER_2027[0].duration}, цена ${PRICE_LETO_2027}, возвратный депозит ${DEPOSIT_LETO_2027}.`}
+  h1={`Цены на летний детский лагерь: смена ${seasonYear}, Подмосковье`}
   canonical="https://aidacamp.ru/ceny/"
   heroImage="/images/hero/kupit-putevku-v-lager.avif"
   breadcrumb="Цены на путёвки"
 >
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Product",
-      "name": `Путёвка в детский IT-лагерь АйДаКемп ${SEASON_YEAR}`,
-      "description": "Летний IT-лагерь для детей 7–15 лет в Подмосковье. Программирование (Python, AI, Minecraft), бассейн, проживание — всё включено.",
-      "brand": { "@type": "Brand", "name": "АйДаКемп" },
-      "audience": {
-        "@type": "PeopleAudience",
-        "suggestedMinAge": 7,
-        "suggestedMaxAge": 15
-      },
-      "offers": priceRows.map(row => ({
-        "@type": "Offer",
-        "name": `${row.name} — ${row.dates}`,
-        "description": `${row.duration}, ${row.dates}`,
-        "price": row.price.replace(/[^\d]/g, ''),
-        "priceCurrency": "RUB",
-        "availability": row.free > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
-        "url": "https://aidacamp.ru/ceny/",
-        "priceValidUntil": "2027-08-31",
-        "seller": { "@type": "Organization", "name": "АйДаКемп" }
-      }))
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: `Летняя путёвка в детский IT-лагерь АйДаКемп ${seasonYear}`,
+      description: `${SUMMER_2027.length} предварительные смены по ${SUMMER_2027[0].duration} в Подмосковье. Даты предварительные до ${datesKnownAt}.`,
+      brand: { '@type': 'Brand', name: 'АйДаКемп' },
+      audience: { '@type': 'PeopleAudience', suggestedMinAge: 7, suggestedMaxAge: 15 },
+      offers: SUMMER_2027.map(shift => ({
+        '@type': 'Offer',
+        name: `${shift.name} — ${shift.dates} ${seasonYear}`,
+        description: `${shift.duration}; предварительная бронь, даты уточняются`,
+        price: priceNumber,
+        priceCurrency: 'RUB',
+        availability: 'https://schema.org/PreOrder',
+        url: 'https://aidacamp.ru/lager-na-leto/#prezapis',
+        seller: { '@type': 'Organization', name: 'АйДаКемп' },
+      })),
     })} />
-    <script type="application/ld+json" set:html={JSON.stringify([
-      {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        "name": `Смена 1 — IT-лагерь АйДаКемп ${SEASON_YEAR}`,
-        "startDate": "2026-05-30",
-        "endDate": "2026-06-08",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "location": { "@type": "Place", "name": "Санаторий Изумруд, Подмосковье", "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressRegion": "Московская область" } },
-        "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-        "description": "Летний IT-лагерь для детей 7–15 лет. Программирование, AI, командные проекты. 10 дней.",
-        "offers": { "@type": "Offer", "price": schemaPrice.s1, "priceCurrency": "RUB", "url": "https://aidacamp.ru/ceny/", "availability": "https://schema.org/SoldOut" },
-        "audience": { "@type": "PeopleAudience", "suggestedMinAge": 7, "suggestedMaxAge": 15 }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        "name": `Смена 2 — IT-лагерь АйДаКемп ${SEASON_YEAR} (14 дней)`,
-        "startDate": "2026-06-10",
-        "endDate": "2026-06-23",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "location": { "@type": "Place", "name": "Санаторий Изумруд, Подмосковье", "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressRegion": "Московская область" } },
-        "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-        "description": "Самая длинная смена IT-лагеря — 14 дней. Глубокое погружение в программирование и AI для детей 7–15 лет.",
-        "offers": { "@type": "Offer", "price": schemaPrice.s2, "priceCurrency": "RUB", "url": "https://aidacamp.ru/ceny/", "availability": "https://schema.org/SoldOut" },
-        "audience": { "@type": "PeopleAudience", "suggestedMinAge": 7, "suggestedMaxAge": 15 }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        "name": `Смена 2.1 — IT-лагерь АйДаКемп ${SEASON_YEAR} (7 дней)`,
-        "startDate": "2026-06-10",
-        "endDate": "2026-06-16",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "location": { "@type": "Place", "name": "Санаторий Изумруд, Подмосковье", "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressRegion": "Московская область" } },
-        "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-        "description": "Короткая смена IT-лагеря АйДаКемп — 7 дней для детей 7–15 лет. Знакомство с программированием и AI.",
-        "offers": { "@type": "Offer", "price": schemaPrice.s21, "priceCurrency": "RUB", "url": "https://aidacamp.ru/ceny/", "availability": "https://schema.org/SoldOut" },
-        "audience": { "@type": "PeopleAudience", "suggestedMinAge": 7, "suggestedMaxAge": 15 }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        "name": `Смена 2.2 — IT-лагерь АйДаКемп ${SEASON_YEAR} (8 дней)`,
-        "startDate": "2026-06-16",
-        "endDate": "2026-06-23",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "location": { "@type": "Place", "name": "Санаторий Изумруд, Подмосковье", "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressRegion": "Московская область" } },
-        "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-        "description": "Короткая смена IT-лагеря АйДаКемп — 8 дней для детей 7–15 лет. Проекты по AI и программированию.",
-        "offers": { "@type": "Offer", "price": schemaPrice.s22, "priceCurrency": "RUB", "url": "https://aidacamp.ru/ceny/", "availability": "https://schema.org/SoldOut" },
-        "audience": { "@type": "PeopleAudience", "suggestedMinAge": 7, "suggestedMaxAge": 15 }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        "name": `Смена 3 — IT-лагерь АйДаКемп ${SEASON_YEAR} (август, 13 дней)`,
-        "startDate": "2026-08-03",
-        "endDate": "2026-08-15",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "location": { "@type": "Place", "name": "Санаторий Изумруд, Подмосковье", "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressRegion": "Московская область" } },
-        "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-        "description": "Августовская смена IT-лагеря — 13 дней. Программирование, AI, командный проект для детей 7–15 лет.",
-        "offers": { "@type": "Offer", "price": schemaPrice.s3, "priceCurrency": "RUB", "url": "https://aidacamp.ru/ceny/", "availability": "https://schema.org/InStock" },
-        "audience": { "@type": "PeopleAudience", "suggestedMinAge": 7, "suggestedMaxAge": 15 }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        "name": `Смена 4 — IT-лагерь АйДаКемп ${SEASON_YEAR} (август, 10 дней)`,
-        "startDate": "2026-08-17",
-        "endDate": "2026-08-26",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "location": { "@type": "Place", "name": "Санаторий Изумруд, Подмосковье", "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressRegion": "Московская область" } },
-        "organizer": { "@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru" },
-        "description": "Последняя смена лета — 10 дней в августе. IT-лагерь АйДаКемп для детей 7–15 лет перед школой.",
-        "offers": { "@type": "Offer", "price": schemaPrice.s4, "priceCurrency": "RUB", "url": "https://aidacamp.ru/ceny/", "availability": "https://schema.org/InStock" },
-        "audience": { "@type": "PeopleAudience", "suggestedMinAge": 7, "suggestedMaxAge": 15 }
-      }
-    ])} />
   </Fragment>
+
   <LandingHero slot="hero"
-    h1={`Цены на путёвки в детский летний лагерь в Подмосковье ${SEASON_YEAR}–${SEASON_YEAR + 1}`}
-    subtitle={salesOpen && hasOpenSpots
-      ? `Заезды в детский лагерь в Подмосковье, открытые к записи: ${OPEN_PRICE_RANGE} за смену. Проживание, питание, IT-программа — всё включено без скрытых доплат.`
-      : salesOpen
-        ? `Ориентир цены — ${OPEN_PRICE_RANGE} за смену (на зиму открыт лист ожидания). Проживание, питание и IT-программа включены.`
-        : nextSeason
-        ? `Летний сезон ${SEASON_YEAR} завершён — суммы ниже сохранены для ориентира. Ближайший заезд: ${nextSeason.shortName}, ${nextSeason.seasonMeta.dates}, ${nextSeason.seasonMeta.price}. Проживание, питание, IT-программа — всё включено без скрытых доплат.`
-        : `Суммы летнего сезона ${SEASON_YEAR} — от ${PRICE_MIN} за ${DAYS_MIN} до ${PRICE_MAX} за ${DAYS_MAX}. Проживание, питание, IT-программа и бассейн — всё включено без скрытых доплат.`}
+    h1={`Цены на летний детский лагерь: смена ${seasonYear}, Подмосковье`}
+    subtitle={`${SUMMER_2027.length} предварительных заезда в Подмосковье. Каждая смена длится ${SUMMER_2027[0].duration}. Стоимость ${PRICE_LETO_2027}; возвратный депозит ${DEPOSIT_LETO_2027} по договору. Даты предварительные до ${datesKnownAt}.`}
     breadcrumb="Цены на путёвки"
     keywords={[
-      salesOpen || !nextSeason
-        ? `От ${PRICE_MIN} за лагерь — без доплат и скрытых платежей`
-        : `Ближайший заезд: ${nextSeason.seasonMeta.dates} — ${nextSeason.seasonMeta.price}`,
-      salesOpen || !nextSeason
-        ? `Детские IT-заезды ${SEASON_YEAR} — Python, AI, Minecraft, 3D`
-        : 'Детские IT-заезды — Python, AI, Minecraft, 3D',
-      `Налоговый вычет 13% — до ${VYCHET_MAX} возврата`,
-      'Оплата 100% или частями (50% сейчас + 50% за 3 нед. до заезда), банковский перевод или карта',
+      `Лето ${seasonYear}: с ${firstDate} по ${lastDate}`,
+      `Проживание, питание и IT-программа включены`,
+      `Предварительная бронь по договору`,
     ]}
-    seasonMeta={!salesOpen && nextSeason ? nextSeason.seasonMeta : undefined}
-    seasonMetaHref={nextSeason ? `${nextSeason.path}/` : undefined}
     image="/images/hero/kupit-putevku-v-lager.avif"
-    imageAlt="Цены программы АйДаКемп для детей"
+    imageAlt="Детский лагерь АйДаКемп в Подмосковье"
   />
 
-  <!--
-    Таблица цен — каждая строка кликабельна и навигирует на страницу смены /shifts/[id]/
-  -->
   <section id="price-table" class="mx-auto max-w-[1312px] px-4 py-10 md:py-14">
     <div class="flex items-center gap-2 mb-6">
       <div class="list-accent-dot"></div>
       <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-        Стоимость путёвки в детский лагерь — цены {SEASON_YEAR}–{SEASON_YEAR + 1}
+        Стоимость путёвки и даты смен на лето {seasonYear}
       </h2>
     </div>
-
+    <p class="mb-5 text-base text-slate-600">{SUMMER_2027_PRELIMINARY ? `Сетка предварительная до ${datesKnownAt}.` : ''} Цена указана за ребёнка и за всю смену. Выберите удобный период и проверьте условия договора перед бронью.</p>
     <div class="overflow-x-auto rounded-[22px] border border-border-light bg-card card-shadow">
-      <table class="w-full min-w-[720px] border-collapse bg-white">
-        <thead>
-          <tr class="bg-slate-50 text-base font-semibold uppercase tracking-wide text-slate-500">
-            <th class="px-4 py-3 text-left">Смена</th>
-            <th class="px-4 py-3 text-left">Даты</th>
-            <th class="px-4 py-3 text-left">Длительность</th>
-            <th class="px-4 py-3 text-right">Сумма</th>
-            <th class="px-2 py-3 w-[110px]" aria-label="Метка"></th>
-            {salesOpen && <th class="px-4 py-3 w-[160px] text-right" aria-label="Действие"></th>}
-          </tr>
-        </thead>
+      <table class="w-full min-w-[620px] border-collapse bg-white">
+        <thead><tr class="bg-slate-50 text-base font-semibold uppercase tracking-wide text-slate-500">
+          <th class="px-4 py-3 text-left">Смена</th><th class="px-4 py-3 text-left">Даты</th><th class="px-4 py-3 text-left">Длительность</th><th class="px-4 py-3 text-right">Цена</th><th class="px-4 py-3 text-right">Условия</th>
+        </tr></thead>
         <tbody>
-          {priceRows.map((row) => (
-            <tr
-              class="border-t border-slate-100 text-base text-slate-700 transition-colors hover:bg-[var(--color-primary-warm)] cursor-pointer"
-              onclick={`location.href='/shifts/${row.id}/'`}
-              role="link"
-              tabindex="0"
-              aria-label={salesOpen ? `Смена ${row.name} — подробнее и бронирование` : `Смена ${row.name} — подробнее`}
-            >
-              <td class="px-4 py-3 font-semibold text-slate-900">
-                <a href={`/shifts/${row.id}/`} class="hover:text-primary hover:underline" onclick="event.stopPropagation()">{row.name}</a>
-              </td>
-              <td class="px-4 py-3">
-                {row.dates}
-              </td>
-              <td class="px-4 py-3 text-slate-600">
-                {row.duration}
-              </td>
-              <td class="px-4 py-3 text-right font-bold text-primary">
-                {row.price}
-              </td>
-              <td class="px-2 py-3 text-right">
-                <div class="flex flex-col items-end gap-1">
-                  {row.note && (
-                    <span class="inline-flex rounded-full bg-[var(--color-primary-50)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-primary-700)]">{row.note}</span>
-                  )}
-                  {salesOpen && (
-                    <span class={row.freeBadgeClass}>
-                      <Icon name="bi:people-fill" class="bi bi-people-fill text-[11px]" aria-hidden="true" />
-                      {row.freeLabel}
-                    </span>
-                  )}
-                </div>
-              </td>
-              {salesOpen && (
-                <td class="px-4 py-3 text-right">
-                  <a
-                    href={`/shifts/${row.id}/`}
-                    class:list={[
-                      'inline-flex items-center gap-1 rounded-full px-3.5 py-2 min-h-[44px] text-base font-semibold transition-colors whitespace-nowrap',
-                      row.free === 0
-                        ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                        : 'bg-primary hover:bg-primary-hover text-white',
-                    ]}
-                    data-analytics-goal={row.free === 0 ? 'waitlist_click' : 'ceny_table_book'}
-                    data-analytics-label={row.id}
-                    onclick="event.stopPropagation()"
-                  >
-                    {row.free === 0 ? 'Лист ожидания' : 'Забронировать'}
-                    <Icon name="bi:arrow-right-short" class="bi bi-arrow-right-short text-base" aria-hidden="true" />
-                  </a>
-                </td>
-              )}
+          {SUMMER_2027.map(shift => (
+            <tr class="border-t border-slate-100 text-base text-slate-700">
+              <td class="px-4 py-3 font-semibold text-slate-900">{shift.name}</td>
+              <td class="px-4 py-3">{shift.dates}</td>
+              <td class="px-4 py-3">{shift.duration}</td>
+              <td class="px-4 py-3 text-right font-bold text-primary">{shift.price}</td>
+              <td class="px-4 py-3 text-right"><a href="/lager-na-leto/#prezapis" class="text-primary font-semibold hover:underline">Предварительная бронь</a></td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
-
-    {SUMMER_2027.length > 0 && (
-      <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 px-5 py-4">
-        <div>
-          <p class="text-base font-bold text-slate-900">Раннее бронирование на лето {SUMMER_2027[0].startDate.slice(0, 4)}: {PRICE_LETO_2027} вместо {PRICE_LETO_2027_FULL}</p>
-          <p class="mt-0.5 text-[14px] text-slate-600">Предварительная бронь {DEPOSIT_LETO_2027} по договору (с полным возвратом) фиксирует цену и место. {SUMMER_2027.length} смены по {SUMMER_2027[0].duration}.</p>
-        </div>
-        <a
-          href="/lager-na-leto/#prezapis"
-          data-analytics-goal="summer_preregister_click"
-          class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-[#0d1a2b] hover:bg-primary-hover transition-colors no-underline whitespace-nowrap"
-        >
-          Забронировать за {DEPOSIT_LETO_2027} →
-        </a>
-      </div>
-    )}
-
-    {salesOpen ? (
-      <Fragment>
-        <p class="mt-4 text-base text-slate-500">
-          {hasOpenSpots
-            ? 'Суммы на сезон зафиксированы, оплата в рублях. Клик по строке — подробности и бронирование заезда в лагере.'
-            : 'Суммы зафиксированы, оплата в рублях. На ближайший зимний заезд свободных мест нет — клик по строке открывает подробности и лист ожидания.'} Карточки смен ниже: <a href="#shifts" class="text-primary hover:underline">Смотреть →</a>
-        </p>
-        <p class="mt-2 text-base text-slate-500">
-          Готовы выбрать лагерь? <a href="/zapisatsya/" class="text-primary hover:underline">Как забронировать место</a> — пошаговая инструкция.
-        </p>
-      </Fragment>
-    ) : (
-      <Fragment>
-        <p class="mt-4 text-base text-slate-500">
-          Суммы летнего сезона {SEASON_YEAR} — для ориентира: заезды прошли, места на них не бронируются. Клик по строке — подробности заезда.
-        </p>
-        {nextSeason && (
-          <p class="mt-2 text-base text-slate-500">
-            Ближайший заезд — {nextSeason.shortName}, {nextSeason.seasonMeta.dates}, {nextSeason.seasonMeta.price}. <a href={`${nextSeason.path}/`} class="text-primary hover:underline">Открыта предзапись →</a>
-          </p>
-        )}
-      </Fragment>
-    )}
-
-    <!-- Mobile CTA — показываем только когда есть смены со свободными местами -->
-    {hasOpenSpots && (
-      <div class="mt-4 md:hidden">
-        <a
-          href="#shifts"
-          class="block w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-primary hover:bg-primary-hover active:bg-primary-dark px-5 py-3.5 text-[16px] font-semibold text-white transition-colors shadow-[0_4px_16px_rgba(236,124,0,0.3)]"
-          data-analytics-goal="ceny_mobile_cta"
-        >
-          <Icon name="bi:calendar-check" class="bi bi-calendar-check text-[18px]" aria-hidden="true" />
-          Выбрать и забронировать
-        </a>
-      </div>
-    )}
-
+    <p class="mt-4 text-base text-slate-600">Полная цена программы — {PRICE_LETO_2027_FULL}. Предварительная цена {PRICE_LETO_2027} фиксируется условиями договора при внесении возвратного депозита {DEPOSIT_LETO_2027}.</p>
+    <a href="/lager-na-leto/#prezapis" class="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-white hover:bg-primary-hover">
+      Условия предварительной брони <Icon name="bi:arrow-right-short" aria-hidden="true" />
+    </a>
   </section>
 
   <LandingTwoCol sections={sections} />
-
-  <!-- Калькулятор выгоды: групповые скидки + налоговый вычет -->
-  <BenefitCalculator />
-
-  <!-- Калькулятор налогового вычета (детальный расчёт 13%) -->
-  <TaxCalculator />
-
-  <!-- Карточки смен с кнопкой «Выбрать» -->
   <Shifts />
-
-  <!-- Галерея для доверия -->
   <Gallery />
-
-  <FAQ items={['medicine:0', 'safety:0', 'food:0', 'communication:0', 'about2026:2', 'about2026:6', 'payment:2', 'about2026:9']} extraItems={[
-    { q: `Сколько стоил летний лагерь в ${SEASON_YEAR} году?`, a: `Последние смены сезона стоили ${PRICE_S4} за ${DAYS_S4} и ${PRICE_S3} за ${DAYS_S3}. В сумму входили проживание, питание, IT-программа и бассейн, без доплат.` },
-    { q: "Какова цена летнего лагеря для детей в Подмосковье?", a: `От ${PRICE_MIN} (${DAYS_MIN}) до ${PRICE_MAX} (${DAYS_MAX}). Налоговый вычет 13% возвращает до ${VYCHET_MAX} от образовательной части — оформляется после заезда в лагерь.` },
-    { q: "Можно ли оплатить лагерь частями?", a: `Да. ${PAYMENT_SPLIT}. Место в лагере фиксируется после первого взноса. Принимаем банковский перевод и карту.` },
-    { q: "Что входит в цену путевки?", a: `Проживание, 5-разовое питание, IT-программа (2 занятия по 90 мин. в день), бассейн и вечерние активности в лагере. Трансфер из Москвы — ${TRANSFER_PRICE_FMT} отдельно.` },
-    { q: "Можно ли вернуть деньги за путевку?", a: "Да, в соответствии с Законом о защите прав потребителей. При отказе за 30+ дней — полный возврат за вычетом расходов, понесённых лагерем. Подробнее — в Политике возврата на сайте." },
-    { q: "Есть ли скидки на путёвку в лагерь?", a: "Есть ранняя бронь (при оплате в январе–феврале) и скидка за второго ребёнка. Актуальные акции — уточняйте у менеджера по лагерю." }
-  ]} />
-
-  <!-- CTA → /ask для возвратных пользователей -->
+  <FAQ items={[]} extraItems={faqItems} />
   <AskCta />
-
-
   <RelatedPages pages={getRelatedPages(Astro.url.pathname)} />
 </LandingLayout>
