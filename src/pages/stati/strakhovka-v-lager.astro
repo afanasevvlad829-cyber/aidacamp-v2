@@ -1,352 +1,104 @@
 ---
-import { Icon } from 'astro-icon/components';
 import '../../styles/global.css';
+import { SUMMER_2027_SHIFTS_PHRASE } from '../../data/evergreen';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import RelatedPages from '../../components/RelatedPages.astro';
 import ArticleHero from '../../components/ArticleHero.astro';
 import ArticleBottomCta from '../../components/ArticleBottomCta.astro';
-import StatCallout from '../../components/StatCallout.astro';
-import BlogCTA from '../../components/BlogCTA.astro';
-import { SEASON_YEAR } from '../../data/shifts';
-import { SEASON_FROM_TO } from '../../data/evergreen';
 import RelatedArticlesAuto from '../../components/RelatedArticlesAuto.astro';
 
 const faqItems = [
-  {
-    question: "Что покрывает полис НС — и что не покрывает?",
-    answer: "Покрывает: травмы и переломы (выплата в % от страховой суммы), ожоги, вывихи, экстренную стоматологию при травме зуба. НЕ покрывает: плановое лечение (ОРВИ, аллергии, хронические болезни), плановую стоматологию, лекарства по рецепту — для этого нужен расширенный полис с медицинскими расходами."
-  },
-  {
-    question: "Нужен ли дополнительный полис, если в путёвке уже есть базовое страхование?",
-    answer: "Зависит от суммы покрытия. Стандартный полис смены — обычно 50 000–100 000 ₽, при серьёзной травме этого может не хватить. Дополнительный полис НС на 200 000–500 000 ₽ стоит 300–800 ₽ и оформляется за 5 минут онлайн."
-  },
-  {
-    question: "Что делать, если ребёнок получил травму в лагере?",
-    answer: "Алгоритм такой: 1) Лагерный медик оказывает первую помощь и фиксирует факт травмы. 2) Родителям сообщают о произошедшем. 3) При серьёзной травме вызывается скорая или ребенка везут в ближайшую больницу. 4) Для страховой выплаты нужны: медицинская справка о травме, акт о происшествии (АйДаКемп обязан его составить), документы о расходах. Сохраняйте все бумаги — они понадобятся при подаче заявления в страховую."
-  },
-  {
-    question: "Какое страхование есть у АйДаКемп и нужно ли своё?",
-    answer: "В стоимость входит полис ответственности туроператора (Росгосстрах) — оно защищает вас как клиента. Личную страховку ребенка от таких случаев на время смены родитель оформляет самостоятельно — например, в одной из компаний из подборки выше или в другой с похожими условиями: по закону выгодоприобретателем должен быть сам родитель. Это недорого — 300–800 ₽ и 5 минут онлайн; рекомендуем оформить до заезда."
-  }
+  { question: 'Обязательна ли дополнительная страховка для лагеря?', answer: 'Уточните требования конкретного организатора к поездке. Не покупайте полис только потому, что он упомянут в общей статье: сначала проверьте документы смены и уже действующие полисы ребенка.' },
+  { question: 'Заменяет ли полис от травм ОМС?', answer: 'Нет. ОМС нужен для медицинской помощи. Добровольная страховка может предусматривать денежную выплату при событии из договора, но её условия и размер зависят от правил конкретной страховой компании.' },
+  { question: 'Покроет ли страховка спорт и бассейн?', answer: 'Это нужно проверить в условиях выбранной страховки. Уточните, входят ли занятия выбранной смены в покрытие, есть ли исключения для спорта и действует ли договор на всей территории поездки.' },
+  { question: 'Какие документы нужны после несчастного случая?', answer: 'Следуйте инструкции страховщика в своём договоре. Обычно важно сохранить медицинские документы и сведения о происшествии; точный перечень, срок уведомления и способ подачи зависят от полиса.' },
+  { question: 'Как выбрать страховку в лагерь?', answer: 'Сначала узнайте, какое страхование уже действует у ребенка. Затем сравните условия страховки: сроки, территорию, покрываемые события и исключения. Выбирая страховку в лагерь, оценивайте договор, а не только цену или название компании.' },
+  { question: 'Если ребенок уже застрахован, нужен ли второй полис?', answer: 'Проверьте срок и территорию действующего договора, перечень событий и порядок выплаты. Вторая страховка не исправляет пробелы первого договора автоматически. Сравните условия страхования и спросите компанию, как действовать при одновременных договорах.' },
+  { question: 'Можно ли оформить страховку в лагерь на одну смену?', answer: 'У разных компаний бывают разные сроки действия. Сверьте даты заезда, дороги и возвращения; страховку оформляйте после проверки календаря смены. Итоговый период страхования и условия покрытия указаны в вашем договоре.' },
 ];
-
 const relatedPages = [
-  { title: "Купить путёвку", url: "/putevka-v-lager/", icon: "credit-card", description: "Оплата и документы" },
-  { title: "Справка 079/у для лагеря", url: "/stati/spravki-dlya-lagera/", icon: "file-earmark-text", description: "Медсправка: где взять, срок" },
-  { title: "Детский отдых в Подмосковье", url: "/detskiy-lager-podmoskove/", icon: "houses", description: "Закрытая территория, охрана" },
-  { title: `Цены ${SEASON_YEAR}`, url: "/ceny/", icon: "coin", description: "Что входит в стоимость" },
-  { title: "О лагере", url: "/o-lagere/", icon: "info-circle", description: "Безопасность и условия" },
+  { title: 'Документы для поездки', url: '/stati/dokumenty-dlya-rebenka-v-lager/', icon: 'file-earmark-text', description: 'Список перед заездом' },
+  { title: 'Справки для лагеря', url: '/stati/spravki-dlya-lagera/', icon: 'file-earmark-medical', description: 'Медицинские документы' },
+  { title: 'О лагере', url: '/o-lagere/', icon: 'info-circle', description: 'Условия смены' }
 ];
 ---
 
 <Base
-  title={`Страховка и страхование ребёнка от несчастных случаев для лагеря ${SEASON_YEAR}`}
-  description={`Страховка ребёнка для детского лагеря: нужна ли, что покрывает полис от несчастного случая и как оформить страхование онлайн в ${SEASON_YEAR} году. Сравнение условий: АльфаСтрахование и другие страховые компании.`}
+  title="Страховка ребёнка в лагерь: ОМС, полис и проверка основных условий перед поездкой | АйДаКемп"
+  description="Страховка ребенка для детского лагеря: чем ОМС отличается от добровольного страхования от несчастных случаев, как проверить покрытие спорта, сроки и документы при травме. Перед поездкой сверяем условия полиса с программой смены и договором ребенка."
   ogImage="/images/articles/og-strakhovka-v-lager.jpg"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": `Страховка в детский лагерь ${SEASON_YEAR} — нужна ли и какую выбрать`,
-      "description": `Страховка для ребёнка в лагерь: нужна ли дополнительная к ОМС, какие риски покрывает, что выбрать в ${SEASON_YEAR}. Подборка страховых компаний.`,
-      "author": {"@type": "Person", "name": "Дарья Афанасьева", "url": "https://aidacamp.ru/o-lagere", "sameAs": ["https://aidacamp.ru/o-lagere"]},
-      "publisher": {"@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru", "logo": {"@type": "ImageObject", "url": "https://aidacamp.ru/images/logo.svg"}},
-      "datePublished": "2026-04-24",
-      "dateModified": "2026-04-25",
-      "mainEntityOfPage": {
-        "@type": "WebPage",
-        "@id": "https://aidacamp.ru/stati/strakhovka-v-lager"
-      }
-    })} />
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": faqItems.map(item => ({
-        "@type": "Question",
-        "name": item.question,
-        "acceptedAnswer": { "@type": "Answer", "text": item.answer }
-      }))
-    })} />
+    <script type="application/ld+json" set:html={JSON.stringify([
+      { '@context': 'https://schema.org', '@type': 'Article', headline: 'Страховка ребёнка в лагерь: нужна ли и что проверить в полисе', datePublished: '2026-04-24', dateModified: '2027-01-01', mainEntityOfPage: 'https://aidacamp.ru/stati/strakhovka-v-lager/', author: { '@type': 'Person', name: 'Дарья Афанасьева' }, publisher: { '@type': 'Organization', name: 'АйДаКемп' } },
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqItems.map(item => ({ '@type': 'Question', name: item.question, acceptedAnswer: { '@type': 'Answer', text: item.answer } })) }
+    ])} />
   </Fragment>
   <Header />
-
   <ArticleHero
-    title="Страховка и страхование ребёнка от несчастных случаев для лагеря"
-    subtitle="ОМС есть у всех. Но это не то же самое, что полис от несчастного случая в детском лагере. Разбираемся, в чём разница и как выбрать программу страхования, которая покроет реальные риски."
+    title="Страховка ребёнка в лагерь: проверка полиса"
+    subtitle="ОМС и добровольный полис решают разные задачи. Разбираем вопросы, которые стоит задать организатору и страховщику."
     imageBase="kuda-letom"
-    imageAlt="Ребёнок в летнем лагере"
-    readTime="5 мин чтения"
-    breadcrumbsLast="Страховка в смену"
-    daryaQuote="Я долго думала: зачем ещё полис, если у школьника есть полис ОМС? Оказывается, ОМС — это про лечение. А полис от травмы — это про то, что произошло. Разница есть."
+    imageAlt="Ребёнок на загородной смене"
+    readTime="4 мин чтения"
+    breadcrumbsLast="Страховка в лагерь"
   />
-
   <main id="main-content" class="mx-auto max-w-[860px] px-4 pt-8 pb-0 md:pt-12">
-    <article>
-
-      <div class="mb-10">
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          «Есть же полис ОМС, зачем ещё что-то?» — но ОМС и полис от таких происшествий решают разные задачи. Разбираем коротко.
-        </p>
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">ОМС и дополнительный полис — в чём разница</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          ОМС даёт бесплатное лечение по стандартам — в государственной больнице. Он покрывает помощь, но не компенсирует сам несчастный случай.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Что ОМС не даёт:
-        </p>
-        <ul class="list-none space-y-2 mb-4">
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Денежной выплаты при переломе, вывихе или ожоге</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Покрытия стоматологических расходов (кроме острой боли)</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Компенсации расходов на транспортировку ребенка</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Быстрого получения денег — без очередей и бюрократии</span>
-          </li>
+    <article class="space-y-8 text-[16px] leading-[1.7] text-slate-700">
+      <p>Перед поездкой в детский лагерь у родителя обычно два вопроса: нужно ли отдельное страхование и поможет ли оно, если ребёнок получит травму. Ответ зависит от уже действующих полисов, программы смены и условий конкретного договора страхования. Узнайте у организатора, какие документы требуются для заезда и какое покрытие уже предусмотрено, прежде чем покупать дополнительную страховку.</p>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">ОМС и полис от несчастных случаев</h2>
+        <p>Полис ОМС связан с оказанием медицинской помощи. Добровольное страхование от травм устроено иначе: страховщик может выплатить деньги, если событие и обстоятельства соответствуют договору. Наличие ОМС не означает автоматической денежной выплаты при травме, а добровольный полис не заменяет обращение за медицинской помощью.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Сначала найдите уже действующую страховку</h2>
+        <p>У ребенка может быть семейный, школьный или иной договор. Попросите копию полиса и правила страхования, проверьте, кто указан застрахованным, когда начинается и заканчивается срок, где действует защита. Если ребенок едет в лагерь в Подмосковье, не делайте вывод только по названию программы: территория и занятия должны соответствовать тексту договора страхования. Полис может действовать круглый год или лишь в заданные даты. Запишите телефон для сообщения о происшествии и положите копию условий рядом с медицинскими документами.</p>
+        <p>Если условия действующей страховки покрывают поездку, дополнительная страховка может быть не нужна для той же задачи. Если есть пробел, сформулируйте его до покупки: не хватает срока, территории или конкретной активности. Так проще сравнить предложения и задать точный вопрос страховщику.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Что проверить перед покупкой полиса</h2>
+        <ul class="list-disc pl-6 space-y-2">
+          <li>Действует ли полис на все даты поездки, включая дорогу и день возвращения.</li>
+          <li>Покрывает ли он занятия, которые есть в программе смены: игры, спорт, бассейн, прогулки.</li>
+          <li>Какие травмы и события перечислены, а какие исключены; отличается ли выплата от оплаты лечения.</li>
+          <li>Какая страховая сумма, как рассчитывается выплата и есть ли ограничения для отдельных рисков.</li>
+          <li>Кому и в какой срок сообщить о происшествии, какие документы предоставить.</li>
         </ul>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          НС, то есть страхование от несчастных случаев, — отдельный полис: деньги выплачиваются напрямую родителям, по таблице выплат в зависимости от тяжести травмы.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          Условия и лимиты выплат по такому полису всегда прописаны в полисе — проверяйте их до оплаты.
-        </p>
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">Что покрывает полис НС</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Стандартная страховка от несчастных случаев для школьника в смену обычно включает:
-        </p>
-        <ul class="list-none space-y-2 mb-6">
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:shield-check" class="bi bi-shield-check text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Травмы и переломы — выплата по таблице</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:shield-check" class="bi bi-shield-check text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Ожоги и вывихи</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:shield-check" class="bi bi-shield-check text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Экстренная стоматология</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:shield-check" class="bi bi-shield-check text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Экстренная госпитализация</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:shield-check" class="bi bi-shield-check text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>В некоторых программах — отмена поездки по уважительной причине</span>
-          </li>
-        </ul>
-        <StatCallout
-          value="от 300 ₽"
-          label="стоит базовый полис для ребёнка на 2 недели смены при страховой сумме 200–500 тыс. ₽"
-          source={`Средняя цена по рынку ${SEASON_YEAR}`}
-          icon="shield-check"
-          tone="info"
-        />
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">Покрывает ли страховка травмы во время спортивных активностей смены</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          В программе смены — командные игры, эстафеты, соревнования между отрядами: травма чаще случается именно во время такой активности, а не в тихий час. Обычный полис НС, как правило, покрывает травмы при играх и спортивных занятиях базового уровня — футбол, эстафеты, купание под присмотром вожатых.
-        </p>
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">Нужна ли страховка, если смена на базе официальная</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Да. Лицензированная организация лагеря обязана иметь медпункт и медработника, но её ответственность ограничена: такой полис покрывает только гражданскую ответственность, выплаты минимальны.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          Такую страховку оформляют не просто так: в таких случаях выплата не зависит от того, кто «виноват», — ребёнок упал и сломал руку, деньги придут независимо от претензий к организации лагеря.
-        </p>
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">Подборка страховых для детской смены {SEASON_YEAR}</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Варианты страхования для детей с онлайн-оформлением (не реклама — сверяйте условия перед покупкой):
-        </p>
-        <ul class="list-none space-y-3 mb-4">
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:arrow-right" class="bi bi-arrow-right text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span><strong>Сбербанк Страхование</strong> — «Дети — застрахованы», онлайн за 5 минут</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:arrow-right" class="bi bi-arrow-right text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span><strong>РЕСО-Гарантия</strong> — полис НС для детей, офис или онлайн</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:arrow-right" class="bi bi-arrow-right text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span><strong>Ингосстрах</strong> — продукт «Мой ребёнок»: НС + медицинские расходы + стоматология в одном полисе</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:arrow-right" class="bi bi-arrow-right text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span><strong>Альфастрахование</strong> — «Летний отдых», экспресс-оформление, конкурентная цена</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:arrow-right" class="bi bi-arrow-right text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span><strong>ВСК</strong> — недорогой полис НС онлайн, удобен для одной смены</span>
-          </li>
-        </ul>
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">Как оформить страховку быстро</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Оформить страховку онлайн можно за 5–10 минут. Вам понадобятся:
-        </p>
-        <ul class="list-none space-y-2 mb-6">
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>ФИО участника и дата рождения</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Срок действия полиса — период смены плюс 1–2 дня с каждой стороны</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Страховая сумма — рекомендуем от 200 000 ₽</span>
-          </li>
-          <li class="flex items-start gap-2 text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 mt-1 shrink-0" aria-hidden="true" />
-            <span>Email для получения полиса</span>
-          </li>
-        </ul>
-        <StatCallout
-          value="5–10 минут"
-          label="— время оформления полиса онлайн."
-          source="По опыту родителей"
-          icon="clock"
-          tone="neutral"
-        />
-      </div>
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">В АйДаКемп: медицинское обеспечение</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Медик дежурит круглосуточно, медпункт на территории лагеря. О любом таком случае сразу сообщаем родителям.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          Условия страхования от таких ситуаций — дополнительное спокойствие: Перед поездкой стоит свериться с полисом — убедиться, что полис действует весь период смены в лагере.
-        </p>
-      </div>
-
-
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">Что делать, если ребёнок травмировался</h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Алгоритм действий, чтобы не растеряться в нужный момент:
-        </p>
-        <div class="space-y-3 mb-4">
-          <div class="flex gap-4 items-start">
-            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-base font-bold shrink-0 mt-0.5">1</div>
-            <div>
-              <p class="text-base font-semibold text-slate-800 mb-1">Медик АйДаКемп оказывает помощь и составляет акт</p>
-              <p class="text-base leading-[1.6] text-slate-600">Перелом, вывих, ожог — каждый случай медик обязан зафиксировать актом. Этот документ понадобится страховой компании.</p>
-            </div>
-          </div>
-          <div class="flex gap-4 items-start">
-            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-base font-bold shrink-0 mt-0.5">2</div>
-            <div>
-              <p class="text-base font-semibold text-slate-800 mb-1">Сохраните все медицинские документы</p>
-              <p class="text-base leading-[1.6] text-slate-600">Справки, снимки, заключения врача, чеки за лечение — всё нужно для заявления. Попросите копию акта при выписке. В этом случае страховая компания сможет быстрее проверить обстоятельства и одобрить выплату.</p>
-            </div>
-          </div>
-          <div class="flex gap-4 items-start">
-            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-base font-bold shrink-0 mt-0.5">3</div>
-            <div>
-              <p class="text-base font-semibold text-slate-800 mb-1">Позвоните в страховую в течение 30 дней</p>
-              <p class="text-base leading-[1.6] text-slate-600">Большинство страховых требуют заявление не позднее 30 дней. Горячая линия — на обороте полиса или сайте страховщика.</p>
-            </div>
-          </div>
-        </div>
-        <div class="bg-orange-50 border border-orange-100 rounded-[14px] p-4 flex items-start gap-3">
-          <Icon name="bi:info-circle" class="bi bi-info-circle text-orange-500 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-        </div>
-      </div>
-
-      <!-- FAQ аккордеон -->
-      <section class="mt-12 mb-8">
-        <h2 class="text-[22px] md:text-[26px] font-bold text-slate-900 mb-6 flex items-center gap-3">
-          <span class="w-[4px] h-[28px] bg-primary rounded-full flex-shrink-0"></span>
-          Частые вопросы о страховке
-        </h2>
-        <div class="space-y-3">
-          {faqItems.map(item => (
-            <div class="rounded-[14px] border border-slate-200 bg-slate-50" data-faq-item>
-              <button type="button" data-faq-toggle class="flex w-full cursor-pointer items-center justify-between p-4 text-left text-base font-semibold text-slate-900" aria-expanded="false">
-                <span>{item.question}</span>
-                <span class="ml-3 shrink-0 text-lg text-slate-400 transition-transform duration-200" data-faq-icon aria-hidden="true">+</span>
-              </button>
-              <div class="px-4 pb-4 text-[16px] leading-[1.55] text-slate-600" data-faq-answer>
-                <p>{item.answer}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <p>Если пункт неясен, задайте страховщику вопрос до оплаты и сохраните ответ вместе с договором. Цена зависит от условий и покрытия конкретного полиса; универсальной цены для всех лагерей нет.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Бассейн, игры и дорога: где искать исключения</h2>
+        <p>Программа смены важна для выбора страхования. Обычная игра, спортивная тренировка и соревнование могут по-разному описываться в правилах. Спросите организатора, какие активности запланированы, затем сопоставьте их с полисом. При несчастном случае спор о покрытии решают не общие слова «спорт включён», а условия конкретного договора и обстоятельства происшествия.</p>
+        <p>Отдельно проверьте дорогу в лагерь и обратно. Если страховка действует лишь на базе, она может не охватывать поездку. Уточните, нужна ли заявка на включение спорта или дополнительные сведения о занятиях ребенка. Сохраните письменный ответ компании: это удобнее, чем вспоминать телефонный разговор, когда уже требуется помощь.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Где сверить спортивные риски</h2>
+        <p>В <a class="underline" href="https://www.alfastrah.ru/blog/obshhee/produkty-strahovaniya/rebenok-edet-v-lager-nuzhno-li-vklyuchat-v-strakhovku-sportivnye-riski/" target="_blank" rel="noopener noreferrer">материале АльфаСтрахования</a> объясняется, почему при поездке ребенка в лагерь стоит отдельно проверить спортивные риски. Страховка по вашему договору может отличаться от общего примера. Откройте текущие правила своего договора и проверьте срок, территорию и исключения для занятий на смене.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Как уточнить условия именно вашей смены</h2>
+        <p>Попросите организатора перечислить медицинские документы к заезду и объяснить, кто помогает ребёнку при несчастном случае, как связываются с родителями и куда обращаются за медицинской помощью. О том, как фиксируют происшествие на базе, спросите отдельно. Объясните ребёнку, к кому обращаться за помощью при травме. Не предполагайте, что путёвка автоматически включает личный полис ребенка: проверьте договор и письменные условия. Условия полиса должны соответствовать программе поездки. Для лета 2027 у АйДаКемп предварительно запланированы {SUMMER_2027_SHIFTS_PHRASE} по 14 дней; даты и состав программы стоит сверить перед поездкой.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Денежная выплата и лечение — разные вопросы</h2>
+        <p>Страхование от травм может предусматривать выплату по таблице, указанной в договоре. Сумма на первой странице полиса часто означает верхнюю границу, а не размер выплаты за любую травму. Прочитайте, какие события названы страховыми, какие документы подтверждают тяжесть повреждения и как определяется сумма. Страховкой нельзя заменить обращение к врачу; сначала ребенку нужна помощь, затем оформление документов для компании.</p>
+        <p>Если договор включает оплату лечения, это должно быть указано отдельно. Не предполагайте, что денежная выплата автоматически покрывает все расходы семьи. После несчастного случая сохраняйте медицинские заключения и чеки, если они относятся к вашему заявлению. Нужные формы и сроки смотрите в правилах страхования, а не в общей подборке предложений.</p>
       </section>
 
-      <BlogCTA />
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Если ребёнок получил травму</h2>
+        <p>Сначала нужна медицинская помощь и связь с родителями. Попросите зафиксировать обстоятельства происшествия и сохраните медицинские документы. Затем откройте правила своего полиса: там указаны срок уведомления, способ подачи заявления и точный перечень подтверждений. До решения страховщика нельзя заранее знать, будет ли выплата и каков её размер.</p>
+      </section>
+      <section>
+        <h2 class="text-[24px] font-bold text-slate-900 mb-3">Частые вопросы</h2>
+        {faqItems.map(item => <div class="mb-4"><h3 class="font-semibold text-slate-900">{item.question}</h3><p>{item.answer}</p></div>)}
+      </section>
     </article>
   </main>
-
-  <section class="mx-auto max-w-[780px] px-4 py-6 space-y-3">
-    <h2 class="text-[22px] font-bold text-body">Проверка требований лагеря перед оформлением полиса</h2>
-    <p class="text-[16px] leading-[1.7] text-body-muted">Перед оформлением полиса проверьте требования лагеря к покрытию рисков, срокам действия и занятиям спортом на территории.</p>
-  </section>
-
-  <ArticleBottomCta
-    bookingTitle="Забронировать смену в АйДаКемп"
-    bookingSubtitle={`66 км от МКАД, смены ${SEASON_FROM_TO}, группы до 8 человек`}
-  />
+  <ArticleBottomCta bookingTitle="Уточнить условия поездки" bookingSubtitle="Спросите команду о документах к заезду и порядке связи с родителями при травме." />
   <RelatedPages title="Полезные страницы" pages={relatedPages} />
   <RelatedArticlesAuto />
   <Footer />
-<script>
-  import { initFaqAccordion } from '../../scripts/faq-accordion';
-  initFaqAccordion();
-</script>
 </Base>
