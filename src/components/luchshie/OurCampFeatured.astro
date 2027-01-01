@@ -1,11 +1,12 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { OPEN_MONTHS_RANGE_NOM } from '../../data/evergreen';
+import { plural } from '../../utils/plural';
 // Featured-блок «Наш лагерь — АйДаКемп» для рейтинг-страницы /luchshie.
 // АйДаКемп показан отдельно и НЕ входит в рейтинг конкурентов (наш сайт — себя не оцениваем).
 import { OUR_CAMP } from '../../data/luchshieCamps';
-import { PRICE_MIN, SEASON_YEAR, mainShifts } from '../../data/shifts';
-const hasOpenSpots = mainShifts.some((s) => s.free > 0);
+import { PRICE_LETO_2027, SEATS_PER_SHIFT_2027, SUMMER_2027, SUMMER_2027_DATES_KNOWN_AT } from '../../data/shifts';
+const summerYear = SUMMER_2027[0].startDate.slice(0, 4);
+const clarificationDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${SUMMER_2027_DATES_KNOWN_AT}T00:00:00Z`)).replace(/ г\.$/, ' года');
 ---
 
 <section class="mx-auto max-w-[1080px] px-4 py-10">
@@ -17,13 +18,13 @@ const hasOpenSpots = mainShifts.some((s) => s.free > 0);
     <h2 class="text-[24px] md:text-[30px] font-bold text-body leading-tight mb-2">{OUR_CAMP.name} — {OUR_CAMP.niche}</h2>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-body-muted mb-4">
       <span class="inline-flex items-center gap-1 font-semibold text-orange-600"><Icon name="bi:star-fill" class="bi bi-star-fill text-[13px]" aria-hidden="true" /> {OUR_CAMP.rating.toFixed(1)}</span>
-      <span>· {OUR_CAMP.reviews} отзывов на Яндекс.Картах</span>
+      <span>· {OUR_CAMP.reviews} {plural(OUR_CAMP.reviews, ['отзыв', 'отзыва', 'отзывов'])} на Яндекс.Картах, срез на июль 2026</span>
       <span>· работает с {OUR_CAMP.year}</span>
       <span>· {OUR_CAMP.location}</span>
     </div>
-    <p class="text-[16px] text-body-muted leading-relaxed mb-5">Python, AI, Minecraft, Roblox, 3D — каждый из детей 7–15 лет уезжает с собственным IT-проектом. Лицензия Минобрнауки, группы до 8 человек, бассейн, 5-разовое питание, медработник 24/7. {hasOpenSpots ? `Открыты смены ${OPEN_MONTHS_RANGE_NOM}, от ${PRICE_MIN}.` : `На ближайший заезд (${OPEN_MONTHS_RANGE_NOM}) открыт лист ожидания, ориентир ${PRICE_MIN}.`}</p>
+    <p class="text-[16px] text-body-muted leading-relaxed mb-5">В программе для ребят 7–15 лет — Python, AI, Minecraft, Roblox и работа над собственным IT-проектом. Запланированы {SUMMER_2027.length} летние смены по {SUMMER_2027[0].duration} на {SEATS_PER_SHIFT_2027} мест каждая. Ранняя цена — {PRICE_LETO_2027}; даты и условия предварительные до {clarificationDate}.</p>
     <div class="flex flex-wrap gap-3">
-      <a href="/ceny/" class="inline-flex items-center rounded-full bg-orange-500 text-white font-semibold px-5 py-2.5 hover:bg-orange-600 transition-colors">Смены и цены {SEASON_YEAR}</a>
+      <a href="/ceny/" class="inline-flex items-center rounded-full bg-orange-500 text-white font-semibold px-5 py-2.5 hover:bg-orange-600 transition-colors">Смены и цены {summerYear}</a>
       <a href="/otzyvy/" class="inline-flex items-center rounded-full border border-slate-300 text-body font-semibold px-5 py-2.5 hover:border-orange-400 transition-colors">Читать отзывы</a>
     </div>
   </div>
