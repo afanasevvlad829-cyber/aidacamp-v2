@@ -3,8 +3,6 @@ import { defineConfig, fontProviders } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
 import sitemap from '@astrojs/sitemap';
-import compress from '@playform/compress';
-import htmlMinifyCached from './scripts/html-minify-cached.mjs';
 import pruneInlineCss from './scripts/prune-inline-css.mjs';
 import icon from 'astro-icon';
 import { canonicalNodeStandaloneEntry } from './scripts/canonical-node-adapter.mjs';
@@ -16,8 +14,6 @@ import { canonicalNodeStandaloneEntry } from './scripts/canonical-node-adapter.m
 // gen-articles.mjs парсит результат по маркерам-атрибутам (data-rss-strip,
 // data-article-subtitle) и сам нормализует пробелы, поэтому минифицирован вход
 // или нет — ему безразлично.
-const SKIP_COMPRESS = process.env.SKIP_COMPRESS === '1';
-
 export default defineConfig({
   site: 'https://aidacamp.ru',
   adapter: node({ mode: 'standalone' }),
@@ -185,16 +181,6 @@ export default defineConfig({
     // Сначала вырезаем из встроенного <style> правила, которым на странице нечего
     // стилизовать (scripts/prune-inline-css.mjs), потом минифицируем уже урезанное.
     pruneInlineCss(),
-    htmlMinifyCached(),
-    ...(SKIP_COMPRESS ? [] : [compress({
-      CSS: true,
-      HTML: false,
-      JavaScript: true,
-      Image: false,
-      SVG: false,
-      // @playform/pipe матчит строки как RegExp — glob-строка 'metodichki/**' роняет билд («Nothing to repeat»)
-      Exclude: [/metodichki\//, /demo\//],
-    })]),
   ],
   // Шрифты — Fonts API (Astro 6): @font-face, preload и fallback с подогнанными метриками
   // генерирует Astro; в head — <Font cssVariable="--font-inter" />. Файлы в src/assets/fonts

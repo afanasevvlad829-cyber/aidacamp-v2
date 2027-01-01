@@ -36,6 +36,9 @@ node scripts/check-articles.mjs
 echo "==> astro build (проход 2 — пересобирает SSR-бандл с актуальным articles.json)"
 npx astro build
 
+node scripts/extract-svg-sprite.mjs
+node scripts/compress-html.mjs
+
 node -e "
 const fs = require('fs');
 const p = 'dist/client/';
@@ -67,3 +70,4 @@ node scripts/check-internal-links.mjs
 
 node scripts/inject-modulepreload.mjs
 npm run pagefind
+node scripts/precompress-static.mjs
