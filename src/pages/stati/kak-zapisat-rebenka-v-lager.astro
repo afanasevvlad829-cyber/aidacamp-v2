@@ -1,447 +1,82 @@
 ---
-import { Icon } from 'astro-icon/components';
-import { PRICE_S4, SEASON_YEAR } from '../../data/shifts';
 import '../../styles/global.css';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import RelatedPages from '../../components/RelatedPages.astro';
 import ArticleHero from '../../components/ArticleHero.astro';
 import ArticleBottomCta from '../../components/ArticleBottomCta.astro';
-import BlogCTA from '../../components/BlogCTA.astro';
-import RelatedArticlesAuto from '../../components/RelatedArticlesAuto.astro';
+import { SUMMER_2027, SUMMER_2027_DATES_KNOWN_AT, PRICE_LETO_2027, PRICE_LETO_2027_FULL, DEPOSIT_LETO_2027, SEATS_PER_SHIFT_2027 } from '../../data/shifts';
 
-const relatedPages = [
-  { title: "Что взять с собой", url: "/stati/chto-vzyat-v-lager/", icon: "bag-check", description: "Полный чек-лист собранных вещей" },
-  { title: "Документы для лагеря", url: "/stati/dokumenty-dlya-rebenka-v-lager/", icon: "file-earmark-text", description: "Какие справки нужны на заезд" },
-  { title: "Как выбрать IT-лагерь", url: "/stati/kak-vybrat-it-lager/", icon: "laptop", description: "На что смотреть при выборе" },
-  { title: "Лагерь программирования", url: "/lager-programmirovaniya/", icon: "code-slash", description: "АйДаКемп — программирование для подростков в Подмосковье" },
-];
+const year = SUMMER_2027[0].startDate.slice(0, 4);
+const clarificationDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${SUMMER_2027_DATES_KNOWN_AT}T00:00:00Z`));
+const articleText = `Чтобы записать ребёнка на летнюю смену, сначала выберите даты и программу, затем оставьте заявку. Организатор расскажет об условиях, пришлёт договор и список того, что понадобится ребёнку в поездке. Запись ребёнка и подготовка к заезду — разные шаги: медицинские справки обычно собирают ближе к началу смены.
 
-const faqItems = [
-  {
-    question: "Когда лучше всего записывать ребенка на смену?",
-    answer: "Январь–февраль — оптимальное время. Большинство хороших вариантов к апрелю уже заполнены на 70–80%. Популярные смены могут закрыться ещё раньше."
-  },
-  {
-    question: "Где проверить лицензию лагеря?",
-    answer: "На сайте Рособрнадзора (obrnadzor.gov.ru) в разделе «Реестр лицензий». Введите название организации или ИНН. Уточняйте вид деятельности в реестре."
-  },
-  {
-    question: "Можно ли получить налоговый вычет за смену ребенка?",
-    answer: "Да, если у организации есть лицензия на образовательную деятельность. Возврат 13% от образовательной части стоимости. В АйДаКемп лицензия есть — документы для вычета выдаём."
-  },
-  {
-    question: "Какой пакет документов нужен при записи, а что требуется только на заезд?",
-    answer: "При записи: обычно достаточно заявки и договора (+ оплата брони). При заезде потребуются медицинская справка 079у, полис ОМС, свидетельство о рождении (или паспорт с 14 лет), подписанное согласие на обработку данных. Подробный список — в статье о документах для ребенка в лагере."
-  },
-  {
-    question: "Стоит ли обсуждать выбор лагеря с ребёнком?",
-    answer: "Да, особенно если ребёнку больше 8–9 лет. Спросите, чего он ждёт от смены. Ребёнок, которого выслушали заранее, обычно быстрее осваивается на месте."
-  },
-  {
-    question: "Можно ли получить путёвку в лагерь бесплатно через Госуслуги?",
-    answer: "Это отдельная программа: бесплатные и льготные путёвки для отдельных категорий семей оформляют через Госуслуги или региональный портал соцзащиты, а не напрямую у частных лагерей. АйДаКемп — коммерческая организация: запись на платной основе, через заявку на сайте. Налоговый вычет 13% при этом доступен."
-  },
-];
+1. Выберите подходящий формат
+
+Сравните длительность лагеря, возраст участников, распорядок дня, питание и связь с семьёй. Спросите, кто будет рядом с ребёнком и кто отвечает за здоровье. Если ребёнок едет без родителей впервые, обсудите с ребёнком, что ему интересно и что тревожит. Лагерь не выбирают только по красивым фотографиям: прочитайте программу и условия проживания. Для детей важны не только занятия, но и отдых, общение и возможность обратиться к взрослому.
+
+В АйДаКемп на лето ${year} запланированы ${SUMMER_2027.length} смены по ${SUMMER_2027[0].duration} для ребят 7–15 лет. Предварительные даты — с ${SUMMER_2027[0].dates.split(" — ")[0]} по ${SUMMER_2027.at(-1)?.dates.split(" — ")[1]}; даты уточним до ${clarificationDate} ${year} года. Площадка пока уточняется. До основной оплаты попросите адрес, описание комнат и маршрут. Семьям в Москве и области удобно сравнить дорогу после подтверждения места. Ребёнку проще готовиться, когда известен адрес.
+
+2. Проверьте организатора
+
+Перед выбором детского лагеря посмотрите название организации в договоре и данные образовательной лицензии. Уточните, какая деятельность и какие услуги входят в путёвку, кто отвечает за проживание, занятия и безопасность. Как проверить лицензию: портал Рособрнадзора содержит реестр. Новый детский лагерь для ребёнка проверяйте по документам. Правила лагеря уточните до оплаты. Отзывы не заменяют договор. Неясные условия уточните письменно. Особое внимание уделите правилам связи, действиям в случае болезни и порядку возврата.
+
+Ранняя цена летней смены АйДаКемп — ${PRICE_LETO_2027}, полная — ${PRICE_LETO_2027_FULL}. Возвратный депозит ${DEPOSIT_LETO_2027} по договору фиксирует предварительную бронь. На каждую смену запланировано ${SEATS_PER_SHIFT_2027} мест; условия уточнят до ${clarificationDate} ${year} года.
+
+3. Подайте заявку и прочитайте договор
+
+Откройте страницу записи на смену, укажите контакты взрослого и возраст ребёнка. После заявки менеджер уточнит, готов ли ребёнок к поездке, объяснит доступные даты и пришлёт информацию о программе. Проверьте в договоре название исполнителя, стоимость, что входит в оплату, условия возврата и срок внесения основного платежа. Сохраните подтверждение предварительной брони и условия изменения дат или площадки.
+
+Электронная форма удобна для первого обращения, но сохраните копию договора и подтверждение платежа. Если ребёнку нужны особые условия питания или ухода, сообщите об этом до заключения договора. Так команда заранее скажет, может ли обеспечить нужные условия. Заранее запишите контакт команды.
+
+4. Подготовьте документы к поездке
+
+Перечень для конкретной смены запросите у организатора. Уточните, нужны ли оригиналы на всю смену. Обычно нужны документ, удостоверяющий личность ребёнка, данные полиса ОМС и медицинская справка для лагеря. Ребёнку могут понадобиться справки, которые оформляют незадолго до поездки; заранее уточните срок их действия и требования к оформлению. Сложите документы отдельно от вещей и проверьте, кому передавать оригиналы в день прибытия. Уточните правила хранения документов и личных вещей в лагере до заезда. Если ребёнок принимает лекарства, заранее согласуйте порядок их передачи медицинскому работнику.
+
+Расскажите ребёнку, как пройдёт первый день, когда можно связаться с вами и кто поможет, если станет неуютно. Собирайте вещи вместе: так проще вспомнить, где лежат сменная одежда и предметы гигиены. Перед первым заездом обсудите с ребёнком удобное время звонка. Ребёнок легче запоминает правила, которые вы обсудили дома.
+
+
+Что происходит после заявки
+
+Оформить запись можно через электронную форму на сайте. Родителю необходимо проверить телефон для связи: по нему команда уточнит возраст ребёнка, программу и дату. Если ребёнок едет впервые, попросите объяснить, как пройдёт знакомство с группой. Если ребёнок заболел до отъезда, сразу свяжитесь с командой. После подтверждения брони сохраните номер договора и контакт организатора. Команда лагеря пришлёт список вещей и требования к справкам ближе к началу смены. Перед заездом ребёнка уточните маршрут, место встречи и имя сотрудника, который примет документы.
+
+Если планы семьи изменились
+
+Уточните порядок действий, если ребёнок заболел. В договоре найдите политику возврата депозита и основного платежа. Для ребёнка важна спокойная подготовка, поэтому не обещайте поездку как решённую, пока не получили подтверждение места. Если ребёнок передумал, поговорите с ним о причине: иногда помогает новый разговор с вожатым, иногда стоит выбрать другой формат. На портале организации должны быть доступны актуальные контакты. Держите их под рукой дома и в дороге.
+
+Короткая проверка перед поездкой
+
+У вас есть договор, подтверждение оплаты, контакт команды и точный список документов? Запишите дату начала и место встречи после их подтверждения. Сверьте политику возврата и телефон для связи. Если информация о ребёнке в заявке изменилась, сообщите организатору до выезда. В день поездки проверьте документы ребёнка и подпишите вещи. После прибытия в лагерь свяжитесь с командой: уточните, что школьник размещён и знает, к кому обратиться.
+
+АйДаКемп принимает предварительные заявки на лето ${year}. Посмотрите даты и цены, затем заполните форму записи. Команда ответит на вопросы о лагере и программе и сообщит подтверждённую площадку до основной оплаты.`;
+const headings = new Set(['1. Выберите подходящий формат', '2. Проверьте организатора', '3. Подайте заявку и прочитайте договор', '4. Подготовьте документы к поездке', 'Что происходит после заявки', 'Если планы семьи изменились', 'Короткая проверка перед поездкой']);
+const blocks = articleText.trim().split(/\n\s*\n/);
 ---
 
 <Base
-  title={`Как записать ребенка в лагерь: оформление, документы, договор, заезд ${SEASON_YEAR}`}
-  description={`Как записать ребенка в лагерь и оформить заезд: подробная пошаговая инструкция, проверка лицензии, вопросы организатору, какие документы точно нужны для заявки, договор, оплата смены и порядок действий в ${SEASON_YEAR} году.`}
+  hideOrganizationSchema={true}
+  title="Как записать ребенка в лагерь: заявка, заезд, документы | АйДаКемп"
+  description={`Как записать ребенка в лагерь летом ${year} года: выбор смены, заявка, договор, депозит и документы к заезду. Что уточнить до основной оплаты и как подготовиться к поездке.`}
   ogImage="/images/articles/og-kak-zapisat-rebenka-v-lager.jpg"
 >
-  <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify([
-      {
-        "@context": "https://schema.org",
-        "@type": "Article",
-        "headline": `Как записать ребенка в лагерь: инструкция и порядок действий на ${SEASON_YEAR} год`,
-        "description": "Пошаговая инструкция: когда начинать, как проверить лицензию, какие вопросы задать организатору, какие документы собрать на заявку и что обратить внимание в договоре — от выбора формата до оплаты смены.",
-        "author": {"@type": "Person", "name": "Дарья Афанасьева", "url": "https://aidacamp.ru/o-lagere", "sameAs": ["https://aidacamp.ru/o-lagere"]},
-        "publisher": {"@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru", "logo": {"@type": "ImageObject", "url": "https://aidacamp.ru/images/logo.svg"}},
-        "datePublished": "2026-05-15",
-        "dateModified": "2026-07-16",
-        "mainEntityOfPage": {
-          "@type": "WebPage",
-          "@id": "https://aidacamp.ru/stati/kak-zapisat-rebenka-v-lager"
-        }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": faqItems.map(item => ({
-          "@type": "Question",
-          "name": item.question,
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": item.answer
-          }
-        }))
-      }
-    ])} />
-  </Fragment>
   <Header />
-
   <ArticleHero
-    title="Как записать ребенка в детский лагерь: оформление, договор и нужные документы"
-    subtitle="Шесть шагов — от выбора формата смены до подписания договора. Плюс чек-лист и ответы на частые вопросы."
+    title="Как записать ребёнка в лагерь"
+    subtitle="Четыре шага: выбрать смену, проверить условия, оформить бронь и подготовить документы к поездке."
     imageBase="lager-na-leto-2026"
     imageAlt="Школьники на занятии в летнем лагере"
-    readTime="6 мин чтения"
-    breadcrumbsLast="Запись ребенка в лагерь"
-    daryaQuote="Первый раз я начала искать смену в мае — и потеряла почти все нормальные варианты. Теперь всегда смотрю в январе, а в феврале уже бронирую. Хорошие места заканчиваются быстрее, чем кажется."
+    readTime="5 мин чтения"
+    breadcrumbsLast="Запись ребёнка в лагерь"
   />
-
-  <main id="main-content" class="mx-auto max-w-[860px] px-4 pt-8 pb-0 md:pt-12">
-    <article>
-
-      <div class="mb-10">
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          Оформить путёвку в детский лагерь — не просто заполнить форму на сайте. Важно выбрать формат смены, проверить документы организатора, задать правильные вопросы, собрать пакет справок и заранее обсудить смену с ребёнком. Разбираем всё по шагам, без лишних ошибок.
-        </p>
-      </div>
-
-      <!-- Когда начинать -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Когда начинать: январь — февраль, не позже
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Это не преувеличение. Популярные смены в хороших местах заполняются за 3–4 месяца до старта. К маю от лучших вариантов на июнь и начало июля зачастую остаются только свободные места в слабых сменах или у малоизвестных организаторов.
-        </p>
-        <div class="mt-4 bg-orange-50 border border-orange-200 rounded-2xl p-5 flex items-start gap-4">
-          <Icon name="bi:calendar-event" class="bi bi-calendar-event text-orange-400 text-[22px] shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <div class="text-base font-bold text-slate-900 mb-1">Оптимальный план</div>
-            <div class="text-base text-slate-700 leading-[1.6]">
-              Январь — смотрите варианты и задаёте вопросы. Февраль — бронируете место и платите предоплату. Апрель–май — собираете справки. За неделю до смены — финальная сборка.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Шаг 1 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 1. Выбрать формат смены для ребенка
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Три основных формата летнего отдыха для детей — и у каждого свои плюсы:
-        </p>
-        <div class="flex flex-col gap-4 mb-4">
-          <div class="bg-slate-50 rounded-2xl p-5">
-            <div class="flex items-center gap-2 mb-2">
-              <Icon name="bi:sun-fill" class="bi bi-sun-fill text-orange-400 text-[18px]" aria-hidden="true" />
-              <span class="text-base font-bold text-slate-900">Дневной формат</span>
-            </div>
-            <p class="text-base text-slate-600 leading-[1.6]">Ребенок приходит утром и уходит вечером домой. Подходит для тех, кто не готов к ночёвкам или живёт рядом. Дешевле, но и погружение в программу меньше — нет вечерних мероприятий и командной жизни.</p>
-          </div>
-          <div class="bg-slate-50 rounded-2xl p-5">
-            <div class="flex items-center gap-2 mb-2">
-              <Icon name="bi:tree-fill" class="bi bi-tree-fill text-green-500 text-[18px]" aria-hidden="true" />
-              <span class="text-base font-bold text-slate-900">Загородный лагерь</span>
-            </div>
-            <p class="text-base text-slate-600 leading-[1.6]">Классический лагерь: несколько дней или недель вдали от города. Полное погружение в программу, природа, командная жизнь. Требует, чтобы ребёнок был готов к самостоятельности. Для первого раза лучше выбирать смены 7–10 дней.</p>
-          </div>
-          <div class="bg-slate-50 rounded-2xl p-5">
-            <div class="flex items-center gap-2 mb-2">
-              <Icon name="bi:laptop" class="bi bi-laptop text-blue-500 text-[18px]" aria-hidden="true" />
-              <span class="text-base font-bold text-slate-900">Тематическая смена</span>
-            </div>
-            <p class="text-base text-slate-600 leading-[1.6]">Смена с конкретной специализацией: IT, робототехника, языки, спорт, творчество. Ребёнок занимается тем, что ему интересно — и не скучает. Самый высокий уровень вовлечённости из всех форматов.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Шаг 2 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 2. Проверить лицензию Минобрнауки
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Это не формальность — это базовая проверка, которую пропускают многие. Лицензия на образовательную деятельность означает, что лагерь прошёл государственную проверку: программа, педагоги, условия соответствуют требованиям.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Без лицензии невозможно оформить налоговый вычет 13% от стоимости смены. Для смены в {PRICE_S4} это возврат около 4 800 ₽ — не мелочь.
-        </p>
-        <div class="mt-4 bg-blue-50 border border-blue-200 rounded-2xl p-5 flex items-start gap-4">
-          <Icon name="bi:info-circle-fill" class="bi bi-info-circle-fill text-blue-400 text-[22px] shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <div class="text-base font-bold text-slate-900 mb-1">каким образом проверить</div>
-            <div class="text-base text-slate-700 leading-[1.6]">
-              Зайдите на сайт Рособрнадзора (obrnadzor.gov.ru) → «Реестр лицензий». Введите название организации или ИНН — они должны быть на сайте лагеря или в договоре. Лицензия выдаётся юрлицу, не «лагерю» каким образом бренду — ищите полное название ООО или ИП.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Шаг 3 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 3. Изучить отзывы на Яндекс.Картах и 2GIS
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Отзывы на собственном сайте — не показатель: их выбирает сам лагерь. Яндекс.Карты и 2GIS сложнее накрутить, и там больше живых историй от родителей.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          На что обращать внимание:
-        </p>
-        <ul class="flex flex-col gap-3 mb-4">
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Средняя оценка 4.5 и выше</strong> — хороший ориентир. Ниже 4.2 — стоит насторожиться.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>каким образом организатор отвечает на негатив</strong> — важнее самого негатива. Если отвечают по делу и предлагают решение — это признак зрелой организации.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Паттерн негативных отзывов</strong> — если несколько разных людей пишут об одном и том же (еда, дисциплина, связь) — это не случайность.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Фото от реальных родителей</strong> — не постановочные съёмки с сайта, а живые снимки из Telegram-чата родителей или историй в соцсетях.</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Шаг 4 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 4. Связаться с организатором — 5 вопросов, которые надо задать
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Звонок или переписка с менеджером — это не только способ получить информацию. Это ещё и тест: как быстро отвечают, насколько конкретны ответы. Организатор с хаотичной коммуникацией на этапе продаж не станет лучше в смену — это прямой показатель того, как будут решать вопросы детей во время смены.
-        </p>
-        <div class="flex flex-col gap-3 mb-4">
-          <div class="flex gap-3 items-start bg-slate-50 rounded-xl p-4">
-            <span class="shrink-0 w-7 h-7 rounded-full bg-primary text-white text-base font-bold flex items-center justify-center mt-0.5">1</span>
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Какое соотношение вожатых и ребят в группе?</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Норма — 1 вожатый на 6–8 детей. Больше 10 детей — стоит уточнить, как строится работа.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start bg-slate-50 rounded-xl p-4">
-            <span class="shrink-0 w-7 h-7 rounded-full bg-primary text-white text-base font-bold flex items-center justify-center mt-0.5">2</span>
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Есть ли медработник на территории круглосуточно?</p>
-              <p class="text-base text-slate-600 leading-[1.6]">«Медик по вызову» — это не то же самое. Уточните: живёт ли он на базе в течение смены.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start bg-slate-50 rounded-xl p-4">
-            <span class="shrink-0 w-7 h-7 rounded-full bg-primary text-white text-base font-bold flex items-center justify-center mt-0.5">3</span>
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Как организована связь с ребенком?</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Ежедневные фото в Telegram-канале, расписание звонков, имя куратора — это признак открытости. Расплывчатое «созвонитесь когда захотите» — нет.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start bg-slate-50 rounded-xl p-4">
-            <span class="shrink-0 w-7 h-7 rounded-full bg-primary text-white text-base font-bold flex items-center justify-center mt-0.5">4</span>
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Что конкретно происходит каждый день по программе?</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Попросите расписание или хотя бы описание типичного дня. «Творческое развитие и командная работа» — не ответ.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start bg-slate-50 rounded-xl p-4">
-            <span class="shrink-0 w-7 h-7 rounded-full bg-primary text-white text-base font-bold flex items-center justify-center mt-0.5">5</span>
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Что будет, если смена не понравится ребенку — условия возврата?</p>
-              <p class="text-base text-slate-600 leading-[1.6]">В хорошем договоре условия возврата прописаны заранее. Размытые формулировки «разберёмся» — повод перечитать его внимательно.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Шаг 5 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 5. Собрать пакет документов
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Пакет документов лучше начать собирать за 3–4 недели до смены — в пик сезона педиатры загружены и записи может не быть. Бронь — в некоторых организациях её называют путёвкой — обычно оформляют до получения всех справок: большинство организаторов принимают предоплату заранее. Вот какие бумаги обычно требуются почти всем организаторам:
-        </p>
-        <ul class="flex flex-col gap-3 mb-4">
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong><a href="/stati/spravki-dlya-lagera/" class="text-primary font-semibold hover:underline">Медицинская справка по форме 079у</a></strong> — для загородной смены. Оформляется педиатром, действует 90 дней. Нужна запись об отсутствии контакта с инфекционными больными.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Полис ОМС</strong> — оригинал. Без него заселение невозможно физически.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Свидетельство о рождении</strong> (до 14 лет) или <strong>паспорт</strong> (после 14 лет).</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Карта прививок ребенка</strong> — многие организаторы просят привезти её на заезд. Возьмите с собой на всякий случай.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Договор с организатором</strong> — выдаётся при оплате. Обычно родитель привозит его на заезд.</span>
-          </li>
-          <li class="flex items-start gap-2.5">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span class="text-[16px] text-slate-700"><strong>Согласие на обработку персональных данных</strong> — бланк присылает организатор, подписывается при заезде.</span>
-          </li>
-        </ul>
-        <p class="text-base text-slate-500 leading-[1.6]">Подробный список с пояснениями — в статье <a href="/stati/dokumenty-dlya-rebenka-v-lager/" class="text-primary font-semibold hover:underline">документы для ребенка в лагерь</a>.</p>
-      </div>
-
-      <!-- Шаг 6 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 6. Оплата и договор — на что обратить внимание
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Прочитайте договор целиком — особенно мелкий шрифт, ведь от него зависит комфорт детей на смене. Несколько пунктов, которые стоит найти до подписи:
-        </p>
-        <div class="flex flex-col gap-4 mb-4">
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:exclamation-triangle-fill" class="bi bi-exclamation-triangle-fill text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Условия возврата при отказе</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Сколько вернут, если отказаться за 30, 14, 7 дней до смены? Некоторые организаторы удерживают 30–50% предоплаты даже при отказе за месяц — это законно, но лучше знать заранее.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:exclamation-triangle-fill" class="bi bi-exclamation-triangle-fill text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Что входит в стоимость</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Питание, трансфер, материалы для занятий — уточните, что включено, а что доплачивается отдельно. Иначе сюрприз придёт на этапе финального расчёта.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:exclamation-triangle-fill" class="bi bi-exclamation-triangle-fill text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Реквизиты для налогового вычета</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Для вычета нужен пакет документов: договор с ИНН и реквизитами организации, а также чек или справка об оплате. Попросите их при оформлении — восстановить их потом сложнее.</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:exclamation-triangle-fill" class="bi bi-exclamation-triangle-fill text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p class="text-base font-semibold text-slate-900 mb-1">Способ оплаты</p>
-              <p class="text-base text-slate-600 leading-[1.6]">Оплата на карту физлицу (не на расчётный счёт организации) — тревожный сигнал. Надёжный организатор принимает оплату официально.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Шаг 7 -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Шаг 7. Что происходит после записи — и до самого заезда
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          После оплаты и подписания договора активных действий почти не остаётся — но несколько шагов ещё впереди. Обычно менеджер лагеря присылает подтверждение брони и короткий список того, что нужно сделать до старта смены: собрать справки, уточнить дату заезда, сохранить контакты куратора отряда.
-        </p>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          На самом заезде детей чаще всего встречает вожатый отряда: сверяет всё с документами, провожает до корпуса и знакомит с распорядком дня. В хороших местах в этот же день в родительском чате появляется первое фото — и сразу понятно, что ребёнок доехал и уже осваивается.
-        </p>
-      </div>
-
-      <!-- Чек-лист -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Финальный чек-лист: всё по шагам
-          </h2>
-        </div>
-        <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Если вы готовы оформить путёвку прямо сейчас — сверьтесь со списком ниже, чтобы ничего не упустить перед заездом.
-        </p>
-        <div class="space-y-3">
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600">Начать поиск в январе–феврале, не позже</p>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600">Проверить лицензию в реестре Рособрнадзора</p>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600">Прочитать отзывы на Яндекс.Картах и 2GIS</p>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600">Прочитать договор: возврат, состав цены, реквизиты</p>
-          </div>
-          <div class="flex gap-3 items-start">
-            <Icon name="bi:check-lg" class="bi bi-check-lg text-orange-400 text-[18px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600">Подготовить полный комплект документов на ребенка: справка, полис, свидетельство, прививки, договор</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- FAQ -->
-      <div class="mb-8 pt-2">
-        <div class="flex items-center gap-2 mb-6">
-          <div class="list-accent-dot"></div>
-          <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Частые вопросы
-          </h2>
-        </div>
-        <div class="flex flex-col gap-4">
-          {faqItems.map((item) => (
-            <div class="bg-slate-50 rounded-2xl p-5">
-              <p class="text-base font-bold text-slate-900 mb-2">{item.question}</p>
-              <p class="text-base text-slate-600 leading-[1.6]">{item.answer}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-8">
-        Если чек-лист пройден и вопросы закрыты, оставьте заявку на сайте или позвоните менеджеру. Оформите путёвку и приезжайте на заезд.
-      </p>
-
-      <BlogCTA />
+  <main id="main-content" class="mx-auto max-w-[860px] px-4 py-10 md:py-12">
+    <article class="space-y-5 text-base leading-[1.7] text-slate-700">
+      {blocks.map((block) => headings.has(block)
+        ? <h2 class="pt-4 text-2xl font-bold leading-tight text-slate-900">{block}</h2>
+        : <p>{block}</p>
+      )}
+      <p>Посмотрите <a href="/ceny/" class="text-primary underline">даты и цены</a> или <a href="/zapisatsya/" class="text-primary underline">оставьте заявку</a> на предварительную бронь.</p>
     </article>
   </main>
-
-  <section class="mx-auto max-w-[780px] px-4 py-6 space-y-3">
-    <h2 class="text-[22px] font-bold text-body">Чек-лист перед подачей заявки</h2>
-    <p class="text-[16px] leading-[1.7] text-body-muted">Чтобы записать школьника в лагерь без спешки, подготовьте копии документов школьника, справку ребенка, телефоны родителей ребенка и пожелания по расселению ребенка, уточните особенности здоровья ребенка и выберите подходящую программу лагеря — тогда оформление ребенка пройдёт за пару минут.</p>
-    <p class="text-[16px] leading-[1.7] text-body-muted">Спокойная подготовка перед оформлением помогает избежать лишней суеты. Расскажите ребёнку, как будет устроен день на смене, соберите вместе необходимые вещи по чек-листу и уточните контакты куратора. Когда ребёнок понимает порядок заезда, адаптация в лагере проходит мягко, а родителям проще контролировать статус документов и готовность ребёнка к поездке на каждом этапе подготовки к смене в лагере.</p>
-    <p class="text-[16px] leading-[1.7] text-body-muted">Заранее уточните медицинские требования: это поможет ребёнку спокойно пройти медосмотр, а родителям — вовремя подготовить справки для ребёнка и передать их куратору.</p>
-  </section>
-
-  <ArticleBottomCta
-    bookingTitle="Оформить путёвку в АйДаКемп"
-    bookingSubtitle={`Лицензия Минобрнауки, группы до 8 человек, медработник на территории, ежедневные фото родителям.`}
-  />
-
-  <RelatedPages title="Полезные страницы" pages={relatedPages} />
-  <RelatedArticlesAuto />
+  <ArticleBottomCta bookingTitle="Уточнить условия летней смены" bookingSubtitle="Ответим на вопросы о программе, документах и предварительной брони. Площадку сообщим до основной оплаты." />
   <Footer />
 </Base>
