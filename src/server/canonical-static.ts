@@ -1,3 +1,4 @@
+import url from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -60,4 +61,47 @@ export function canonicalTrailingSlashLocation(requestUrl: string, clientDir: st
   if (!isDirectory || !hasIndexHtml(filePath)) return null;
 
   return `${urlPath}/${urlQuery === null ? '' : `?${urlQuery}`}`;
+}
+
+function appendForwardSlash(value: string): string {
+  return value.endsWith('/') ? value : `${value}/`;
+}
+
+export interface ClientDirOptions {
+  client: string;
+  server: string;
+}
+
+/**
+ * Resolves the runtime client directory from @astrojs/node adapter options.
+ * Supports both Astro 7.5+ portable relative paths (client: '../client', server: 'server')
+ * and legacy absolute file:// URLs.
+ */
+export function resolveClientDir(adapterOptions: ClientDirOptions, entryModuleUrl: string): string {
+  const isLegacyFileUrl =
+    adapterOptions.client.startsWith('file:') && adapterOptions.server.startsWith('file:');
+
+  const relativeClient = isLegacyFileUrl
+    ? path.relative(
+        url.fileURLToPath(new URL(adapterOptions.server)),
+        url.fileURLToPath(new URL(adapterOptions.client)),
+      )
+    : adapterOptions.client;
+
+  const serverFolder = (
+    isLegacyFileUrl ? path.basename(adapterOptions.server) : adapterOptions.server
+  ).replace(/\/+$/, '');
+
+  let serverEntryFolderURL = path.dirname(entryModuleUrl);
+  let previous = '';
+  while (!serverEntryFolderURL.endsWith(`/${serverFolder}`)) {
+    if (serverEntryFolderURL === previous) {
+      throw new Error(`Could not find server directory "${serverFolder}" from "${entryModuleUrl}"`);
+    }
+    previous = serverEntryFolderURL;
+    serverEntryFolderURL = path.dirname(serverEntryFolderURL);
+  }
+
+  const serverEntryURL = `${serverEntryFolderURL}/entry.mjs`;
+  return url.fileURLToPath(new URL(appendForwardSlash(relativeClient), serverEntryURL));
 }

@@ -1,21 +1,12 @@
 name: Deploy aidacamp.ru (dev-стенд → промоут → прод)
 
-# Автовыкат в восстановленной инфраструктуре (09.11.2026). Поток:
-#   push в dev → deploy-dev  (сборка + выкат на dev-стенд Атласа + smoke)
-#              → promote      (fast-forward main ← dev, тем же SHA)
-#              → deploy-prod  (тот же артефакт с Атласа → Буран, health, автооткат)
-# Триггер — ТОЛЬКО push в dev (слияние PR). push в main выкат не запускает.
-#
-# Приёмник выката — aida-deploy-recv (репо aidacamp-ops, buran/opt/aida-deploy): ключ
-# DEPLOY_SSH_KEY привязан на хостах к одной команде и одному сайту, произвольного shell нет.
-# Релиз = каталог /…/releases/aidacamp/r/<sha>, переключение ссылкой current + рестарт
-# контейнера + проверка + автооткат на предыдущий релиз при красном health.
-# Артефакт собирается один раз (deploy-dev) и едет в прод ровно тем же архивом.
-#
-# Адреса: dev-стенд http://192.168.1.43:18201/ (Атлас), прод http://192.168.1.147:18088/ (Буран, LAN).
-# Релиз — рабочее дерево с prod-зависимостями (Astro SSR); секреты и DATABASE_URL живут в site.env на Буране,
-# в артефакт не попадают. Dev-стенд ходит в свою копию БД на Атласе (aida-dev-aidacamp-db), не в прод-базу.
-# Имя job'а прода — ровно `deploy-prod`: по нему evergreen-refresh.yml находит последний успешный выкат. Публичный DNS сайта сейчас указывает на мёртвый IP — выкат от DNS не зависит.
+# Автовыкат одной джобой:
+#   push в dev → готовый slim-релиз из quality-gate (по дереву файлов) или сборка + stage-prod-node-modules
+#              → dev-стенд Атласа (sha256 + activate + smoke)
+#              → fast-forward main ← dev тем же SHA
+#              → тот же архив на Буран (sha256 + activate + health + автооткат + smoke).
+# Имя job'а прод-выката — ровно `deploy-prod`: по нему evergreen-refresh.yml находит
+# последний успешный прод-деплой (при skip_prod=true работает отдельная джоба deploy-dev-only).
 
 on:
   push:
@@ -43,25 +34,29 @@ permissions:
 env:
   ATLAS: vlad@192.168.1.43
   BURAN: aida@192.168.1.147
-  # публичные ключи хостов (ssh-keyscan 09.11.2026)
+  NPM_CONFIG_FETCH_RETRIES: '6'
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: '15000'
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: '120000'
+  NPM_CONFIG_FETCH_TIMEOUT: '120000'
   KNOWN_HOSTS: |
     192.168.1.147 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINEe7bGAWpR4XpJ9KLAv0sUiV8c+N6ZrGSp12HdjJsol
     192.168.1.43 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKS3F2Ni8zwBdU9J8oy8EvJ5KHw/1hT8z7l4MzkrtwgX
 
 jobs:
-  deploy-dev:
-    name: Сборка + dev-стенд (Атлас) + smoke
+  deploy-prod:
+    name: deploy-prod
+    if: ${{ format('{0}', inputs.skip_prod) != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - name: Checkout (git)
         env:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           GIT_REF: ${{ github.ref }}
-          GIT_SHA: ${{ github.sha }}
-          EXPECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECT_SHA: ${{ github.sha }}
           TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git config --global --add safe.directory "$PWD"
           git init -q .
           git remote add origin "$REPO_URL" 2>/dev/null || git remote set-url origin "$REPO_URL"
@@ -70,7 +65,8 @@ jobs:
           git checkout -q --force refs/ci/target
           got=$(git rev-parse HEAD)
           if [ -n "$EXPECT_SHA" ] && [ "$got" != "$EXPECT_SHA" ]; then echo "::error::checkout $got, а событие про $EXPECT_SHA"; exit 1; fi
-          echo "checked out $(git rev-parse HEAD) (ref $GIT_REF, event sha $GIT_SHA)"
+          echo "GIT_COMMIT_SHA=$got" >> "$GITHUB_ENV"
+          echo "checked out $got"
 
       - name: SSH-ключ
         env:
@@ -81,37 +77,97 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: Сборка
-        if: ${{ !inputs.reuse_atlas }}
+      - name: Готовый релиз или сборка
+        id: plan
+        if: ${{ format('{0}', inputs.reuse_atlas) != 'true' }}
         run: |
           set -euo pipefail
-          npm ci --prefer-offline --no-audit --no-fund
-          NODE_OPTIONS=--max-old-space-size=3072 npm run build --silent
+          tree=$(git rev-parse 'HEAD^{tree}')
+          build_day=$(date -u +%Y-%m-%d)
+          evg_sig=$(python3 scripts/evergreen-state.py "$build_day" | sha256sum | awk '{print substr($1,1,12)}')
+          art_key="${tree}-${build_day}-${evg_sig}"
+          art=/ci-artifacts/aidacamp/$art_key.tgz
+          # Переиспользуем кэш quality-gate только на push в dev и только за сегодняшний UTC-день + evergreen-сигнатуру.
+          # workflow_dispatch (включая evergreen-refresh.yml и ручную пересборку) всегда собирает заново.
+          if [ "${{ github.event_name }}" = "push" ] && [ -f "$art" ]; then
+            echo "RELEASE_TGZ=$art" >> "$GITHUB_ENV"
+            if [ -f "/ci-artifacts/aidacamp/$art_key.sha256" ]; then
+              echo "RELEASE_SHA256=/ci-artifacts/aidacamp/$art_key.sha256" >> "$GITHUB_ENV"
+            fi
+            echo "Готовый релиз из quality-gate: $art"
+            echo "mode=artifact" >> "$GITHUB_OUTPUT"
+          else
+            echo "RELEASE_TGZ=$RUNNER_TEMP/release.tgz" >> "$GITHUB_ENV"
+            echo "RELEASE_SHA256=$RUNNER_TEMP/release.sha256" >> "$GITHUB_ENV"
+            echo "Сборка с нуля (event=${{ github.event_name }}, ключ=$art_key)"
+            echo "mode=build" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Сборка и упаковка slim-релиза
+        if: ${{ format('{0}', inputs.reuse_atlas) != 'true' && steps.plan.outputs.mode == 'build' }}
+        run: |
+          set -euo pipefail
+          npm_config_registry=https://registry.npmjs.org npm ci --prefer-offline --no-audit --no-fund
+          NODE_OPTIONS=--max-old-space-size=4096 SKIP_ASTRO_CHECK=1 npm run build
           test -f dist/server/entry.mjs && test -d dist/client
-          npm prune --omit=dev --no-audit --no-fund
-          tar --exclude=.git --exclude=.github --exclude='test-results' --exclude=node_modules/.cache --exclude='dist.bak*' \
-            --exclude='./_notes' --exclude='./.agents' --exclude='./etl-export' --exclude='./archive' --exclude='./reports' \
-            -czf "$RUNNER_TEMP/release.tgz" .
-          ls -la "$RUNNER_TEMP/release.tgz"
+          sha256sum ./dist/client/index.html ./dist/client/stati/index.html ./dist/server/entry.mjs > "$RELEASE_SHA256"
+          stage="$RUNNER_TEMP/release-stage"
+          node scripts/stage-prod-node-modules.mjs --out "$stage"
+          if command -v pigz >/dev/null 2>&1; then
+            tar -I 'pigz -1' -cf "$RELEASE_TGZ" ./dist ./package.json -C "$stage" ./node_modules
+          else
+            tar -I 'gzip -1' -cf "$RELEASE_TGZ" ./dist ./package.json -C "$stage" ./node_modules
+          fi
+          rm -rf "$stage"
+          ls -lh "$RELEASE_TGZ"
 
-      - name: Выкат на dev-стенд
-        if: ${{ !inputs.reuse_atlas }}
+      - name: Контрольные суммы артефакта
+        if: ${{ format('{0}', inputs.reuse_atlas) != 'true' }}
+        run: |
+          set -euo pipefail
+          if [ -n "${RELEASE_SHA256:-}" ] && [ -f "$RELEASE_SHA256" ]; then
+            sums=$(cat "$RELEASE_SHA256")
+          else
+            tmp="$RUNNER_TEMP/check-sums"
+            mkdir -p "$tmp"
+            tar -xzf "$RELEASE_TGZ" -C "$tmp" ./dist/client/index.html ./dist/client/stati/index.html ./dist/server/entry.mjs
+            sums=$(cd "$tmp" && sha256sum ./dist/client/index.html ./dist/client/stati/index.html ./dist/server/entry.mjs)
+            rm -rf "$tmp"
+          fi
+          idx_sha=$(awk '$2=="./dist/client/index.html"||$2=="dist/client/index.html"{print $1}' <<<"$sums")
+          ent_sha=$(awk '$2=="./dist/server/entry.mjs"||$2=="dist/server/entry.mjs"{print $1}' <<<"$sums")
+          test -n "$idx_sha" && test -n "$ent_sha"
+          echo "EXPECTED_INDEX_SHA=$idx_sha" >> "$GITHUB_ENV"
+          echo "EXPECTED_ENTRY_SHA=$ent_sha" >> "$GITHUB_ENV"
+          echo "index=$idx_sha entry=$ent_sha"
+
+      - name: Выкат на dev-стенд (Атлас)
+        if: ${{ format('{0}', inputs.reuse_atlas) != 'true' }}
         run: |
           set -euo pipefail
           SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
-          $SSH "$ATLAS" "upload ${GITHUB_SHA}" < "$RUNNER_TEMP/release.tgz"
-          $SSH "$ATLAS" "activate ${GITHUB_SHA}"
+          $SSH "$ATLAS" "upload ${GIT_COMMIT_SHA}" < "$RELEASE_TGZ"
+          atlas_sums=$($SSH "$ATLAS" "sha256 ${GIT_COMMIT_SHA} dist/client/index.html dist/server/entry.mjs")
+          echo "$atlas_sums"
+          grep -qx "${EXPECTED_INDEX_SHA}  dist/client/index.html" <<<"$atlas_sums"
+          grep -qx "${EXPECTED_ENTRY_SHA}  dist/server/entry.mjs" <<<"$atlas_sums"
+          $SSH "$ATLAS" "activate ${GIT_COMMIT_SHA}"
 
-      - name: Проверка готового релиза на Атласе (reuse_atlas)
-        if: ${{ inputs.reuse_atlas }}
+      - name: Активация готового релиза на Атласе (reuse_atlas)
+        if: ${{ format('{0}', inputs.reuse_atlas) == 'true' }}
         run: |
           set -euo pipefail
           SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
-          $SSH "$ATLAS" "activate ${GITHUB_SHA}"
+          $SSH "$ATLAS" "activate ${GIT_COMMIT_SHA}"
 
       - name: Smoke dev-стенда
         run: |
           set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
+          st=$($SSH "$ATLAS" "status")
+          echo "$st"
+          grep -q "current=${GIT_COMMIT_SHA}" <<<"$st"
+          grep -q "health=OK" <<<"$st"
           base=http://192.168.1.43:18201
           for p in / /stati/ /robots.txt ; do
             code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$base$p")
@@ -119,65 +175,41 @@ jobs:
           done
           body=$(curl -fsS --max-time 15 "$base/")
           grep -qi '<title' <<<"$body"
-          echo "Стенд собран из ${GITHUB_SHA}"
+          echo "Стенд собран из ${GIT_COMMIT_SHA}"
 
-  promote:
-    name: Fast-forward main ← dev
-    needs: deploy-dev
-    if: ${{ !inputs.skip_prod }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout (git)
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
-          GIT_REF: ${{ github.ref }}
-          GIT_SHA: ${{ github.sha }}
-          EXPECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          TOKEN: ${{ github.token }}
-        run: |
-          git config --global --add safe.directory "$PWD"
-          git init -q .
-          git remote add origin "$REPO_URL" 2>/dev/null || git remote set-url origin "$REPO_URL"
-          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          git fetch -q --no-tags --depth 500 origin "+$GIT_REF:refs/ci/target"
-          git checkout -q --force refs/ci/target
-          got=$(git rev-parse HEAD)
-          if [ -n "$EXPECT_SHA" ] && [ "$got" != "$EXPECT_SHA" ]; then echo "::error::checkout $got, а событие про $EXPECT_SHA"; exit 1; fi
-          echo "checked out $(git rev-parse HEAD) (ref $GIT_REF, event sha $GIT_SHA)"
-      # main получает РОВНО тот SHA, что прошёл smoke. Без форса: если main не предок dev —
-      # это стоп-сигнал (нужен back-merge), а не тихая перезапись.
       - name: Fast-forward main ← dev
         run: |
           set -euo pipefail
-          git fetch origin main dev
+          git fetch -q --no-tags --filter=blob:none --depth=500 origin main dev 2>/dev/null || git fetch -q --no-tags --depth=500 origin main dev
+          dev_sha=$(git rev-parse origin/dev)
+          if [ "$GIT_COMMIT_SHA" != "$dev_sha" ]; then
+            echo "::error::GIT_COMMIT_SHA ($GIT_COMMIT_SHA) != origin/dev ($dev_sha) — промоут остановлен"
+            exit 1
+          fi
           if ! git merge-base --is-ancestor origin/main origin/dev; then
             echo "::error::main не предок dev — fast-forward невозможен (нужен back-merge main→dev)"
             exit 1
           fi
-          git push origin "${GITHUB_SHA}:refs/heads/main"
+          git push origin "${GIT_COMMIT_SHA}:refs/heads/main"
 
-  deploy-prod:
-    name: deploy-prod
-    needs: promote
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: SSH-ключ
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      - name: Артефакт Атлас → Буран и активация
+      - name: Выкат на прод (Буран) — тот же артефакт, health, автооткат
         run: |
           set -euo pipefail
           SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
-          $SSH "$ATLAS" "export ${GITHUB_SHA}" | $SSH "$BURAN" "upload ${GITHUB_SHA}"
-          # activate сам откатывается на предыдущий релиз при красном health и возвращает код 1
-          $SSH "$BURAN" "activate ${GITHUB_SHA}"
+          if [ "${{ format('{0}', inputs.reuse_atlas) }}" = "true" ]; then
+            $SSH "$ATLAS" "export ${GIT_COMMIT_SHA}" | $SSH "$BURAN" "upload ${GIT_COMMIT_SHA}"
+          else
+            $SSH "$BURAN" "upload ${GIT_COMMIT_SHA}" < "$RELEASE_TGZ"
+            buran_sums=$($SSH "$BURAN" "sha256 ${GIT_COMMIT_SHA} dist/client/index.html dist/server/entry.mjs")
+            echo "$buran_sums"
+            grep -qx "${EXPECTED_INDEX_SHA}  dist/client/index.html" <<<"$buran_sums"
+            grep -qx "${EXPECTED_ENTRY_SHA}  dist/server/entry.mjs" <<<"$buran_sums"
+          fi
+          $SSH "$BURAN" "activate ${GIT_COMMIT_SHA}"
+          st=$($SSH "$BURAN" "status")
+          echo "$st"
+          grep -q "current=${GIT_COMMIT_SHA}" <<<"$st"
+          grep -q "health=OK" <<<"$st"
 
       - name: Smoke прода
         run: |
@@ -187,4 +219,72 @@ jobs:
             code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$base$p")
             echo "prod $p -> $code"; [ "$code" = 200 ]
           done
-          echo "Прод aidacamp.ru (LAN) на ${GITHUB_SHA}"
+          echo "Прод aidacamp.ru (LAN) на ${GIT_COMMIT_SHA}"
+
+  deploy-dev-only:
+    name: deploy-dev-only (skip_prod)
+    if: ${{ format('{0}', inputs.skip_prod) == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (git)
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          GIT_REF: ${{ github.ref }}
+          EXPECT_SHA: ${{ github.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git init -q .
+          git remote add origin "$REPO_URL" 2>/dev/null || git remote set-url origin "$REPO_URL"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --no-tags --depth 1 origin "+$GIT_REF:refs/ci/target"
+          git checkout -q --force refs/ci/target
+          got=$(git rev-parse HEAD)
+          if [ -n "$EXPECT_SHA" ] && [ "$got" != "$EXPECT_SHA" ]; then echo "::error::checkout $got, а событие про $EXPECT_SHA"; exit 1; fi
+          echo "GIT_COMMIT_SHA=$got" >> "$GITHUB_ENV"
+
+      - name: SSH-ключ
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Выкат только на dev-стенд (Атлас)
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
+          if [ "${{ format('{0}', inputs.reuse_atlas) }}" = "true" ]; then
+            $SSH "$ATLAS" "activate ${GIT_COMMIT_SHA}"
+          else
+            tree=$(git rev-parse 'HEAD^{tree}')
+            build_day=$(date -u +%Y-%m-%d)
+            evg_sig=$(python3 scripts/evergreen-state.py "$build_day" | sha256sum | awk '{print substr($1,1,12)}')
+            art="/ci-artifacts/aidacamp/${tree}-${build_day}-${evg_sig}.tgz"
+            if [ "${{ github.event_name }}" = "push" ] && [ -f "$art" ]; then
+              tgz="$art"
+            else
+              npm_config_registry=https://registry.npmjs.org npm ci --prefer-offline --no-audit --no-fund
+              NODE_OPTIONS=--max-old-space-size=4096 SKIP_ASTRO_CHECK=1 npm run build
+              stage="$RUNNER_TEMP/release-stage"
+              node scripts/stage-prod-node-modules.mjs --out "$stage"
+              tgz="$RUNNER_TEMP/release.tgz"
+              if command -v pigz >/dev/null 2>&1; then
+                tar -I 'pigz -1' -cf "$tgz" ./dist ./package.json -C "$stage" ./node_modules
+              else
+                tar -I 'gzip -1' -cf "$tgz" ./dist ./package.json -C "$stage" ./node_modules
+              fi
+              rm -rf "$stage"
+            fi
+            $SSH "$ATLAS" "upload ${GIT_COMMIT_SHA}" < "$tgz"
+            $SSH "$ATLAS" "activate ${GIT_COMMIT_SHA}"
+          fi
+          base=http://192.168.1.43:18201
+          for p in / /stati/ /robots.txt ; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$base$p")
+            echo "dev $p -> $code"; [ "$code" = 200 ]
+          done

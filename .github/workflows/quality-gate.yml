@@ -1,17 +1,5 @@
 name: Quality Gate
 
-# push:[main] намеренно убран (2026-07-26). main получает коммиты ТОЛЬКО через
-# job `promote` в deploy.yml — fast-forward уже провалидированного SHA с dev.
-# GitHub Checks привязаны к SHA, а не к ветке: тот же коммит уже получил
-# зелёный `quality` секундами раньше при пуше в dev, повторный прогон на main
-# перепроверял бы то же самое с нуля (~5 мин CI впустую на каждый пуш, ничего
-# не блокируя — просто трата). push:[dev] остаётся: promote в deploy.yml явно
-# ждёт этот чек перед пушем в main.
-#
-# 21.11.2026: синхронизировано с aidacadit-school — убраны внешние actions/*
-# (actions/checkout, actions/setup-node, actions/cache), из-за которых раннер Атласа
-# зависал при обращении к data.forgejo.org; checkout через git, Node 22 из образа
-# aida-ci-node22, npm ci --prefer-offline из общего кэша раннера.
 on:
   pull_request:
   push:
@@ -31,7 +19,7 @@ env:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout (git)
@@ -42,6 +30,7 @@ jobs:
           EXPECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git config --global --add safe.directory "$PWD"
           git init -q .
           git remote add origin "$REPO_URL" 2>/dev/null || git remote set-url origin "$REPO_URL"
@@ -50,19 +39,21 @@ jobs:
           git checkout -q --force refs/ci/target
           got=$(git rev-parse HEAD)
           if [ -n "$EXPECT_SHA" ] && [ "$got" != "$EXPECT_SHA" ]; then echo "::error::checkout $got, а событие про $EXPECT_SHA"; exit 1; fi
+          echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
           echo "checked out $(git rev-parse HEAD) (ref $GIT_REF, event sha $GIT_SHA)"
 
       - name: Node version
         run: node --version && node -e "const [M]=process.versions.node.split('.').map(Number); if (M!==22) { console.error('нужен Node 22'); process.exit(1) }"
 
       - name: Install dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
-
-      - name: PyYAML для проверки workflow
-        run: apt-get update -qq && apt-get install -y --no-install-recommends -qq python3-yaml
+        run: npm_config_registry=https://registry.npmjs.org npm ci --prefer-offline --no-audit --no-fund
 
       - name: Валидность workflow-файлов
         run: |
+          set -euo pipefail
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            apt-get update -qq && apt-get install -y --no-install-recommends -qq python3-yaml
+          fi
           python3 - <<'PY'
           import glob, sys, yaml
           bad = []
@@ -74,30 +65,54 @@ jobs:
                   bad.append(f)
                   print(f'  FAIL {f}\n       {e}')
           if bad:
-              print(f'::error::Невалидный YAML в {len(bad)} workflow — GitHub не сможет их запустить')
+              print(f'::error::Невалидный YAML в {len(bad)} workflow')
               sys.exit(1)
           PY
 
-      - name: Гейт TS2304 (несуществующие переменные)
-        run: npm run check:undefined
-
-      - name: Проверка запрещённых слов
-        run: npm run check:banned
-
-      - name: Проверка именных цитат в страницах
-        run: npm run check:named-quotes
-
-      - name: Проверка цен
-        run: npm run check:prices
-
-      - name: Покрытие ключевой бизнес-логики
-        run: npm run test:coverage:core
+      - name: Гейты и юнит-тесты
+        run: |
+          set -euo pipefail
+          npm run check:undefined
+          npm run check:banned
+          npm run check:named-quotes
+          npm run check:prices
+          npm run test:coverage:core
 
       - name: Build site
         if: github.event_name == 'pull_request'
-        run: SKIP_ASTRO_CHECK=1 npm run build
+        run: |
+          set -euo pipefail
+          echo "BUILD_START_DAY=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          NODE_OPTIONS=--max-old-space-size=4096 SKIP_ASTRO_CHECK=1 npm run build
 
-      # ——— Optional: pull tooling branch and run quality scripts ———
+      - name: Сохранить slim-релиз для выкатки
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          d=/ci-artifacts/aidacamp
+          if [ ! -d /ci-artifacts ]; then echo "тома /ci-artifacts нет — пропускаю"; exit 0; fi
+          build_day=$(date -u +%Y-%m-%d)
+          if [ "${BUILD_START_DAY:-}" != "$build_day" ]; then
+            echo "Сборка пересекла 00:00 UTC (${BUILD_START_DAY:-?} → $build_day) — пропускаю кэш"
+            exit 0
+          fi
+          mkdir -p "$d"
+          evg_sig=$(python3 scripts/evergreen-state.py "$build_day" | sha256sum | awk '{print substr($1,1,12)}')
+          art_key="${TREE}-${build_day}-${evg_sig}"
+          sha256sum ./dist/client/index.html ./dist/client/stati/index.html ./dist/server/entry.mjs > "$d/$art_key.sha256.tmp"
+          mv "$d/$art_key.sha256.tmp" "$d/$art_key.sha256"
+          stage="$RUNNER_TEMP/release-stage"
+          node scripts/stage-prod-node-modules.mjs --out "$stage"
+          if command -v pigz >/dev/null 2>&1; then
+            tar -I 'pigz -1' -cf "$d/$art_key.tgz.tmp" ./dist ./package.json -C "$stage" ./node_modules
+          else
+            tar -I 'gzip -1' -cf "$d/$art_key.tgz.tmp" ./dist ./package.json -C "$stage" ./node_modules
+          fi
+          rm -rf "$stage"
+          mv "$d/$art_key.tgz.tmp" "$d/$art_key.tgz"
+          ls -lh "$d/$art_key.tgz"
+          find "$d" \( -name '*.tgz' -o -name '*.sha256' \) -mmin +1440 -delete
+
       - name: Fetch tooling branch (best-effort)
         id: fetch_tooling
         if: github.event_name == 'push'
