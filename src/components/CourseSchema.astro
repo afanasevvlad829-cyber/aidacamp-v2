@@ -22,6 +22,7 @@ interface Props {
   ageMin?: number;
   ageMax?: number;
   useSummer2027?: boolean;
+  overviewOnly?: boolean;
 }
 
 const {
@@ -32,6 +33,7 @@ const {
   ageMin = 7,
   ageMax = 14,
   useSummer2027 = false,
+  overviewOnly = false,
 } = Astro.props;
 
 const SITE_URL = 'https://aidacamp.ru';
@@ -51,12 +53,12 @@ const schema = {
   educationalLevel: level,
   teaches: name,
   courseMode: 'onsite',
-  hasCourseInstance: useSummer2027 ? SUMMER_2027.map((shift) => ({
+  hasCourseInstance: overviewOnly ? undefined : useSummer2027 ? SUMMER_2027.map((shift) => ({
     '@type': 'CourseInstance',
     courseMode: 'onsite',
     location: {
       '@type': 'Place',
-      name: 'Санаторий Изумруд, Наро-Фоминский округ, Московская область',
+      name: 'Московская область',
     },
     startDate: shift.startDate,
     endDate: shift.endDate,
@@ -82,7 +84,7 @@ const schema = {
   },
   inLanguage: 'ru-RU',
   isAccessibleForFree: false,
-  offers: {
+  offers: overviewOnly ? undefined : {
     '@type': 'Offer',
     priceCurrency: 'RUB',
     price: useSummer2027 ? PRICE_LETO_2027.replace(/\D/g, '') : '74900',
