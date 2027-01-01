@@ -33,10 +33,13 @@ const {
   ageMin = 7,
   ageMax = 14,
   useSummer2027 = false,
-  overviewOnly = false,
+  overviewOnly: overviewOnlyProp = false,
 } = Astro.props;
 
 const SITE_URL = 'https://aidacamp.ru';
+// Не публикуем старый CourseInstance с адресом 2026 года на страницах предварительных смен 2027.
+const pendingSummerCityPaths = new Set(['/lager-domodedovo/', '/lager-shchelkovo/', '/lager-balashiha/']);
+const overviewOnly = overviewOnlyProp || pendingSummerCityPaths.has(new URL(url, SITE_URL).pathname);
 
 const schema = {
   '@context': 'https://schema.org',

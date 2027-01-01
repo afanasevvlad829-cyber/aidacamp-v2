@@ -21,8 +21,11 @@ interface Props {
   summerLocationLabel?: string;
   priceLinkText?: string;
 }
-const { hideFriendBanner = true, compactPastShifts = true, shiftsGuideLinkText, summerLocationLabel, priceLinkText = 'Подробные цены на все смены и скидки →' } = Astro.props;
+const { hideFriendBanner = true, compactPastShifts = true, shiftsGuideLinkText, summerLocationLabel, priceLinkText = 'Подробные цены на все смены →' } = Astro.props;
 const isCenyPage = Astro.url.pathname.replace(/\/+$/, '') === '/ceny';
+const pendingSummerCityPaths = new Set(['/lager-domodedovo/', '/lager-shchelkovo/', '/lager-balashiha/']);
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') + '/';
+const safeSummerLocationLabel = summerLocationLabel ?? (pendingSummerCityPaths.has(currentPath) ? 'Площадка уточняется до основной оплаты' : undefined);
 
 // Фаза смены считается по датам (getShiftPhase): upcoming → live → done.
 const nowDate = new Date();
@@ -148,7 +151,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
           <Fragment>
             {/* ─── Новая раскладка: актуальные смены слева (шире), «как прошли» справа (компактно) ─── */}
             {activeShifts.map((shift) => <ShiftCardSlot shift={shift} now={nowDate} />)}
-            {showSummerPreRegister && <SummerPreRegisterCard locationLabel={summerLocationLabel} />}
+            {showSummerPreRegister && <SummerPreRegisterCard locationLabel={safeSummerLocationLabel} />}
 
             {/* Прошедшие смены справа — один компактный слот с прямыми ссылками на рекапы,
                 фото со смены (Immich) вместо голого текста — жизнь лагеря видна сразу.
@@ -193,7 +196,7 @@ const DONE_SHIFT_COVER_STEMS: Record<string, string> = {
             {/* Колесо фортуны рендерится скрытым у ближайшей смены; показывается
                 клиентским скриптом ниже по правилу (последние 3 дня + ≤3 места) или по ?fortune=wheel. */}
             {displayShifts.map((shift) => <ShiftCardSlot shift={shift} now={nowDate} />)}
-            {showSummerPreRegister && <SummerPreRegisterCard locationLabel={summerLocationLabel} />}
+            {showSummerPreRegister && <SummerPreRegisterCard locationLabel={safeSummerLocationLabel} />}
           </Fragment>
         )}
 
