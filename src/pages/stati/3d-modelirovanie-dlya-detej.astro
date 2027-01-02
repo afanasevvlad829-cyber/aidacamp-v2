@@ -1,6 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { PRICE_MIN, VYCHET_MAX, SEASON_YEAR } from '../../data/shifts';
+import { SUMMER_2027, SUMMER_2027_DATES_KNOWN_AT } from '../../data/shifts';
 import '../../styles/global.css';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
@@ -8,53 +8,28 @@ import Footer from '../../components/Footer.astro';
 import RelatedPages from '../../components/RelatedPages.astro';
 import ArticleHero from '../../components/ArticleHero.astro';
 import ArticleBottomCta from '../../components/ArticleBottomCta.astro';
-import StatCallout from '../../components/StatCallout.astro';
 import BlogCTA from '../../components/BlogCTA.astro';
-import { SEASON_FROM_TO } from '../../data/evergreen';
 import RelatedArticlesAuto from '../../components/RelatedArticlesAuto.astro';
 
 const relatedPages = [
   { title: "Лагерь 3D-моделирования", url: "/3d-modelirovanie-lager/", icon: "box", description: "Blender + 3D-печать" },
   { title: "Лагерь Roblox", url: "/roblox-lager/", icon: "controller", description: "3D-игры на Roblox" },
   { title: "Лагерь программирования", url: "/lager-programmirovaniya/", icon: "keyboard", description: "Технический трек" },
-  { title: `Цены ${SEASON_YEAR}`, url: "/ceny/", icon: "coin", description: "Выбрать смену" },
+  { title: `Смены ${SUMMER_2027[0].startDate.slice(0, 4)}`, url: "/ceny/", icon: "coin", description: "Выбрать смену" },
 ];
+const confirmation = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${SUMMER_2027_DATES_KNOWN_AT}T00:00:00Z`)).replace(/ г\.$/, ' года');
 
 const faqItems = [
-  {
-    question: "С какого возраста подходит 3D-моделирование?",
-    answer: "С 10 лет — оптимально. В этом возрасте ребёнок уже уверенно работает с мышкой, понимает пространство и может удерживать внимание на многошаговых задачах. С 9 лет возможно при хорошей мотивации. Tinkercad можно начинать с 8–9 лет — он проще. Blender — с 10–11."
-  },
-  {
-    question: "Нужен ли художественный талант для 3D-моделирования?",
-    answer: "Нет. Это больше математика и логика, чем рисование. Умение «красиво нарисовать от руки» здесь не нужно. Нужно понимать форму, объём, пропорции — а это развивается в процессе. Многие дети, которые говорят «я не умею рисовать», прекрасно создают 3D-модели."
-  },
-  {
-    question: "Что такое Blender и почему именно он?",
-    answer: "Blender — бесплатная профессиональная программа для трёхмерного моделирования, анимации и рендеринга. Её используют в кино, игровых студиях и на телевидении. Pixar, Netflix, небольшие инди-студии — все работают с форматами, которые Blender понимает. Он бесплатный и открытый — установить можно на любой компьютер без лицензии."
-  },
-  {
-    question: "Что ребёнок возьмёт домой после смены?",
-    answer: "Физически распечатанную модель — мы печатаем её на принтере, который стоит прямо в лагере. Плюс файлы проекта в Blender, которые можно продолжить дома. Это не просто «я научился» — это вещественный результат, который можно поставить на полку."
-  },
-  {
-    question: "Можно ли продолжить заниматься 3D-моделированием дома?",
-    answer: "Да, и это просто. Blender полностью бесплатный — скачивается с blender.org. На последней смене мы помогаем установить его на домашний компьютер и показываем где искать обучающие материалы. Ребёнок уходит с готовой базой и знает, как двигаться дальше самостоятельно."
-  },
-  {
-    question: "Можно ли использовать 3D-модели из Blender в игре или приложении?",
-    answer: "Да, это именно то, что делают профессиональные студии. Blender экспортирует модели в форматы, которые понимают Unity, Unreal Engine, Roblox Studio и другие игровые движки. Школьник, освоивший Blender, может создавать трёхмерные ассеты для своих игр — это огромное преимущество перед теми, кто использует готовые ресурсы."
-  },
-  {
-    question: "Какие профессии связаны с 3D-моделированием?",
-    answer: "Моделирование нужно в: разработке игр (художник по трёхмерной графике, технический художник), кино и анимации (аниматор, специалист по VFX), архитектуре и дизайне интерьеров (визуализация), промышленном дизайне (CAD-инженер), медицине (моделирование имплантатов), а также в AR/VR-разработке — одном из быстрорастущих направлений. По прогнозам WEF, все эти специальности войдут в топ востребованных к 2030 году."
-  }
+  { question: 'С какого возраста пробовать 3D-моделирование?', answer: 'Начать можно с простых форм и сцен. Выбор инструмента зависит от интереса ребёнка, навыков работы за компьютером и помощи взрослого. Для сложного интерфейса Blender может понадобиться наставник.' },
+  { question: 'Нужно ли хорошо рисовать?', answer: 'Нет. На первом этапе достаточно работать с простыми объёмами, менять их размер и положение, смотреть на предмет с разных сторон. Рисование от руки не является условием для первой модели.' },
+  { question: 'Что попробовать после Minecraft?', answer: 'Предложите сделать небольшой объект по собственному эскизу: комнату, мебель или персонажа. Затем сравните игровую сборку с работой в редакторе 3D-графики. Разница поможет понять, интересно ли ребёнку моделирование.' },
+  { question: 'Можно ли продолжить дома?', answer: 'Да. Сохраните файл проекта и выберите следующую посильную задачу. Если школьник хочет заниматься на летней смене, заранее уточните доступный трек и инструменты конкретной программы.' },
 ];
 ---
 
 <Base
-  title="3D-моделирование для детей — с чего начать и зачем | АйДаКемп"
-  description="3D-моделирование для детей: с какого возраста, какие программы, что создают дети. Как Minecraft учит 3D-мышлению и связь с реальными профессиями."
+  title="3D-моделирование для детей: первые проекты, возраст и программы | АйДаКемп"
+  description="Как начать 3D-моделирование для детей: выбор программы по возрасту, первый проект и занятия дома. Что уточнить о треке на летней смене АйДаКемп."
   ogImage="/images/articles/og-3d-modelirovanie-dlya-detej.jpg"
 >
   <Fragment slot="head">
@@ -62,12 +37,12 @@ const faqItems = [
       {
         "@context": "https://schema.org",
         "@type": "Article",
-        "headline": "3D-моделирование для детей — с чего начать и зачем | АйДаКемп",
-        "description": "3D-моделирование для детей: с какого возраста, какие программы, что создают дети. Как Minecraft учит 3D-мышлению и связь с реальными профессиями.",
+        "headline": "3D-моделирование для детей: первые проекты, возраст и программы | АйДаКемп",
+        "description": "Как начать 3D-моделирование для детей: выбор программы по возрасту, первый проект и занятия дома. Что уточнить о треке на летней смене АйДаКемп.",
         "author": {"@type": "Person", "name": "Дарья Афанасьева", "url": "https://aidacamp.ru/o-lagere", "sameAs": ["https://aidacamp.ru/o-lagere"]},
         "publisher": {"@type": "Organization", "name": "АйДаКемп", "url": "https://aidacamp.ru", "logo": {"@type": "ImageObject", "url": "https://aidacamp.ru/images/logo.svg"}},
         "datePublished": "2026-04-24",
-        "dateModified": "2026-04-25",
+        "dateModified": "2027-01-02",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://aidacamp.ru/stati/3d-modelirovanie-dlya-detej"
@@ -90,13 +65,12 @@ const faqItems = [
   <Header />
 
   <ArticleHero
-    title="Первые шаги детей в 3D-моделировании"
-    subtitle="С какого возраста начинать, какие программы выбрать и почему Minecraft — лучший старт для пространственного мышления."
+    title="3D-моделирование для детей: с чего начать"
+    subtitle="Как выбрать первый инструмент, перейти от игры к собственной модели и понять, подходит ли ребёнку этот интерес."
     imageBase="ii-programmista"
     imageAlt="Ребёнок создаёт 3D-модели на компьютере — первые шаги в 3D-моделировании"
     readTime="8 мин чтения"
     breadcrumbsLast="3D-моделирование для детей"
-    daryaQuote="Дочь строила замки в Minecraft часами. Я думала — это просто игра. Потом узнала что её схемы архитектурно точные. Оказывается, она уже давно думает в трёх измерениях."
   />
 
   <main id="main-content" class="mx-auto max-w-[860px] px-4 pt-8 pb-0 md:pt-12">
@@ -104,7 +78,7 @@ const faqItems = [
 
       <div class="mb-10">
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          Родители часто не замечают, что кто-то из детей уже занимается трёхмерным дизайном — просто не в профессиональной программе, а в игре. Minecraft, Roblox, даже некоторые мобильные игры — это среды, где ребята думают в трёх измерениях. Разбираемся как это развить дальше.
+          Интерес детей к пространственным задачам может начинаться с игры. Родители часто не замечают, что кто-то из детей уже занимается трёхмерным дизайном — просто не в профессиональной программе, а в игре. Minecraft, Roblox, даже некоторые мобильные игры — это среды, где ребята думают в трёх измерениях. Разбираемся как это развить дальше.
         </p>
       </div>
 
@@ -117,16 +91,9 @@ const faqItems = [
           </h2>
         </div>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          3D-моделирование — это создание трёхмерных объектов на компьютере. Это основа большинства современных технических профессий: архитектура, промышленный дизайн, разработка игр, кино и спецэффекты, 3D-печать, AR и VR. Освоить их на практике можно в профильном <a href="/3d-modelirovanie-lager/" class="text-primary font-semibold hover:underline">лагере для дизайнеров</a>, где основам трёхмерного дизайна учат весь трек смены.
+          3D-моделирование — это создание трёхмерных объектов на компьютере. Форму можно поворачивать, менять её размер и проверять, как части соединяются друг с другом. Такие действия встречаются в задачах по дизайну, созданию игр и архитектуре. Начать можно с одной простой сцены; о занятиях на смене читайте на странице <a href="/3d-modelirovanie-lager/" class="text-primary font-semibold hover:underline">3D-трека</a>.
         </p>
 
-        <StatCallout
-          value="2030-е"
-          label="— по прогнозам, дизайнеры трёхмерной графики и специалисты по AR/VR войдут в топ-10 самых востребованных профессий"
-          source="Отчёты о будущем рынка труда, WEF 2023"
-          icon="bar-chart-line"
-          tone="neutral"
-        />
       </div>
 
       <!-- Section 2 -->
@@ -134,14 +101,14 @@ const faqItems = [
         <div class="flex items-center gap-2 mb-4">
           <div class="list-accent-dot"></div>
           <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Minecraft — лучший старт для трёхмерного мышления
+            Minecraft как первый опыт работы с объёмом
           </h2>
         </div>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
           Minecraft — это по сути редактор трёхмерных объектов в игровой форме. Когда школьник строит в Minecraft, он неосознанно осваивает базовые понятия трёхмерного дизайна: координаты в пространстве, масштаб объектов, симметрию, архитектурные пропорции, работу со светом.
         </p>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Ребята, которые много строили в Minecraft, значительно быстрее осваивают Tinkercad и Blender — у них уже есть пространственное мышление. Оно просто ждало профессионального инструмента.
+          Если школьнику нравится строить в Minecraft, предложите похожую небольшую задачу в редакторе 3D-графики. Так он сможет сравнить игру и создание модели из отдельных форм. Привычка работать с объёмом может помочь, но интерфейс нового инструмента всё равно придётся освоить.
         </p>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
           Механизмы редстоуна в Minecraft — это уже логика и программирование: цепочки условий, триггеры, автоматика. Школьник, освоивший сложные редстоун-схемы, легко понимает концепцию алгоритмов.
@@ -153,24 +120,24 @@ const faqItems = [
         <div class="flex items-center gap-2 mb-4">
           <div class="list-accent-dot"></div>
           <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Доступные инструменты для детей
+            Доступные инструменты для детей и интересы детей
           </h2>
         </div>
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-4">
-          Хорошие новости: лучшие инструменты для начала — бесплатные.
+          Для первого опыта важен понятный инструмент и посильная задача.
         </p>
         <div class="space-y-4">
           <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p class="text-base font-semibold text-slate-800 mb-1">Tinkercad (Autodesk)</p>
-            <p class="text-base leading-[1.6] text-slate-600">Бесплатно, работает в браузере. Идеален для детей 8+. Простые геометрические объекты, экспорт для печати на принтере. Лучший старт после Minecraft.</p>
+            <p class="text-base leading-[1.6] text-slate-600">Работает в браузере: можно собирать простые предметы из геометрических форм и пробовать менять их размеры. Подойдёт для первого знакомства с редактором.</p>
           </div>
           <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p class="text-base font-semibold text-slate-800 mb-1">Blender</p>
-            <p class="text-base leading-[1.6] text-slate-600">Бесплатно, профессиональный уровень. Подходит детям от 10 лет с поддержкой наставника. Делают в нём всё — от анимации до игровых ассетов.</p>
+            <p class="text-base leading-[1.6] text-slate-600">Редактор с большим набором инструментов. Для первого проекта стоит выбрать одну задачу и разбирать интерфейс постепенно, при необходимости с помощью наставника.</p>
           </div>
           <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p class="text-base font-semibold text-slate-800 mb-1">Roblox Studio</p>
-            <p class="text-base leading-[1.6] text-slate-600">Бесплатно. Создание 3D-миров и игр. Ребята, которые уже играют в Roblox, сразу понимают зачем это нужно — строят для других.</p>
+            <p class="text-base leading-[1.6] text-slate-600">Среда для создания игровых миров. Если ребёнку интересны игры, предложите сделать один небольшой объект и проверить его в собственной сцене.</p>
           </div>
           <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p class="text-base font-semibold text-slate-800 mb-1">Minecraft Education</p>
@@ -201,7 +168,7 @@ const faqItems = [
             <div class="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
               <span class="text-base font-bold text-orange-600">9+</span>
             </div>
-            <p class="text-base leading-[1.6] text-slate-600">Tinkercad — первые простые 3D-объекты, можно распечатать на 3D-принтере</p>
+            <p class="text-base leading-[1.6] text-slate-600">Tinkercad — первые простые 3D-объекты, которые можно сохранить как файл</p>
           </div>
           <div class="flex gap-3 items-start">
             <div class="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
@@ -213,21 +180,21 @@ const faqItems = [
             <div class="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
               <span class="text-base font-bold text-orange-600">14+</span>
             </div>
-            <p class="text-base leading-[1.6] text-slate-600">Blender + Python API, Unity 3D, работа над полноценными игровыми проектами</p>
+            <p class="text-base leading-[1.6] text-slate-600">Blender и игровые редакторы: новые задачи после освоения базовых форм</p>
           </div>
         </div>
       </div>
 
-      <!-- Section 5: Что создают дети на треке 3D -->
+      <!-- Section 5: пример самостоятельного маршрута -->
       <div class="mb-8 pt-2">
         <div class="flex items-center gap-2 mb-4">
           <div class="list-accent-dot"></div>
           <h2 class="text-[20px] md:text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            Что создают ребята на треке 3D-моделирования
+            Пример первых шагов в 3D дома
           </h2>
         </div>
         <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-5">
-          Программа строится от простого к сложному — и к финалу каждый школьник держит в руках что-то настоящее:
+          Для детей первая собственная сцена полезнее сложной демонстрации готового проекта. Это пример маршрута для самостоятельных занятий дома, а не расписание будущего трека в лагере. Темп и результат зависят от интереса школьника:
         </p>
         <div class="space-y-3 mb-6">
           <div class="flex gap-3 items-start">
@@ -235,8 +202,8 @@ const faqItems = [
               <span class="text-base font-bold text-orange-600">1</span>
             </div>
             <div>
-              <p class="text-base font-semibold text-slate-800 mb-0.5">Неделя 1 — базовые объекты в Blender</p>
-              <p class="text-base leading-[1.6] text-slate-500">Начинаем с куба: учимся двигать, масштабировать, соединять. Постепенно куб превращается в персонажа, персонаж — в готовую сцену с окружением.</p>
+              <p class="text-base font-semibold text-slate-800 mb-0.5">Первый шаг — простые объекты в Blender</p>
+              <p class="text-base leading-[1.6] text-slate-500">Можно взять куб и попробовать двигать, масштабировать и соединять формы. Когда это станет понятным, из нескольких объектов собирается маленькая сцена.</p>
             </div>
           </div>
           <div class="flex gap-3 items-start">
@@ -244,8 +211,8 @@ const faqItems = [
               <span class="text-base font-bold text-orange-600">2</span>
             </div>
             <div>
-              <p class="text-base font-semibold text-slate-800 mb-0.5">Неделя 2 — анимация, материалы, свет</p>
-              <p class="text-base leading-[1.6] text-slate-500">Добавляем текстуры и материалы — дерево, металл, кожа. Настраиваем освещение. Анимируем движение. Сцена оживает и начинает выглядеть как кадр из мультфильма.</p>
+              <p class="text-base font-semibold text-slate-800 mb-0.5">Следующий шаг — материал и свет</p>
+              <p class="text-base leading-[1.6] text-slate-500">Попробуйте изменить цвет одного предмета и поставить источник света. Если ребёнку интересно, следующим опытом может стать простое движение объекта.</p>
             </div>
           </div>
           <div class="flex gap-3 items-start">
@@ -253,28 +220,21 @@ const faqItems = [
               <span class="text-base font-bold text-orange-600">3</span>
             </div>
             <div>
-              <p class="text-base font-semibold text-slate-800 mb-0.5">Финал — распечатка модели на 3D-принтере</p>
-              <p class="text-base leading-[1.6] text-slate-500">Свою модель школьник отправляет на печать. Через несколько часов — готовая вещь в руках. Это момент, который ребята помнят очень долго.</p>
+              <p class="text-base font-semibold text-slate-800 mb-0.5">Итог — сохранить файл и обсудить результат</p>
+              <p class="text-base leading-[1.6] text-slate-500">Предложите школьнику показать модель с разных сторон и рассказать, что получилось и что он хотел бы доработать. Даже незавершённая сцена даёт тему для следующего опыта.</p>
             </div>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
           <div class="rounded-[14px] bg-orange-50 border border-orange-100 px-4 py-3">
-            <p class="text-base font-semibold text-slate-700 mb-1">Девочки чаще выбирают</p>
-            <p class="text-base text-slate-500 leading-[1.5]">Украшения, игрушки, аниме-персонажи, фигурки животных — то, что можно носить или поставить на полку</p>
+            <p class="text-base font-semibold text-slate-700 mb-1">Для персонажа или украшения</p>
+            <p class="text-base text-slate-500 leading-[1.5]">Можно начать с фигурки животного, игрушки или детали для воображаемого мира.</p>
           </div>
           <div class="rounded-[14px] bg-slate-50 border border-slate-100 px-4 py-3">
-            <p class="text-base font-semibold text-slate-700 mb-1">Мальчики чаще выбирают</p>
-            <p class="text-base text-slate-500 leading-[1.5]">Роботов, транспорт, оружие для игр, детали для механизмов — то, что можно собрать или использовать</p>
+            <p class="text-base font-semibold text-slate-700 mb-1">Для транспорта или механизма</p>
+            <p class="text-base text-slate-500 leading-[1.5]">Другой вариант — простой робот, транспорт или деталь механизма.</p>
           </div>
         </div>
-        <StatCallout
-          value="100%"
-          label="детей на этом треке уходят с распечатанной моделью в руках — физическим результатом своей работы."
-          source="Из практики АйДаКемп"
-          icon="box"
-          tone="info"
-        />
       </div>
 
       <!-- Section 6: Blender для детей -->
@@ -286,7 +246,7 @@ const faqItems = [
           </h2>
         </div>
         <p class="text-[16px] leading-[1.7] text-slate-600 max-w-[720px] mb-5">
-          Blender — это профессиональный инструмент, которым пользуются студии уровня Pixar. Но «профессиональный» не значит «недоступный для детей».
+          Blender содержит много инструментов, но для первого проекта ребёнку нужна только небольшая часть интерфейса. Начать можно с простых форм и одной сцены.
         </p>
         <div class="space-y-3 mb-6">
           <div class="flex gap-3 items-start">
@@ -295,15 +255,15 @@ const faqItems = [
           </div>
           <div class="flex gap-3 items-start">
             <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-orange-400 text-[16px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600"><strong>За 2 недели — реальный результат</strong> — ребята, которые никогда не открывали Blender, уходят с готовым трёхмерным проектом. Это факт из нашей практики, не обещание.</p>
+            <p class="text-base leading-[1.6] text-slate-600"><strong>Проект за смену</strong> — новичок может начать с простых форм и постепенно собрать собственную сцену. Объём проекта зависит от темпа и выбранной задачи.</p>
           </div>
           <div class="flex gap-3 items-start">
             <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-orange-400 text-[16px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600"><strong>3D-принтер на территории лагеря</strong> — распечатываем модели прямо на месте. Ребёнок видит связь между экраном и реальным объектом — это очень мотивирует.</p>
+            <p class="text-base leading-[1.6] text-slate-600"><strong>3D-печать</strong> — возможность печати зависит от оснащения будущей площадки. Уточните её перед оплатой смены.</p>
           </div>
           <div class="flex gap-3 items-start">
             <Icon name="bi:check-circle-fill" class="bi bi-check-circle-fill text-orange-400 text-[16px] shrink-0 mt-0.5" aria-hidden="true" />
-            <p class="text-base leading-[1.6] text-slate-600"><strong>Связь с другими треками</strong> — модели из Blender можно импортировать в Unity или Roblox Studio. Ребята, которые занимались моделированием, получают преимущество на GameDev-треке.</p>
+            <p class="text-base leading-[1.6] text-slate-600"><strong>Связь с другими треками</strong> — модель можно подготовить для использования в игровой сцене. Для этого нужны дополнительные шаги: проверить формат, размер и материалы.</p>
           </div>
         </div>
 
@@ -351,7 +311,7 @@ const faqItems = [
         </div>
 
         <p class="text-[16px] md:text-[16px] leading-[1.7] text-slate-600 max-w-[720px]">
-          Лагерь в Подмосковье, 66 км от МКАД. Группы до 8 человек, дети 7–15 лет. Смены {SEASON_FROM_TO} {SEASON_YEAR}, от {PRICE_MIN}. Налоговый вычет — возвращаем до {VYCHET_MAX}.
+          На лето {SUMMER_2027[0].startDate.slice(0, 4)} запланированы {SUMMER_2027.length} предварительные смены по {SUMMER_2027[0].duration} для ребят 7–15 лет. Адрес площадки ещё не подтверждён; программу и доступность 3D-трека уточните до основной оплаты. Даты планируется подтвердить до {confirmation}.
         </p>
       </div>
 
@@ -383,9 +343,9 @@ const faqItems = [
   </main>
 
   <section class="mx-auto max-w-[780px] px-4 py-6 space-y-3">
-    <h2 class="text-[22px] font-bold text-body">Как 3D моделирование для детей развивает инженерное мышление</h2>
-    <p class="text-[16px] leading-[1.7] text-body-muted">Начинать 3D моделирование для детей удобнее с простых геометрических сцен и понятных объектов. Когда школьник осваивает 3D моделирование на практике, он учится видеть предмет в объёме и оценивать пропорции. Такой опыт моделирования помогает в геометрии и черчении.</p>
-    <p class="text-[16px] leading-[1.7] text-body-muted">Сегодня 3D моделирование детей увлекает с первых минут: занятия по моделированию учат аккуратности, пространственной логике и доведению задачи до результата, а базовое моделирование становится любимым хобби.</p>
+    <h2 class="text-[22px] font-bold text-body">Как трёхмерная графика развивает инженерное мышление</h2>
+    <p class="text-[16px] leading-[1.7] text-body-muted">Начинать работу с объёмом удобнее с простых геометрических сцен и понятных объектов. Когда школьник осваивает 3D моделирование на практике, он учится видеть предмет в объёме и оценивать пропорции. Такой опыт моделирования помогает в геометрии и черчении.</p>
+    <p class="text-[16px] leading-[1.7] text-body-muted">Интерес детей к объёмным сценам можно проверить на маленьком задании. Если школьник захочет доработать модель и попробовать ещё один вариант, предложите следующую задачу.</p>
   </section>
 
   <section class="mx-auto max-w-[780px] px-4 py-6 space-y-3">
@@ -394,8 +354,8 @@ const faqItems = [
   </section>
 
   <ArticleBottomCta
-    bookingTitle="Ребёнок построит что-то настоящее."
-    bookingSubtitle="Расскажем про трек в АйДаКемп — Blender, 3D-принтер и модель, которую можно забрать домой."
+    bookingTitle="Ребёнку интересно создавать объекты в 3D?"
+    bookingSubtitle="Расскажем о программе выбранной смены и доступных инструментах после подтверждения площадки."
   />
 
   <RelatedPages title="Полезные страницы" pages={relatedPages} />
