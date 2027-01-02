@@ -82,7 +82,7 @@ export const landingPages: LandingPage[] = [
   { title: 'Лагерь рядом с Химками', description: 'IT-лагерь, ~1.5 часа от Химок', url: '/lager-himki/', icon: 'bi-geo-alt' },
   { title: 'Лагерь для семей из Одинцово', description: 'Площадка лета 2027 уточняется', url: '/lager-odintsovo/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Домодедово', description: 'IT-лагерь, ~60 км через Подольск', url: '/lager-domodedovo/', icon: 'bi-geo-alt' },
-  { title: 'Лагерь рядом с Серпуховом', description: 'IT-лагерь, ~70 км по Симферопольскому шоссе', url: '/lager-serpuhov/', icon: 'bi-geo-alt' },
+  { title: 'Лагерь для семей из Серпухова', description: 'Площадка лета 2027 уточняется до основной оплаты', url: '/lager-serpuhov/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Зеленоградом', description: 'IT-лагерь, ~70 км по Киевскому шоссе', url: '/lager-zelenograd/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Истрой', description: 'IT-лагерь, ~1.5 ч от Истры', url: '/lager-istra/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Клином', description: 'IT-лагерь, ~2 часа от Клина', url: '/lager-klin/', icon: 'bi-geo-alt' },
@@ -92,12 +92,12 @@ export const landingPages: LandingPage[] = [
   { title: 'Лагерь рядом с Рузой', description: 'IT-лагерь, ~55 км по А108, ~1–1,5 часа', url: '/lager-ruza/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Троицком', description: 'IT-лагерь, ~45 км, одно направление, ~50 мин', url: '/lager-troitsk/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Железнодорожным', description: 'IT-лагерь в Подмосковье', url: '/lager-jeleznodarozhnyj/', icon: 'bi-geo-alt' },
-  { title: 'Лагерь рядом с Ногинском', description: 'IT-лагерь, Python для 7–15 лет', url: '/lager-nogink/', icon: 'bi-geo-alt' },
+  { title: 'Лагерь для семей из Ногинска', description: 'Площадка лета 2027 уточняется до основной оплаты', url: '/lager-nogink/', icon: 'bi-geo-alt' },
   { title: 'Лагерь для семей из Видного', description: 'Площадка лета 2027 уточняется', url: '/lager-vidnoe/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Жуковским', description: 'IT-лагерь в Подмосковье', url: '/lager-zhukovskiy/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Мытищами', description: 'Выездной детский лагерь', url: '/lager-mytishchi/', icon: 'bi-geo-alt' },
-  { title: 'Лагерь рядом с Коломной', description: 'Детский летний лагерь', url: '/lager-kolomna/', icon: 'bi-geo-alt' },
-  { title: 'Лагерь рядом с Люберцами', description: 'IT-смены для школьников', url: '/lager-lubertsy/', icon: 'bi-geo-alt' },
+  { title: 'Лагерь для семей из Коломны', description: 'Площадка лета 2027 уточняется до основной оплаты', url: '/lager-kolomna/', icon: 'bi-geo-alt' },
+  { title: 'Лагерь для семей из Люберец', description: 'Площадка лета 2027 уточняется до основной оплаты', url: '/lager-lubertsy/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом со Ступино', description: 'Детский IT-лагерь', url: '/lager-stupino/', icon: 'bi-geo-alt' },
   // Были в GEO_URLS (кластеризация), но отсутствовали в самом массиве → никогда не
   // выбирались как ЦЕЛЬ ссылки (evenPool фильтрует по landingPages, не по GEO_URLS)
@@ -112,7 +112,7 @@ export const landingPages: LandingPage[] = [
   { title: 'Лагерь рядом с Красногорском', description: 'IT-лагерь, трансфер', url: '/lager-krasnogorsk/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Электросталью', description: 'Детский IT-лагерь', url: '/lager-elektrostal/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Раменским', description: 'Лагерь в Подмосковье', url: '/lager-ramenskoe/', icon: 'bi-geo-alt' },
-  { title: 'Лагерь рядом с Обнинском', description: 'Лагерь программирования', url: '/lager-obnisk/', icon: 'bi-geo-alt' },
+  { title: 'Лагерь для семей из Обнинска', description: 'Площадка лета 2027 уточняется до основной оплаты', url: '/lager-obnisk/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с Фрязево', description: 'Летний детский IT-лагерь', url: '/lager-fryazevo/', icon: 'bi-geo-alt' },
   { title: 'Лагерь рядом с домом', description: 'Как найти лагерь ближе к вам в Подмосковье', url: '/lager-ryadom/', icon: 'bi-geo-alt' },
   // Лежала в sitemap с нулём входящих ссылок (Labrika 07.08.2026, отчёт «Страницы-сироты»).
