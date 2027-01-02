@@ -20,7 +20,7 @@ async function* walkCompressible(dir) {
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === '_pagefind') continue;
+      if (entry.name === '_pagefind' || entry.name === 'lenta-smeny-5' || entry.name === 'videos' || entry.name === 'vizitka') continue;
       yield* walkCompressible(full);
     } else if (entry.isFile()) {
       if (entry.name.endsWith('.br') || entry.name.endsWith('.gz')) continue;
