@@ -31,8 +31,10 @@ interface Props {
 
 const { title, description, h1, canonical, heroImage, noindex, hideCampSchema: hideCampSchemaProp = false, hideAgeBar, hideReferralModal = false, hideDynamicPricesConfig = false, hideGlobalShiftModal = false, breadcrumb } = Astro.props;
 // Адрес летней площадки 2027 для этих городских страниц ещё не подтверждён.
-const pendingSummerCityPaths = new Set(['/lager-domodedovo/', '/lager-shchelkovo/', '/lager-balashiha/', '/lager-zelenograd/', '/lager-dlya-malchikov/', '/lager-na-zimnie-kanikuly/', '/lager-mytishchi/', '/lager-podolsk/']);
+const pendingSummerCityPaths = new Set(['/lager-domodedovo/', '/lager-shchelkovo/', '/lager-balashiha/', '/lager-zelenograd/', '/lager-dlya-malchikov/', '/lager-na-zimnie-kanikuly/', '/lager-mytishchi/', '/lager-podolsk/', '/lager-serpuhov/', '/lager-lubertsy/', '/lager-obnisk/', '/lager-kolomna/', '/lager-nogink/']);
 const hideCampSchema = hideCampSchemaProp || (canonical ? pendingSummerCityPaths.has(new URL(canonical, 'https://aidacamp.ru').pathname.replace(/\/+$/, '') + '/') : false);
+const wave18CityPaths = new Set(['/lager-serpuhov/', '/lager-lubertsy/', '/lager-obnisk/', '/lager-kolomna/', '/lager-nogink/']);
+const hideReferralModalForPage = hideReferralModal || (canonical ? wave18CityPaths.has(new URL(canonical, 'https://aidacamp.ru').pathname.replace(/\/+$/, '') + '/') : false);
 
 const reviewCount = reviews.length.toString();
 
@@ -84,7 +86,7 @@ const jsonLd = {
 };
 ---
 
-<Base title={title} description={description} ogImage={heroImage} canonical={canonical} noindex={noindex} hideOrganizationSchema={hideCampSchema} hideAgeBar={hideAgeBar} hideReferralModal={hideReferralModal} hideDynamicPricesConfig={hideDynamicPricesConfig} hideGlobalShiftModal={hideGlobalShiftModal}>
+<Base title={title} description={description} ogImage={heroImage} canonical={canonical} noindex={noindex} hideOrganizationSchema={hideCampSchema} hideAgeBar={hideAgeBar} hideReferralModal={hideReferralModalForPage} hideDynamicPricesConfig={hideDynamicPricesConfig} hideGlobalShiftModal={hideGlobalShiftModal}>
   <Fragment slot="head">
     {!hideCampSchema && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {hideCampSchema && <script type="application/ld+json" set:html={JSON.stringify({
